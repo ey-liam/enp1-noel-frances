@@ -8,14 +8,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Noël ENP 1" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="description" content="Reproductor navideño con letras sincronizadas, metrónomo y control de velocidad · Noël ENP 1 · Liam Durán 508." />
+  <meta name="description" content="Reproductor navideño para ensayos, presentación en vivo, mezclas por bloque y cancionero · Noël ENP 1 · Liam Durán 508." />
 
   <title>Noël ENP 1 · Liam Durán 508</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=5" />
   <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=5" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8.1" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -41,6 +41,12 @@
         </div>
       </div>
 
+      <nav class="top-mode-tabs" role="tablist" aria-label="Modos de la aplicación">
+        <button class="top-mode-btn active" data-mode="practice" type="button" aria-pressed="true">Ensayo</button>
+        <button class="top-mode-btn" data-mode="live" type="button" aria-pressed="false">En vivo</button>
+        <button class="top-mode-btn" data-mode="songbook" type="button" aria-pressed="false">Cancionero</button>
+      </nav>
+
       <div class="topbar-actions">
         <button id="btn-ios-tip" class="icon-pill hidden" type="button" title="Instalar en iPhone" aria-label="Instalar como app en iPhone">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -65,174 +71,334 @@
       </button>
     </div>
 
-    <!-- Mobile Segmented Control -->
-    <nav class="mobile-tabs" aria-label="Vistas principales">
-      <button class="tab-btn active" data-tab="player" type="button">Reproductor</button>
-      <button class="tab-btn" data-tab="playlist" type="button">Repertorio</button>
-    </nav>
+    <!-- ==================== VIEW 1: ENSAYO ==================== -->
+    <div id="view-practice" class="mode-view">
+      <nav class="mobile-tabs" aria-label="Vistas de ensayo">
+        <button class="tab-btn active" data-tab="player" type="button">Reproductor</button>
+        <button class="tab-btn" data-tab="playlist" type="button">Repertorio</button>
+      </nav>
 
-    <!-- Main 3-column desktop / unified mobile layout (lyrics visible by default) -->
-    <main id="studio-layout" class="studio-layout" data-mobile-view="player">
-      <!-- Column 1: Repertorio por Bloques -->
-      <section id="panel-playlist" class="panel panel-playlist" aria-label="Repertorio por bloques">
-        <div class="panel-header">
-          <h2>Repertorio</h2>
-          <span id="track-count-badge" class="pill-muted">12 temas</span>
-        </div>
-
-        <div id="block-filters" class="block-filters" role="tablist" aria-label="Filtrar por bloque">
-          <button class="filter-chip active" data-block="all" type="button">Todos</button>
-          <button class="filter-chip" data-block="1" type="button">B1 · Coro</button>
-          <button class="filter-chip" data-block="2" type="button">B2 · Azamar</button>
-          <button class="filter-chip" data-block="3" type="button">B3 · Dúos</button>
-          <button class="filter-chip" data-block="4" type="button">B4 · Rifa</button>
-          <button class="filter-chip" data-block="5" type="button">B5 · Final</button>
-        </div>
-
-        <div id="playlist-container" class="playlist-scroll"></div>
-      </section>
-
-      <!-- Column 2: Reproductor + Mezclador -->
-      <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
-        <!-- Now Playing Bar with prominent Info button beside artwork -->
-        <div class="now-playing-card">
-          <button id="btn-cover-info" class="cover-wrap" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-            <img id="np-cover" src="./assets/icons/icon-512.png?v=5" alt="Portada del álbum" />
-            <span id="np-order-badge" class="order-badge">#1</span>
-          </button>
-
-          <div class="np-details">
-            <h2 id="np-title">Cargando...</h2>
-            <p id="np-artist" class="np-artist">—</p>
-            <p id="np-subline" class="np-subline">—</p>
+      <main id="studio-layout" class="studio-layout" data-mobile-view="player">
+        <!-- Column 1: Repertorio por Bloques -->
+        <section id="panel-playlist" class="panel panel-playlist" aria-label="Repertorio por bloques">
+          <div class="panel-header">
+            <h2>Repertorio</h2>
+            <span id="track-count-badge" class="pill-muted">34 temas</span>
           </div>
 
-          <button id="btn-meta" class="np-info-btn" type="button" title="Ver información y créditos" aria-label="Ver información y créditos de la canción">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 16v-4" />
-              <path d="M12 8h.01" />
-            </svg>
-            <span>Info</span>
-          </button>
-        </div>
-
-        <!-- Scrubber, Transport, Speed, Metronome & Loop -->
-        <div class="player-core">
-          <div id="audio-load-bar" class="load-progress hidden" aria-hidden="true">
-            <div id="audio-load-fill" class="load-progress-fill"></div>
-          </div>
-          <div id="offline-notice" class="offline-note hidden">Sin conexión · Solo lectura</div>
-
-          <div class="scrubber-wrap">
-            <div id="seek-track" class="seek-track" role="slider" aria-label="Posición de reproducción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
-              <div id="seek-loop-range" class="seek-loop-range hidden"></div>
-              <div id="seek-fill" class="seek-fill"></div>
-              <div id="seek-thumb" class="seek-thumb"></div>
-            </div>
-            <div class="time-row">
-              <span id="time-current">0:00</span>
-              <span id="loop-status" class="loop-badge hidden">A–B</span>
-              <span id="time-total">0:00</span>
-            </div>
+          <div id="block-filters" class="block-filters" role="tablist" aria-label="Filtrar por bloque">
+            <button class="filter-chip active" data-block="all" type="button">Todos</button>
+            <button class="filter-chip" data-block="1" type="button">B1</button>
+            <button class="filter-chip" data-block="2" type="button">B2</button>
+            <button class="filter-chip" data-block="3" type="button">B3</button>
+            <button class="filter-chip" data-block="4" type="button">B4</button>
+            <button class="filter-chip" data-block="5" type="button">B5</button>
+            <button class="filter-chip" data-block="6" type="button">B6</button>
+            <button class="filter-chip" data-block="int" type="button">Interm.</button>
           </div>
 
-          <div class="transport-row">
-            <button id="btn-prev" class="ctrl-btn" type="button" title="Canción anterior" aria-label="Canción anterior">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6V6z"/></svg>
-            </button>
-            <button id="btn-back10" class="ctrl-btn skip-btn" type="button" title="Retroceder 10 segundos" aria-label="Retroceder 10 segundos">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-              <span>10</span>
-            </button>
-            <button id="btn-play" class="play-btn" type="button" title="Reproducir o pausar" aria-label="Reproducir o pausar">
-              <svg id="icon-play" viewBox="0 0 24 24" width="27" height="27" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-              <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" width="27" height="27" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
-            </button>
-            <button id="btn-fwd10" class="ctrl-btn skip-btn" type="button" title="Adelantar 10 segundos" aria-label="Adelantar 10 segundos">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-              <span>10</span>
-            </button>
-            <button id="btn-next" class="ctrl-btn" type="button" title="Siguiente canción" aria-label="Siguiente canción">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
-            </button>
-          </div>
+          <div id="playlist-container" class="playlist-scroll"></div>
+        </section>
 
-          <div class="tools-strip">
-            <div id="speed-control" class="compact-stepper speed-stepper" role="group" aria-label="Velocidad de reproducción">
-              <button id="btn-speed-down" type="button" title="Más lento" aria-label="Disminuir velocidad">−</button>
-              <button id="btn-speed-reset" class="speed-readout" type="button" title="Restablecer velocidad normal">1.0x</button>
-              <button id="btn-speed-up" type="button" title="Más rápido" aria-label="Aumentar velocidad">+</button>
+        <!-- Column 2: Reproductor + Mezclador -->
+        <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
+          <div class="now-playing-card">
+            <button id="btn-cover-info" class="cover-wrap" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=5" alt="Portada del álbum" />
+              <span id="np-order-badge" class="order-badge">#1</span>
+            </button>
+
+            <div class="np-details">
+              <h2 id="np-title">Cargando...</h2>
+              <p id="np-artist" class="np-artist">—</p>
+              <p id="np-subline" class="np-subline">—</p>
             </div>
 
-            <button id="btn-metronome" class="tool-chip metro-btn hidden" type="button" aria-pressed="false" title="Metrónomo sincronizado con el tempo">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M6 20 10.5 4h3L18 20Z" />
-                <path d="M12 16 17 7" />
+            <button id="btn-meta" class="np-info-btn" type="button" title="Ver información y créditos" aria-label="Ver información y créditos de la canción">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4" />
+                <path d="M12 8h.01" />
               </svg>
-              <span id="metro-led" class="metro-led" aria-hidden="true"></span>
-              <span>Metrónomo</span>
+              <span>Info</span>
             </button>
+          </div>
 
-            <div class="loop-controls">
-              <button id="btn-loop-a" class="tool-chip" type="button" title="Marcar inicio de bucle">A</button>
-              <button id="btn-loop-b" class="tool-chip" type="button" title="Marcar fin de bucle">B</button>
-              <button id="btn-loop-clear" class="tool-icon-btn hidden" type="button" title="Quitar bucle" aria-label="Quitar bucle">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                  <path d="M18 6 6 18M6 6l12 12" />
+          <div class="player-core">
+            <div id="audio-load-bar" class="load-progress hidden" aria-hidden="true">
+              <div id="audio-load-fill" class="load-progress-fill"></div>
+            </div>
+            <div id="offline-notice" class="offline-note hidden">Sin conexión · Solo lectura</div>
+
+            <div class="scrubber-wrap">
+              <div id="seek-track" class="seek-track" role="slider" aria-label="Posición de reproducción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                <div id="seek-loop-range" class="seek-loop-range hidden"></div>
+                <div id="seek-fill" class="seek-fill"></div>
+                <div id="seek-thumb" class="seek-thumb"></div>
+              </div>
+              <div class="time-row">
+                <span id="time-current">0:00</span>
+                <span id="loop-status" class="loop-badge hidden">A–B</span>
+                <span id="time-total">0:00</span>
+              </div>
+            </div>
+
+            <div class="transport-row">
+              <button id="btn-prev" class="ctrl-btn" type="button" title="Canción anterior" aria-label="Canción anterior">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6V6z"/></svg>
+              </button>
+              <button id="btn-back10" class="ctrl-btn skip-btn" type="button" title="Retroceder 10 segundos" aria-label="Retroceder 10 segundos">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>10</span>
+              </button>
+              <button id="btn-play" class="play-btn" type="button" title="Reproducir o pausar" aria-label="Reproducir o pausar">
+                <svg id="icon-play" viewBox="0 0 24 24" width="27" height="27" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" width="27" height="27" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+              </button>
+              <button id="btn-fwd10" class="ctrl-btn skip-btn" type="button" title="Adelantar 10 segundos" aria-label="Adelantar 10 segundos">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span>10</span>
+              </button>
+              <button id="btn-next" class="ctrl-btn" type="button" title="Siguiente canción" aria-label="Siguiente canción">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
+              </button>
+            </div>
+
+            <div class="tools-strip">
+              <div id="speed-control" class="compact-stepper speed-stepper" role="group" aria-label="Velocidad de reproducción">
+                <button id="btn-speed-down" type="button" title="Más lento" aria-label="Disminuir velocidad">−</button>
+                <button id="btn-speed-reset" class="speed-readout" type="button" title="Restablecer velocidad normal">1.0x</button>
+                <button id="btn-speed-up" type="button" title="Más rápido" aria-label="Aumentar velocidad">+</button>
+              </div>
+
+              <button id="btn-metronome" class="tool-chip metro-btn hidden" type="button" aria-pressed="false" title="Metrónomo sincronizado con el tempo">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 20 10.5 4h3L18 20Z" />
+                  <path d="M12 16 17 7" />
+                </svg>
+                <span class="metro-led" aria-hidden="true"></span>
+                <span>Metrónomo</span>
+              </button>
+
+              <div class="loop-controls">
+                <button id="btn-loop-a" class="tool-chip" type="button" title="Marcar inicio de bucle">A</button>
+                <button id="btn-loop-b" class="tool-chip" type="button" title="Marcar fin de bucle">B</button>
+                <button id="btn-loop-clear" class="tool-icon-btn hidden" type="button" title="Quitar bucle" aria-label="Quitar bucle">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mixer-section" class="mixer-section">
+            <div class="mixer-header">
+              <h3>Pistas</h3>
+              <div class="mixer-actions">
+                <button id="btn-prac-cont" class="tool-chip subtle" type="button" aria-pressed="true" title="Continuar al siguiente tema del bloque">Continuo</button>
+                <button id="btn-prac-mix" class="tool-chip subtle" type="button" aria-pressed="true" title="Hacer transición mezclada entre temas">Mezclas</button>
+                <div class="quality-switch" role="group" aria-label="Calidad de audio">
+                  <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
+                  <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
+                </div>
+                <button id="btn-reset-mix" class="tool-chip subtle" type="button" title="Restablecer al 100%">100%</button>
+              </div>
+            </div>
+
+            <div id="preset-chips" class="stem-toggle-row" role="group" aria-label="Activar o desactivar pistas"></div>
+            <div id="stem-channels" class="stem-channels"></div>
+          </div>
+        </section>
+
+        <!-- Column 3: Letra Sincronizada -->
+        <section id="panel-lyrics" class="panel panel-lyrics" aria-label="Letra sincronizada">
+          <div class="panel-header lyrics-header">
+            <div class="lyrics-title-wrap">
+              <h2>Letra</h2>
+              <span id="lyrics-sub" class="lyrics-status-badge hidden"></span>
+            </div>
+            <div class="lyrics-actions">
+              <button id="btn-phonetics" class="tool-chip hidden" type="button" aria-pressed="false" title="Mostrar pronunciación fonética">Fonética</button>
+              <div class="compact-stepper" title="Ajuste de sincronía">
+                <button id="btn-lrc-minus" type="button" aria-label="Adelantar letra 0.5 segundos">−0.5s</button>
+                <span id="lrc-offset-val">0.0s</span>
+                <button id="btn-lrc-plus" type="button" aria-label="Atrasar letra 0.5 segundos">+0.5s</button>
+              </div>
+              <button id="btn-open-fullscreen" class="tool-icon-btn" type="button" title="Pantalla completa" aria-label="Abrir letra en pantalla completa">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+              </button>
+              <button id="btn-expand-lyrics" class="tool-icon-btn mobile-only-btn" type="button" aria-expanded="false" title="Ampliar letra" aria-label="Ampliar o reducir letra">
+                <svg id="icon-expand" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                </svg>
+                <svg id="icon-collapse" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
                 </svg>
               </button>
             </div>
           </div>
-        </div>
 
-        <!-- Stem Mixer + Quality Switcher -->
-        <div id="mixer-section" class="mixer-section">
-          <div class="mixer-header">
-            <h3>Pistas</h3>
-            <div class="mixer-actions">
-              <div class="quality-switch" role="group" aria-label="Calidad de audio">
-                <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
-                <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
+          <div id="lyrics-container" class="lyrics-scroll"></div>
+          <button id="btn-sync-follow" class="sync-float-btn hidden" type="button">Seguir letra</button>
+        </section>
+      </main>
+    </div>
+
+    <!-- ==================== VIEW 2: EN VIVO ==================== -->
+    <section id="view-live" class="mode-view hidden" aria-label="Modo En vivo">
+      <div id="live-block-strip" class="live-block-strip" role="navigation" aria-label="Bloques e intermedios"></div>
+
+      <div id="live-interlude-card" class="live-alert-card hidden">
+        <div class="live-alert-text">
+          <span class="pill-accent">Intermedio listo</span>
+          <p id="live-interlude-subtitle">Antes del siguiente bloque</p>
+        </div>
+        <button id="btn-live-play-interlude" class="btn-primary-pill" type="button">Iniciar intermedio</button>
+      </div>
+
+      <div id="live-finished-card" class="live-alert-card hidden">
+        <div class="live-alert-text">
+          <span class="pill-accent">Fin</span>
+          <p>Terminó el Gran Cierre. ¡Feliz Navidad ENP 1!</p>
+        </div>
+        <div class="live-alert-actions">
+          <button id="btn-live-restart-b1" class="tool-chip" type="button">Ir al Bloque 1</button>
+          <button id="btn-live-restart-b6" class="btn-primary-pill" type="button">Repetir Gran Cierre</button>
+        </div>
+      </div>
+
+      <div class="live-stage-grid">
+        <!-- Main Deck -->
+        <section class="panel live-deck-panel">
+          <div class="live-hero">
+            <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=5" alt="Portada actual" />
+            <div class="live-meta">
+              <div class="live-badges">
+                <span id="live-block-pill" class="pill-accent">Bloque 1</span>
+                <span id="live-feel-badge" class="pill-muted">En vivo</span>
               </div>
-              <button id="btn-reset-mix" class="tool-chip subtle" type="button" title="Restablecer todas las pistas al 100%">100%</button>
+              <h2 id="live-title">—</h2>
+              <p id="live-artist" class="live-artist">—</p>
+              <p id="live-role" class="live-role">—</p>
             </div>
           </div>
 
-          <div id="preset-chips" class="stem-toggle-row" role="group" aria-label="Activar o desactivar pistas"></div>
-          <div id="stem-channels" class="stem-channels"></div>
-        </div>
-      </section>
-
-      <!-- Column 3: Letra Sincronizada (Visible by default on Mobile & Desktop) -->
-      <section id="panel-lyrics" class="panel panel-lyrics" aria-label="Letra sincronizada">
-        <div class="panel-header lyrics-header">
-          <div class="lyrics-title-wrap">
-            <h2>Letra</h2>
-            <span id="lyrics-sub" class="lyrics-status-badge hidden"></span>
-          </div>
-          <div class="lyrics-actions">
-            <button id="btn-phonetics" class="tool-chip hidden" type="button" aria-pressed="false" title="Mostrar pronunciación fonética">Fonética</button>
-            <div class="compact-stepper" title="Ajuste de sincronía">
-              <button id="btn-lrc-minus" type="button" aria-label="Adelantar letra 0.5 segundos">−0.5s</button>
-              <span id="lrc-offset-val">0.0s</span>
-              <button id="btn-lrc-plus" type="button" aria-label="Atrasar letra 0.5 segundos">+0.5s</button>
+          <div class="scrubber-wrap live-scrubber">
+            <div id="live-seek-track" class="seek-track" role="slider" aria-label="Progreso en vivo" tabindex="0">
+              <div id="live-mix-zone" class="seek-mix-zone hidden" title="Zona de transición"></div>
+              <div id="live-seek-fill" class="seek-fill"></div>
+              <div id="live-seek-thumb" class="seek-thumb"></div>
             </div>
-            <button id="btn-expand-lyrics" class="tool-icon-btn mobile-only-btn" type="button" aria-expanded="false" title="Ampliar letra" aria-label="Ampliar o reducir letra">
-              <svg id="icon-expand" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-              </svg>
-              <svg id="icon-collapse" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
-              </svg>
+            <div class="time-row">
+              <span id="live-time-cur">0:00</span>
+              <span id="live-mix-countdown" class="loop-badge">—</span>
+              <span id="live-time-end">0:00</span>
+            </div>
+          </div>
+
+          <div class="live-transport">
+            <button id="btn-live-prev" class="ctrl-btn" type="button" title="Anterior" aria-label="Anterior">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6V6z"/></svg>
+            </button>
+            <button id="btn-live-play" class="play-btn live-play-btn" type="button" title="Reproducir o pausar" aria-label="Reproducir o pausar">
+              <svg id="live-icon-play" viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+              <svg id="live-icon-pause" class="hidden" viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+            </button>
+            <button id="btn-live-mix-now" class="btn-mix-now" type="button">Mezclar ahora</button>
+            <button id="btn-live-next" class="ctrl-btn" type="button" title="Saltar al siguiente" aria-label="Saltar">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
             </button>
           </div>
-        </div>
 
-        <div id="lyrics-container" class="lyrics-scroll"></div>
-        <button id="btn-sync-follow" class="sync-float-btn hidden" type="button">Seguir letra</button>
-      </section>
-    </main>
+          <div class="live-switches">
+            <button id="btn-live-cont" class="tool-chip active" type="button" aria-pressed="true">Continuo</button>
+            <button id="btn-live-mixes" class="tool-chip active" type="button" aria-pressed="true">Mezclas</button>
+            <button id="btn-live-level" class="tool-chip active" type="button" aria-pressed="true">Nivelar volumen</button>
+            <div class="quality-switch" role="group" aria-label="Calidad de audio en vivo">
+              <button id="btn-live-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
+              <button id="btn-live-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
+            </div>
+            <button id="btn-live-fullscreen" class="tool-chip" type="button">Pantalla completa</button>
+          </div>
+
+          <div id="live-b4-bar" class="live-b4-bar hidden">
+            <span class="b4-lbl">Bloque 4</span>
+            <div class="b4-seg" role="group" aria-label="Modo del Bloque 4">
+              <button class="b4-mode-btn active" data-b4mode="order" type="button">Orden</button>
+              <button class="b4-mode-btn" data-b4mode="random" type="button">Aleatorio</button>
+              <button class="b4-mode-btn" data-b4mode="vote" type="button">Votación</button>
+            </div>
+            <button id="btn-live-open-vote" class="btn-primary-pill hidden" type="button">Votar siguiente</button>
+          </div>
+        </section>
+
+        <!-- Up Next & Queue -->
+        <aside class="panel live-queue-panel">
+          <div id="live-next-card" class="live-next-card">
+            <span class="next-kicker">Siguiente en cabina</span>
+            <div class="next-body">
+              <img id="live-next-cover" src="./assets/icons/icon-512.png?v=5" alt="Siguiente tema" />
+              <div class="next-info">
+                <strong id="live-next-title">—</strong>
+                <span id="live-next-artist">—</span>
+                <div class="next-tags">
+                  <span id="live-next-compat" class="pill-muted">—</span>
+                  <span id="live-next-countdown" class="pill-accent">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-header queue-hdr">
+            <h2 id="live-queue-title">Cola del bloque</h2>
+          </div>
+          <div id="live-queue-list" class="live-queue-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CANCIONERO ==================== -->
+    <section id="view-songbook" class="mode-view hidden" aria-label="Cancionero">
+      <div class="songbook-grid">
+        <aside class="panel sb-sidebar">
+          <div class="panel-header">
+            <h2>Cancionero</h2>
+            <span class="pill-muted">Sin conexión</span>
+          </div>
+          <input id="songbook-search" class="sb-search" type="search" placeholder="Buscar canción o artista..." aria-label="Buscar canción" />
+          <div id="sb-block-filters" class="block-filters" role="tablist">
+            <button class="filter-chip active" data-block="all" type="button">Todos</button>
+            <button class="filter-chip" data-block="1" type="button">B1</button>
+            <button class="filter-chip" data-block="2" type="button">B2</button>
+            <button class="filter-chip" data-block="3" type="button">B3</button>
+            <button class="filter-chip" data-block="4" type="button">B4</button>
+            <button class="filter-chip" data-block="5" type="button">B5</button>
+            <button class="filter-chip" data-block="6" type="button">B6</button>
+            <button class="filter-chip" data-block="int" type="button">Interm.</button>
+          </div>
+          <div id="sb-list" class="sb-list"></div>
+        </aside>
+
+        <article class="panel sb-reader">
+          <div class="sb-reader-top">
+            <div class="sb-reader-title">
+              <h2 id="sb-title">—</h2>
+              <p id="sb-artist">—</p>
+              <p id="sb-role" class="sb-role">—</p>
+            </div>
+            <div class="sb-reader-actions">
+              <button id="sb-btn-phonetics" class="tool-chip hidden" type="button" aria-pressed="false">Fonética</button>
+              <button id="sb-btn-play" class="tool-chip" type="button">Escuchar</button>
+              <button id="sb-btn-fullscreen" class="btn-primary-pill" type="button">Pantalla completa</button>
+            </div>
+          </div>
+          <div id="sb-lyrics-scroll" class="lyrics-scroll sb-lyrics-scroll"></div>
+        </article>
+      </div>
+    </section>
 
     <footer class="app-footer">
       <p class="footer-main">
@@ -243,7 +409,7 @@
       </p>
     </footer>
 
-    <!-- Mobile Persistent Mini-Player (shown on Repertorio tab) -->
+    <!-- Mobile Persistent Mini-Player (Ensayo Repertorio tab) -->
     <div id="mini-player" class="mini-player hidden" role="region" aria-label="Mini reproductor">
       <button id="mini-open-player" class="mini-info" type="button">
         <img id="mini-cover" src="./assets/icons/icon-192.png?v=5" alt="" />
@@ -260,6 +426,74 @@
         <button id="mini-next" class="mini-next-btn" type="button" aria-label="Siguiente canción">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Lyrics & Mixer Overlay -->
+  <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
+    <div class="fs-backdrop">
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=5" alt="" />
+      <div class="fs-scrim"></div>
+    </div>
+
+    <header class="fs-top">
+      <div class="fs-track">
+        <img id="fs-cover" src="./assets/icons/icon-512.png?v=5" alt="" />
+        <div>
+          <h2 id="fs-title">—</h2>
+          <p id="fs-sub">—</p>
+        </div>
+      </div>
+      <div class="fs-top-actions">
+        <button id="fs-btn-phonetics" class="fs-pill hidden" type="button" aria-pressed="false">Fonética</button>
+        <button id="fs-close" class="fs-close" type="button" aria-label="Salir de pantalla completa">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="fs-lyrics-scroll" class="fs-lyrics-scroll"></div>
+
+    <div id="fs-controls" class="fs-controls">
+      <div class="fs-transport">
+        <button id="fs-prev" class="fs-ctrl" type="button" aria-label="Anterior">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6V6z"/></svg>
+        </button>
+        <button id="fs-play" class="fs-play" type="button" aria-label="Reproducir o pausar">
+          <svg id="fs-icon-play" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          <svg id="fs-icon-pause" class="hidden" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+        <button id="fs-mix-now" class="fs-pill fs-mix-btn" type="button">Mezclar ahora</button>
+        <button id="fs-next" class="fs-ctrl" type="button" aria-label="Siguiente">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
+        </button>
+      </div>
+      <div id="fs-sliders" class="fs-sliders"></div>
+    </div>
+  </div>
+
+  <!-- Bloque 4 Public Vote Overlay -->
+  <div id="vote-modal" class="vote-backdrop hidden" role="dialog" aria-modal="true" aria-label="Votación para la siguiente canción">
+    <div class="vote-sheet">
+      <div class="vote-header">
+        <div>
+          <span class="pill-accent">Bloque 4 · Público</span>
+          <h3>Elige la siguiente canción</h3>
+        </div>
+        <div class="vote-timer-wrap" aria-label="Tiempo restante">
+          <svg class="vote-ring" viewBox="0 0 54 54" width="54" height="54">
+            <circle class="vote-ring-bg" cx="27" cy="27" r="22" />
+            <circle id="vote-ring-fg" class="vote-ring-fg" cx="27" cy="27" r="22" />
+          </svg>
+          <span id="vote-seconds-txt" class="vote-seconds-txt">20</span>
+        </div>
+      </div>
+
+      <div id="vote-grid" class="vote-grid"></div>
+
+      <div class="vote-footer">
+        <button id="btn-vote-now" class="btn-primary-pill" type="button">Elegir ahora</button>
       </div>
     </div>
   </div>
@@ -300,6 +534,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=7"></script>
+  <script type="module" src="./js/main.js?v=8.1"></script>
 </body>
 </html>

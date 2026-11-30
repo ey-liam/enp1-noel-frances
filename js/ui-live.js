@@ -1,0 +1,401 @@
+import { compatLabel, compatibilityScore } from "./dj.js";
+import { escapeHtml, fmtTime } from "./ui-practice.js";
+
+export class LiveUI {
+  constructor(app) {
+    this.app = app;
+    this.lastQueueSignature = "";
+    this.isScrubbing = false;
+    this.scrubOffset = 0;
+
+    this.el = {
+      root: document.getElementById("view-live"),
+      blockStrip: document.getElementById("live-block-strip"),
+      interludeCard: document.getElementById("live-interlude-card"),
+      interludeSubtitle: document.getElementById("live-interlude-subtitle"),
+      btnPlayInterlude: document.getElementById("btn-live-play-interlude"),
+      finishedCard: document.getElementById("live-finished-card"),
+      btnRestartB1: document.getElementById("btn-live-restart-b1"),
+      btnRestartB6: document.getElementById("btn-live-restart-b6"),
+      cover: document.getElementById("live-cover"),
+      blockPill: document.getElementById("live-block-pill"),
+      feelBadge: document.getElementById("live-feel-badge"),
+      title: document.getElementById("live-title"),
+      artist: document.getElementById("live-artist"),
+      role: document.getElementById("live-role"),
+      seekTrack: document.getElementById("live-seek-track"),
+      seekMixZone: document.getElementById("live-mix-zone"),
+      seekFill: document.getElementById("live-seek-fill"),
+      seekThumb: document.getElementById("live-seek-thumb"),
+      timeCur: document.getElementById("live-time-cur"),
+      countdownMix: document.getElementById("live-mix-countdown"),
+      timeEnd: document.getElementById("live-time-end"),
+      btnPrev: document.getElementById("btn-live-prev"),
+      btnPlay: document.getElementById("btn-live-play"),
+      iconPlay: document.getElementById("live-icon-play"),
+      iconPause: document.getElementById("live-icon-pause"),
+      btnMixNow: document.getElementById("btn-live-mix-now"),
+      btnNext: document.getElementById("btn-live-next"),
+      btnCont: document.getElementById("btn-live-cont"),
+      btnMixes: document.getElementById("btn-live-mixes"),
+      btnLevel: document.getElementById("btn-live-level"),
+      btnQMp3: document.getElementById("btn-live-q-mp3"),
+      btnQHifi: document.getElementById("btn-live-q-hifi"),
+      btnFullscreen: document.getElementById("btn-live-fullscreen"),
+      b4Bar: document.getElementById("live-b4-bar"),
+      b4ModeBtns: Array.from(document.querySelectorAll(".b4-mode-btn")),
+      btnOpenVote: document.getElementById("btn-live-open-vote"),
+      nextCard: document.getElementById("live-next-card"),
+      nextCover: document.getElementById("live-next-cover"),
+      nextTitle: document.getElementById("live-next-title"),
+      nextArtist: document.getElementById("live-next-artist"),
+      nextCompat: document.getElementById("live-next-compat"),
+      nextCountdown: document.getElementById("live-next-countdown"),
+      queueTitle: document.getElementById("live-queue-title"),
+      queueList: document.getElementById("live-queue-list"),
+    };
+
+    this.wire();
+  }
+
+  wire() {
+    this.el.btnPlay.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.playOrResume();
+    });
+    this.el.btnMixNow.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.mixNow();
+    });
+    this.el.btnNext.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.skipToNext();
+    });
+    this.el.btnPrev.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.skipToPrev();
+    });
+
+    this.el.btnPlayInterlude.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.playInterludeNow();
+    });
+    this.el.btnRestartB1.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.selectBlockStart(1, true);
+    });
+    this.el.btnRestartB6.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.selectBlockStart(6, true);
+    });
+
+    this.el.btnCont.addEventListener("click", () => {
+      this.app.dj.setContinuous(!this.app.dj.continuous);
+      this.render();
+    });
+    this.el.btnMixes.addEventListener("click", () => {
+      this.app.dj.setMixes(!this.app.dj.mixes);
+      this.render();
+    });
+    this.el.btnLevel.addEventListener("click", () => {
+      this.app.engine.setLevelVolume(!this.app.engine.levelVolume);
+      this.render();
+    });
+    this.el.btnQMp3.addEventListener("click", () => this.app.setAudioQuality("mp3"));
+    this.el.btnQHifi.addEventListener("click", () => {
+      const track = this.app.dj.currentTrack;
+      if (!track?.hasHifi) {
+        this.app.showToast("Este tema solo está disponible en 320k");
+        return;
+      }
+      this.app.setAudioQuality("hifi");
+    });
+    this.el.btnFullscreen.addEventListener("click", () => {
+      this.app.fullscreenUI.open();
+    });
+
+    this.el.b4ModeBtns.forEach((b) =>
+      b.addEventListener("click", () => {
+        this.app.dj.setB4Mode(b.dataset.b4mode);
+        this.render();
+      })
+    );
+    this.el.btnOpenVote.addEventListener("click", () => {
+      this.app.dj.openVote();
+    });
+
+    this.setupScrubber();
+  }
+
+  setupScrubber() {
+    const calcFromEvent = (e) => {
+      const rect = this.el.seekTrack.getBoundingClientRect();
+      const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const ratio = rect.width > 0 ? x / rect.width : 0;
+      const track = this.app.dj.currentTrack;
+      const start = this.segmentStart(track);
+      const end = this.segmentEnd(track);
+      return start + ratio * Math.max(1, end - start);
+    };
+
+    this.el.seekTrack.addEventListener("pointerdown", (e) => {
+      if (!this.app.dj.currentTrack) return;
+      this.app.engine.ensureContext(true);
+      this.el.seekTrack.setPointerCapture(e.pointerId);
+      this.isScrubbing = true;
+      this.scrubOffset = calcFromEvent(e);
+      this.renderTimeline(this.scrubOffset);
+    });
+    this.el.seekTrack.addEventListener("pointermove", (e) => {
+      if (!this.isScrubbing) return;
+      this.scrubOffset = calcFromEvent(e);
+      this.renderTimeline(this.scrubOffset);
+    });
+    const finish = (e) => {
+      if (!this.isScrubbing) return;
+      this.isScrubbing = false;
+      try {
+        this.el.seekTrack.releasePointerCapture(e.pointerId);
+      } catch {}
+      this.app.dj.seekActive(this.scrubOffset);
+    };
+    this.el.seekTrack.addEventListener("pointerup", finish);
+    this.el.seekTrack.addEventListener("pointercancel", finish);
+  }
+
+  segmentStart(track) {
+    const dj = this.app.dj;
+    const cfg = dj.getActiveTransitionConfig();
+    if (track?.kind === "interlude") return track.analysis?.cueIn || 0;
+    if (dj.mixes && cfg.segment === "quick") return track?.analysis?.cueIn || 0;
+    return 0;
+  }
+
+  segmentEnd(track) {
+    const dj = this.app.dj;
+    const cfg = dj.getActiveTransitionConfig();
+    if (!track?.analysis) return track?.duration || 0;
+    if (!dj.mixes) return track.duration || track.analysis.audioEnd;
+    if (track.kind === "interlude") return track.analysis.cueOutFull || track.duration;
+    return cfg.segment === "quick" ? track.analysis.cueOutQuick : track.analysis.cueOutFull;
+  }
+
+  renderBlockStrip() {
+    const dj = this.app.dj;
+    const cat = this.app.catalog;
+    if (!cat) return;
+
+    const parts = [];
+    cat.blocks.forEach((blk, idx) => {
+      const isCur = dj.currentBlockId === blk.id && dj.currentTrack?.kind !== "interlude";
+      parts.push(`
+        <button class="live-blk-btn${isCur ? " active" : ""}" data-blkid="${blk.id}" type="button">
+          <span class="blk-num">B${blk.id}</span>
+          <span class="blk-lbl">${escapeHtml(blk.title.split(",")[0])}</span>
+        </button>
+      `);
+      if (idx < cat.blocks.length - 1) {
+        const plan = (cat.interludePlan || []).find((p) => p.afterBlock === blk.id);
+        const intTrack = plan ? dj.trackById.get(plan.interludeId) : null;
+        const intActive =
+          (dj.interludeReady && dj.interludeReady.nextBlockId === blk.id + 1) ||
+          dj.activeInterludeTargetBlockId === blk.id + 1;
+        parts.push(`
+          <button class="live-int-chip${intActive ? " active" : ""}" data-intafter="${blk.id}" type="button" title="Intermedio antes del Bloque ${blk.id + 1}">
+            <span>Int.${intTrack ? "" : ""}</span>
+          </button>
+        `);
+      }
+    });
+
+    this.el.blockStrip.innerHTML = parts.join("");
+    this.el.blockStrip.querySelectorAll(".live-blk-btn").forEach((b) =>
+      b.addEventListener("click", () => {
+        const id = parseInt(b.dataset.blkid, 10);
+        this.app.engine.ensureContext(true);
+        this.app.dj.selectBlockStart(id, false);
+      })
+    );
+    this.el.blockStrip.querySelectorAll(".live-int-chip").forEach((b) =>
+      b.addEventListener("click", () => {
+        const afterBlk = parseInt(b.dataset.intafter, 10);
+        this.app.engine.ensureContext(true);
+        this.app.dj.prepareInterludeOrNextBlock(afterBlk);
+      })
+    );
+  }
+
+  render() {
+    const dj = this.app.dj;
+    const track = dj.currentTrack;
+    if (!track) return;
+
+    this.renderBlockStrip();
+
+    // Interlude ready / Finished cards
+    this.el.interludeCard.classList.toggle("hidden", !dj.interludeReady);
+    if (dj.interludeReady) {
+      this.el.interludeSubtitle.textContent = `Antes del Bloque ${dj.interludeReady.nextBlockId} · ${dj.interludeReady.interlude.title} (${dj.interludeReady.interlude.artist})`;
+    }
+    this.el.finishedCard.classList.toggle("hidden", !dj.eventFinished);
+
+    // Current track card
+    this.el.cover.src = `./${track.cover}`;
+    this.el.blockPill.textContent =
+      track.kind === "interlude"
+        ? `Intermedio · Sigue Bloque ${dj.activeInterludeTargetBlockId || ""}`
+        : `Bloque ${track.block}`;
+    const styleMap = { smooth: "Transición suave", dj: "Mezcla DJ", megamix: "Cierre continuo" };
+    const cfg = dj.getActiveTransitionConfig();
+    this.el.feelBadge.textContent = dj.mixes
+      ? track.analysis?.beatSync
+        ? `${styleMap[cfg.style] || "En vivo"} · Ritmo sincronizado`
+        : styleMap[cfg.style] || "En vivo"
+      : "Reproducción directa";
+
+    this.el.title.textContent = track.title;
+    this.el.artist.textContent = track.artist || "—";
+    this.el.role.textContent = track.role || "";
+
+    const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
+    this.el.iconPlay.classList.toggle("hidden", playing);
+    this.el.iconPause.classList.toggle("hidden", !playing);
+    this.el.btnPlay.classList.toggle("is-playing", playing);
+
+    this.el.btnCont.setAttribute("aria-pressed", dj.continuous ? "true" : "false");
+    this.el.btnCont.classList.toggle("active", dj.continuous);
+    this.el.btnMixes.setAttribute("aria-pressed", dj.mixes ? "true" : "false");
+    this.el.btnMixes.classList.toggle("active", dj.mixes);
+    this.el.btnLevel.setAttribute("aria-pressed", this.app.engine.levelVolume ? "true" : "false");
+    this.el.btnLevel.classList.toggle("active", this.app.engine.levelVolume);
+
+    const canHifi = Boolean(track?.hasHifi);
+    const isHifi = canHifi && this.app.engine.audioQuality === "hifi";
+    this.el.btnQMp3.classList.toggle("active", !isHifi);
+    this.el.btnQMp3.setAttribute("aria-pressed", !isHifi ? "true" : "false");
+    this.el.btnQHifi.classList.toggle("active", isHifi);
+    this.el.btnQHifi.classList.toggle("is-unavailable", !canHifi);
+    this.el.btnQHifi.disabled = !canHifi;
+    this.el.btnQHifi.setAttribute("aria-pressed", isHifi ? "true" : "false");
+
+    // B4 Smart bar
+    const inB4 = dj.currentBlockId === 4 && track.kind !== "interlude";
+    this.el.b4Bar.classList.toggle("hidden", !inB4);
+    if (inB4) {
+      this.el.b4ModeBtns.forEach((b) =>
+        b.classList.toggle("active", b.dataset.b4mode === dj.b4Mode)
+      );
+      this.el.btnOpenVote.classList.toggle("hidden", dj.b4Mode !== "vote" || !dj.queue.length);
+    }
+
+    // Next up card
+    const nextTrack = dj.getUpNextTrack();
+    this.el.nextCard.classList.toggle("hidden", !nextTrack);
+    if (nextTrack) {
+      this.el.nextCover.src = `./${nextTrack.cover}`;
+      this.el.nextTitle.textContent = nextTrack.title;
+      this.el.nextArtist.textContent = nextTrack.artist || "—";
+      const score = compatibilityScore(track, nextTrack);
+      this.el.nextCompat.textContent =
+        track.kind === "interlude" || nextTrack.kind === "interlude"
+          ? "Entrada suave"
+          : compatLabel(score);
+    }
+
+    this.el.btnMixNow.disabled = !nextTrack;
+    this.renderQueue(track);
+    this.renderTimeline(this.app.currentPosition());
+  }
+
+  renderQueue(curTrack) {
+    const dj = this.app.dj;
+    const queueItems = dj.queue.map((id) => dj.trackById.get(id)).filter(Boolean);
+    const sig = `${dj.currentBlockId}|${curTrack.id}|${queueItems.map((x) => x.id).join(",")}`;
+    if (sig === this.lastQueueSignature) return;
+    this.lastQueueSignature = sig;
+
+    const blk = dj.getBlock(dj.currentBlockId);
+    this.el.queueTitle.textContent = `Cola · Bloque ${blk.id} (${queueItems.length})`;
+
+    if (!queueItems.length) {
+      const nextB = dj.currentBlockId < 6 ? `Intermedio antes del Bloque ${dj.currentBlockId + 1}` : "Final del evento";
+      this.el.queueList.innerHTML = `<div class="queue-empty">Último tema del bloque. Sigue: <strong>${escapeHtml(nextB)}</strong>.</div>`;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    queueItems.forEach((t, idx) => {
+      const score = compatibilityScore(curTrack, t);
+      const row = document.createElement("div");
+      row.className = `queue-row${idx === 0 ? " is-up-next" : ""}`;
+      row.innerHTML = `
+        <button class="queue-main" type="button" title="Tocar ahora">
+          <img src="./${escapeHtml(t.cover)}" alt="" loading="lazy" />
+          <div class="queue-text">
+            <strong>${escapeHtml(t.title)}</strong>
+            <span>${escapeHtml(t.artist)} · ${escapeHtml(compatLabel(score))}</span>
+          </div>
+        </button>
+        <div class="queue-actions">
+          ${idx > 0 ? `<button class="q-act-btn q-first" type="button" title="Poner siguiente">Siguiente</button>` : `<span class="up-next-pill">Sigue</span>`}
+          <button class="q-act-btn q-up" type="button" aria-label="Subir en la cola" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button class="q-act-btn q-down" type="button" aria-label="Bajar en la cola" ${idx === queueItems.length - 1 ? "disabled" : ""}>↓</button>
+        </div>
+      `;
+      row.querySelector(".queue-main").addEventListener("click", () => {
+        this.app.engine.ensureContext(true);
+        // Play chosen track immediately with clean crossfade / selection
+        const restAfter = dj.queue.filter((x) => x !== t.id);
+        dj.queue = restAfter;
+        dj.selectTrack(t, { autoPlay: true, fromGesture: true, resetQueue: false });
+      });
+      row.querySelector(".q-first")?.addEventListener("click", () => dj.promoteToNext(t.id));
+      row.querySelector(".q-up").addEventListener("click", () => dj.moveQueueItem(idx, -1));
+      row.querySelector(".q-down").addEventListener("click", () => dj.moveQueueItem(idx, 1));
+      frag.appendChild(row);
+    });
+    this.el.queueList.innerHTML = "";
+    this.el.queueList.appendChild(frag);
+  }
+
+  renderTimeline(pos) {
+    const dj = this.app.dj;
+    const track = dj.currentTrack;
+    if (!track) return;
+    const start = this.segmentStart(track);
+    const end = this.segmentEnd(track);
+    const span = Math.max(1, end - start);
+    const pct = Math.max(0, Math.min(100, ((pos - start) / span) * 100));
+
+    this.el.timeCur.textContent = fmtTime(Math.max(0, pos - start));
+    this.el.timeEnd.textContent = fmtTime(span);
+    this.el.seekFill.style.width = `${pct}%`;
+    this.el.seekThumb.style.left = `${pct}%`;
+
+    const cfg = dj.getActiveTransitionConfig();
+    const nextTrack = dj.getUpNextTrack();
+    if (dj.mixes && nextTrack && dj.continuous) {
+      const ts = dj.getTransitionStartTime(track, cfg);
+      const zoneLeft = Math.max(0, Math.min(100, ((ts - start) / span) * 100));
+      this.el.seekMixZone.style.left = `${zoneLeft}%`;
+      this.el.seekMixZone.style.width = `${Math.max(0, 100 - zoneLeft)}%`;
+      this.el.seekMixZone.classList.remove("hidden");
+
+      const leftToMix = Math.max(0, ts - pos);
+      const txt = leftToMix > 0.5 ? `Mezcla en ${fmtTime(leftToMix)}` : "Mezclando...";
+      this.el.countdownMix.textContent = txt;
+      this.el.nextCountdown.textContent = leftToMix > 0.5 ? `Entra en ${fmtTime(leftToMix)}` : "Entrando...";
+    } else {
+      this.el.seekMixZone.classList.add("hidden");
+      const rem = Math.max(0, end - pos);
+      this.el.countdownMix.textContent = dj.continuous ? `Restan ${fmtTime(rem)}` : "Se pausa al terminar";
+      this.el.nextCountdown.textContent = dj.continuous ? `Sigue en ${fmtTime(rem)}` : "En espera";
+    }
+  }
+
+  tick(posSec) {
+    if (!this.isScrubbing) {
+      this.renderTimeline(posSec);
+    }
+  }
+}

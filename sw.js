@@ -1,9 +1,18 @@
-const CACHE_NAME = "noel-enp1-v7";
+const CACHE_NAME = "noel-enp1-v8.1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=7",
-  "./app.js?v=7",
+  "./styles.css?v=8.1",
+  "./js/main.js?v=8.1",
+  "./js/engine.js",
+  "./js/dj.js",
+  "./js/lyrics.js",
+  "./js/snow.js",
+  "./js/ui-practice.js",
+  "./js/ui-live.js",
+  "./js/ui-songbook.js",
+  "./js/ui-fullscreen.js",
+  "./js/ui-vote.js",
   "./manifest.webmanifest",
   "./data/catalog.json",
   "./data/phonetics.json",
@@ -11,38 +20,29 @@ const APP_SHELL = [
   "./assets/icons/icon-192.png?v=5",
   "./assets/icons/icon-512.png?v=5",
   "./assets/icons/favicon.png?v=5",
-  "./assets/covers/01-nutcracker.jpg",
-  "./assets/covers/02-vive-le-vent.jpg",
-  "./assets/covers/03-enfant-tambour.jpg",
-  "./assets/covers/04-je-veux.jpg",
-  "./assets/covers/05-voila.jpg",
-  "./assets/covers/06-la-vie-en-rose.jpg",
-  "./assets/covers/07-ces-mots-stupides.jpg",
-  "./assets/covers/08-de-noche.jpg",
-  "./assets/covers/09-de-groovy.jpg",
-  "./assets/covers/10-voyage-voyage.jpg",
-  "./assets/covers/11-navidad-esquina.jpg",
-  "./assets/covers/12-burrito-sabanero.jpg",
-  "./data/lyrics/01-nutcracker.lrc",
-  "./data/lyrics/02-vive-le-vent.lrc",
-  "./data/lyrics/03-enfant-tambour.lrc",
-  "./data/lyrics/04-je-veux.lrc",
-  "./data/lyrics/05-voila.lrc",
-  "./data/lyrics/06-la-vie-en-rose.lrc",
-  "./data/lyrics/07-ces-mots-stupides.lrc",
-  "./data/lyrics/08-de-noche.lrc",
-  "./data/lyrics/10-voyage-voyage.lrc",
-  "./data/lyrics/11-navidad-esquina.lrc",
-  "./data/lyrics/12-burrito-sabanero.lrc",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
         APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
-      )
-    )
+      );
+      try {
+        const resp = await fetch("./data/catalog.json", { cache: "reload" });
+        if (resp.ok) {
+          const cat = await resp.json();
+          const extras = new Set();
+          for (const t of [...(cat.tracks || []), ...(cat.interludes || [])]) {
+            if (t.cover) extras.add(`./${t.cover}`);
+            if (t.lrc) extras.add(`./${t.lrc}`);
+          }
+          await Promise.allSettled(
+            Array.from(extras).map((u) => cache.add(new Request(u, { cache: "reload" })))
+          );
+        }
+      } catch {}
+    })
   );
   self.skipWaiting();
 });
