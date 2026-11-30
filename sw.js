@@ -1,9 +1,9 @@
-const CACHE_NAME = "noel-enp1-v5";
+const CACHE_NAME = "noel-enp1-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=5",
-  "./app.js?v=5",
+  "./styles.css?v=6",
+  "./app.js?v=6",
   "./manifest.webmanifest",
   "./data/catalog.json",
   "./data/phonetics.json",
@@ -61,7 +61,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Heavy MP3/FLAC stems bypass SW CacheStorage to avoid iOS quota eviction (browser HTTP cache handles them)
+  // Audio streams bypass CacheStorage to avoid iOS quota eviction
   if (url.pathname.includes("/assets/audio/")) {
     return;
   }

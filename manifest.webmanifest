@@ -1,7 +1,7 @@
 {
   "name": "Noël ENP 1 · Liam Durán 508",
   "short_name": "Noël ENP 1",
-  "description": "Reproductor navideño con pistas sincronizadas (Instrumental, Fondo y Voz) en 320 kbps y Hi-Fi FLAC, metrónomo y letras LRC para Francés ENP 1.",
+  "description": "Reproductor navideño con letras sincronizadas, metrónomo y control de velocidad para Francés ENP 1.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

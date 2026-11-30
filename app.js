@@ -5,7 +5,6 @@
   const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
   const STORAGE_BANNER_KEY = "enp1_noel_ios_banner_dismissed";
   const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
-  const STORAGE_SNOW_KEY = "enp1_noel_snow_v1";
   const STORAGE_QUALITY_KEY = "enp1_noel_quality_v1";
 
   const SPEED_STEPS = [0.5, 0.65, 0.75, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.25, 1.5];
@@ -57,7 +56,6 @@
     manualScrollUntil: 0,
     lyricsExpanded: false,
     showPhonetics: loadSimpleStorage(STORAGE_PHONETICS_KEY) === "1",
-    snowEnabled: loadSimpleStorage(STORAGE_SNOW_KEY) !== "0",
     mixBySong: loadJsonStorage(STORAGE_MIX_KEY, {}),
     offsetBySong: loadJsonStorage(STORAGE_OFFSET_KEY, {}),
   };
@@ -95,13 +93,13 @@
     snowCanvas: document.getElementById("snow-canvas"),
     eventSubtitle: document.getElementById("event-subtitle"),
     iosBanner: document.getElementById("ios-install-banner"),
-    btnSnow: document.getElementById("btn-snow"),
     btnIosTip: document.getElementById("btn-ios-tip"),
     btnCloseBanner: document.getElementById("btn-close-banner"),
     btnCoverInfo: document.getElementById("btn-cover-info"),
     btnMeta: document.getElementById("btn-meta"),
     tabBtns: Array.from(document.querySelectorAll(".tab-btn")),
     studioLayout: document.getElementById("studio-layout"),
+    panelPlayer: document.getElementById("panel-player"),
     panelLyrics: document.getElementById("panel-lyrics"),
     blockFilters: document.getElementById("block-filters"),
     trackCountBadge: document.getElementById("track-count-badge"),
@@ -111,9 +109,9 @@
     npTitle: document.getElementById("np-title"),
     npArtist: document.getElementById("np-artist"),
     npSubline: document.getElementById("np-subline"),
-    audioStatusText: document.getElementById("audio-status-text"),
     audioLoadBar: document.getElementById("audio-load-bar"),
     audioLoadFill: document.getElementById("audio-load-fill"),
+    offlineNotice: document.getElementById("offline-notice"),
     seekTrack: document.getElementById("seek-track"),
     seekLoopRange: document.getElementById("seek-loop-range"),
     seekFill: document.getElementById("seek-fill"),
@@ -177,7 +175,7 @@
     el.toast.textContent = msg;
     el.toast.classList.remove("hidden");
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => el.toast.classList.add("hidden"), 2200);
+    showToast._timer = setTimeout(() => el.toast.classList.add("hidden"), 2000);
   }
 
   function fmtTime(sec) {
@@ -192,33 +190,14 @@
     return `${Number.isInteger(clean) ? clean.toFixed(1) : clean}x`;
   }
 
-  function hexToRgb(hex) {
-    const clean = (hex || "#bf2138").replace("#", "");
-    if (clean.length !== 6) return "191, 33, 56";
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    return `${r}, ${g}, ${b}`;
-  }
-
-  function clampLightAccentHex(hex) {
-    const clean = (hex || "#bf2138").replace("#", "");
-    if (clean.length !== 6) return "#bf2138";
-    let r = parseInt(clean.slice(0, 2), 16);
-    let g = parseInt(clean.slice(2, 4), 16);
-    let b = parseInt(clean.slice(4, 6), 16);
-    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    if (lum > 148) {
-      const scale = 135 / lum;
-      r = Math.round(r * scale);
-      g = Math.round(g * scale);
-      b = Math.round(b * scale);
-    }
-    return `#${[r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("")}`;
-  }
-
   function currentSong() {
     return state.catalog?.tracks?.[state.currentIndex] || null;
+  }
+
+  function setAudioStateAttrs(ready) {
+    if (!el.panelPlayer) return;
+    el.panelPlayer.dataset.audioReady = ready ? "1" : "0";
+    el.panelPlayer.dataset.audioQuality = state.audioQuality;
   }
 
   function getSongMix(song) {
@@ -525,7 +504,7 @@
 
     updateSpeedUI();
     updateMediaSessionState();
-    showToast(clamped === 1.0 ? "Velocidad normal (1.0x)" : `Velocidad ${formatSpeed(clamped)}`);
+    showToast(clamped === 1.0 ? "Velocidad 1.0x" : `Velocidad ${formatSpeed(clamped)}`);
   }
 
   function stepPlaybackRate(dir) {
@@ -557,7 +536,7 @@
 
     const wasPlaying = state.isPlaying;
     const resumePos = currentPlaybackPosition();
-    showToast(target === "hifi" ? "Cambiando a Hi-Fi FLAC..." : "Cambiando a MP3 320 kbps...");
+    showToast(target === "hifi" ? "Hi-Fi" : "320k");
     await selectSong(state.currentIndex, {
       autoPlay: wasPlaying,
       startAtSec: resumePos,
@@ -599,6 +578,7 @@
     }
     state.gainNodes = {};
 
+    setAudioStateAttrs(false);
     updatePlayIcons();
     renderNowPlaying(song, startAtSec);
     renderPlaylist();
@@ -607,11 +587,10 @@
     updateMetronomeUI();
     loadLyricsForSong(song);
 
-    const qualLabel = state.audioQuality === "hifi" ? "Hi-Fi FLAC" : "MP3 320 kbps";
     state.isLoading = true;
+    el.offlineNotice.classList.add("hidden");
     el.audioLoadBar.classList.remove("hidden");
     el.audioLoadFill.style.width = "4%";
-    el.audioStatusText.textContent = `Cargando ${song.stems.length} ${song.stems.length === 1 ? "pista" : "pistas"} · ${qualLabel}...`;
 
     const ctx = ensureAudioContext(autoPlay);
     const stemProgress = new Array(song.stems.length).fill(0);
@@ -645,9 +624,9 @@
       }
       state.isLoading = false;
       el.audioLoadBar.classList.add("hidden");
+      setAudioStateAttrs(true);
       const dur = getSongDuration(song);
       el.timeTotal.textContent = fmtTime(dur);
-      el.audioStatusText.textContent = `${song.stems.length} ${song.stems.length === 1 ? "pista lista" : "pistas sincronizadas"} · ${qualLabel}`;
 
       updateMediaSessionMetadata(song);
       if (state.audioQuality === "mp3") prefetchNextTrack(index);
@@ -661,10 +640,10 @@
       if (err.name === "AbortError") return;
       state.isLoading = false;
       el.audioLoadBar.classList.add("hidden");
+      setAudioStateAttrs(false);
       if (!navigator.onLine) {
-        el.audioStatusText.textContent = "Sin conexión · Lectura de letra lista";
+        el.offlineNotice.classList.remove("hidden");
       } else {
-        el.audioStatusText.textContent = "Audio no disponible · Lectura de letra lista";
         console.error(err);
       }
     }
@@ -747,7 +726,7 @@
     }
 
     el.lyricsSub.classList.add("hidden");
-    el.lyricsContainer.innerHTML = `<div class="lyrics-empty">Cargando letra...</div>`;
+    el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
       const resp = await fetch(`./${song.lrc}`);
@@ -758,7 +737,7 @@
       renderLyricsList();
     } catch (err) {
       console.error(err);
-      el.lyricsContainer.innerHTML = `<div class="lyrics-empty">No se pudo cargar la letra (${escapeHtml(song.lrc)}).</div>`;
+      el.lyricsContainer.innerHTML = `<div class="lyrics-empty">No se pudo cargar la letra.</div>`;
     }
   }
 
@@ -783,7 +762,7 @@
 
   function renderLyricsList() {
     if (!state.lyrics.length) {
-      el.lyricsContainer.innerHTML = `<div class="lyrics-empty">No hay líneas sincronizadas disponibles.</div>`;
+      el.lyricsContainer.innerHTML = `<div class="lyrics-empty">Sin versos disponibles.</div>`;
       return;
     }
     const song = currentSong();
@@ -889,11 +868,6 @@
   }
 
   function renderNowPlaying(song, startAtSec = 0) {
-    const safeAccent = clampLightAccentHex(song.accent);
-    const rgb = hexToRgb(safeAccent);
-    document.documentElement.style.setProperty("--accent", safeAccent);
-    document.documentElement.style.setProperty("--accent-rgb", rgb);
-
     el.npCover.classList.remove("cover-swap");
     void el.npCover.offsetWidth;
     el.npCover.src = `./${song.cover}`;
@@ -949,10 +923,7 @@
             </div>
             <div class="track-sub">${escapeHtml(t.artist)} · ${escapeHtml(t.role)}</div>
           </div>
-          <div class="track-right">
-            <span class="track-dur">${fmtTime(t.duration)}</span>
-            <span class="stem-dots">${t.stems.length} ${t.stems.length === 1 ? "pista" : "pistas"}</span>
-          </div>
+          <span class="track-dur">${fmtTime(t.duration)}</span>
         `;
         btn.addEventListener("click", () => {
           ensureAudioContext(true);
@@ -1132,7 +1103,6 @@
       ["Tempo", song.metronome ? `${song.metronome.bpm} BPM (fijo)` : `${song.bpm} BPM`, false],
       ["Tonalidad", song.key || "—", false],
       ["Duración", fmtTime(song.duration), false],
-      ["Fuente maestra", song.sourceFormat || "FLAC Lossless", false],
       ["Sello Discográfico", song.label || "—", true],
       ["Copyright", song.copyright || "—", true],
     ];
@@ -1232,10 +1202,7 @@
     const song = currentSong();
     if (!song) return;
     ensureAudioContext(true);
-    if (state.isLoading) {
-      showToast("Cargando pistas...");
-      return;
-    }
+    if (state.isLoading) return;
     if (Object.keys(state.buffers).length !== song.stems.length) {
       selectSong(state.currentIndex, { autoPlay: true });
       return;
@@ -1394,7 +1361,7 @@
       saveJsonStorage(STORAGE_MIX_KEY, state.mixBySong);
       applyAllStemGains(song);
       renderMixer(song);
-      showToast("Todas las pistas al 100%");
+      showToast("Todas al 100%");
     });
 
     el.blockFilters.addEventListener("click", (e) => {
@@ -1424,14 +1391,6 @@
       setLyricsExpanded(!state.lyricsExpanded);
     });
 
-    el.btnSnow.setAttribute("aria-pressed", state.snowEnabled ? "true" : "false");
-    el.btnSnow.addEventListener("click", () => {
-      state.snowEnabled = !state.snowEnabled;
-      saveSimpleStorage(STORAGE_SNOW_KEY, state.snowEnabled ? "1" : "0");
-      el.btnSnow.setAttribute("aria-pressed", state.snowEnabled ? "true" : "false");
-      showToast(state.snowEnabled ? "Nieve activada" : "Nieve pausada");
-    });
-
     el.btnSyncFollow.addEventListener("click", () => {
       state.manualScrollUntil = 0;
       el.btnSyncFollow.classList.add("hidden");
@@ -1458,7 +1417,6 @@
       if (e.target === el.metaModal) closeMetadataModal();
     });
 
-    // Show "App iOS" button and install tip banner ONLY on iOS browsers (hidden on PC and Android)
     if (isIOS && !isStandalone) {
       el.btnIosTip.classList.remove("hidden");
       const dismissed = loadSimpleStorage(STORAGE_BANNER_KEY) === "1";
@@ -1496,10 +1454,7 @@
     if (!ctx2d) return;
 
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) {
-      state.snowEnabled = false;
-      el.btnSnow.setAttribute("aria-pressed", "false");
-    }
+    if (reducedMotion) return;
 
     let width = 0;
     let height = 0;
@@ -1537,8 +1492,8 @@
       ctx2d.save();
       ctx2d.translate(xDraw, c.y);
       ctx2d.rotate(c.rot);
-      ctx2d.strokeStyle = `rgba(255, 255, 255, ${c.alpha.toFixed(2)})`;
-      ctx2d.shadowColor = "rgba(26, 88, 148, 0.44)";
+      ctx2d.strokeStyle = `rgba(248, 252, 255, ${c.alpha.toFixed(2)})`;
+      ctx2d.shadowColor = "rgba(26, 88, 148, 0.42)";
       ctx2d.shadowBlur = 5;
       ctx2d.lineWidth = 1.75;
       ctx2d.lineCap = "round";
@@ -1548,7 +1503,6 @@
         ctx2d.beginPath();
         ctx2d.moveTo(0, 0);
         ctx2d.lineTo(0, -c.r);
-        // Symmetrical winter branch chevrons
         const yB = -c.r * 0.58;
         const bSpan = c.r * 0.28;
         ctx2d.moveTo(0, yB);
@@ -1581,7 +1535,7 @@
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
 
-      if (!state.snowEnabled || document.hidden) {
+      if (document.hidden) {
         ctx2d.clearRect(0, 0, width, height);
         requestAnimationFrame(frame);
         return;
@@ -1593,7 +1547,7 @@
 
       ctx2d.clearRect(0, 0, width, height);
       ctx2d.save();
-      ctx2d.shadowColor = "rgba(28, 92, 152, 0.42)";
+      ctx2d.shadowColor = "rgba(28, 92, 152, 0.4)";
       ctx2d.shadowBlur = 5;
       for (let i = 0; i < dots.length; i++) {
         const f = dots[i];
@@ -1604,7 +1558,7 @@
           dots[i] = makeDot(false);
           continue;
         }
-        ctx2d.fillStyle = `rgba(255, 255, 255, ${f.alpha.toFixed(2)})`;
+        ctx2d.fillStyle = `rgba(248, 252, 255, ${f.alpha.toFixed(2)})`;
         ctx2d.beginPath();
         ctx2d.arc(xDraw, f.y, f.r, 0, Math.PI * 2);
         ctx2d.fill();
@@ -1636,8 +1590,8 @@
     if (!("serviceWorker" in navigator)) return;
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !sessionStorage.getItem("enp1_reloaded_v5")) {
-        sessionStorage.setItem("enp1_reloaded_v5", "1");
+      if (hadController && !sessionStorage.getItem("enp1_reloaded_v6")) {
+        sessionStorage.setItem("enp1_reloaded_v6", "1");
         window.location.reload();
       }
     });
@@ -1677,7 +1631,7 @@
       requestAnimationFrame(tickLoop);
     } catch (err) {
       console.error(err);
-      el.audioStatusText.textContent = "Error al cargar el catálogo.";
+      el.offlineNotice.classList.remove("hidden");
     }
   }
 

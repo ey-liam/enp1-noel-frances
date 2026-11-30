@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#d6ecff" />
+  <meta name="theme-color" content="#d4eafe" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Noël ENP 1" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="description" content="Reproductor navideño con pistas sincronizadas en 320 kbps y Hi-Fi FLAC, metrónomo y letras LRC · Noël ENP 1 · Liam Durán 508." />
+  <meta name="description" content="Reproductor navideño con letras sincronizadas, metrónomo y control de velocidad · Noël ENP 1 · Liam Durán 508." />
 
   <title>Noël ENP 1 · Liam Durán 508</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=5" />
   <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=5" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -42,14 +42,6 @@
       </div>
 
       <div class="topbar-actions">
-        <button id="btn-snow" class="icon-circle" type="button" aria-pressed="true" title="Nieve navideña" aria-label="Activar o pausar nieve">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2v20M4.93 7l14.14 10M19.07 7 4.93 17" />
-            <path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5" />
-            <path d="M4.2 10.2 7 9.5 6.3 6.7M19.8 13.8 17 14.5l.7 2.8" />
-            <path d="M19.8 10.2 17 9.5l.7-2.8M4.2 13.8 7 14.5l-.7 2.8" />
-          </svg>
-        </button>
         <button id="btn-ios-tip" class="icon-pill hidden" type="button" title="Instalar en iPhone" aria-label="Instalar como app en iPhone">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12" />
@@ -73,7 +65,7 @@
       </button>
     </div>
 
-    <!-- Mobile Segmented Control (2 clean views: Reproductor + Repertorio) -->
+    <!-- Mobile Segmented Control -->
     <nav class="mobile-tabs" aria-label="Vistas principales">
       <button class="tab-btn active" data-tab="player" type="button">Reproductor</button>
       <button class="tab-btn" data-tab="playlist" type="button">Repertorio</button>
@@ -101,7 +93,7 @@
       </section>
 
       <!-- Column 2: Reproductor + Mezclador -->
-      <section id="panel-player" class="panel panel-player" aria-label="Reproductor y mezcla">
+      <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" aria-label="Reproductor y mezcla">
         <!-- Now Playing Bar with prominent Info button beside artwork -->
         <div class="now-playing-card">
           <button id="btn-cover-info" class="cover-wrap" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
@@ -110,7 +102,7 @@
           </button>
 
           <div class="np-details">
-            <h2 id="np-title">Cargando repertorio...</h2>
+            <h2 id="np-title">Cargando...</h2>
             <p id="np-artist" class="np-artist">—</p>
             <p id="np-subline" class="np-subline">—</p>
           </div>
@@ -127,12 +119,10 @@
 
         <!-- Scrubber, Transport, Speed, Metronome & Loop -->
         <div class="player-core">
-          <div class="status-strip">
-            <div id="audio-status-text" class="status-text">Selecciona una canción para empezar</div>
-            <div id="audio-load-bar" class="load-progress hidden" aria-hidden="true">
-              <div id="audio-load-fill" class="load-progress-fill"></div>
-            </div>
+          <div id="audio-load-bar" class="load-progress hidden" aria-hidden="true">
+            <div id="audio-load-fill" class="load-progress-fill"></div>
           </div>
+          <div id="offline-notice" class="offline-note hidden">Sin conexión · Solo lectura</div>
 
           <div class="scrubber-wrap">
             <div id="seek-track" class="seek-track" role="slider" aria-label="Posición de reproducción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
@@ -196,14 +186,14 @@
           </div>
         </div>
 
-        <!-- Stem Mixer + Quality Switcher (320k MP3 / Hi-Fi FLAC) -->
+        <!-- Stem Mixer + Quality Switcher -->
         <div id="mixer-section" class="mixer-section">
           <div class="mixer-header">
             <h3>Pistas</h3>
             <div class="mixer-actions">
               <div class="quality-switch" role="group" aria-label="Calidad de audio">
-                <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true" title="MP3 320 kbps">320k</button>
-                <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false" title="FLAC Hi-Fi sin pérdida">Hi-Fi</button>
+                <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
+                <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
               </div>
               <button id="btn-reset-mix" class="tool-chip subtle" type="button" title="Restablecer todas las pistas al 100%">100%</button>
             </div>
@@ -310,6 +300,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>
