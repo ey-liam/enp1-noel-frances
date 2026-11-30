@@ -1,9 +1,9 @@
-const CACHE_NAME = "noel-enp1-v3";
+const CACHE_NAME = "noel-enp1-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.css?v=4",
+  "./app.js?v=4",
   "./manifest.webmanifest",
   "./data/catalog.json",
   "./data/phonetics.json",
@@ -39,7 +39,11 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(APP_SHELL.map((u) => cache.add(u)))
+      Promise.allSettled(
+        APP_SHELL.map((u) =>
+          cache.add(new Request(u, { cache: "reload" }))
+        )
+      )
     )
   );
   self.skipWaiting();
@@ -59,33 +63,47 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first with fast cache fallback for JSON and LRC lyrics
-  if (url.pathname.endsWith(".json") || url.pathname.endsWith(".lrc")) {
+  const isStaticMedia =
+    url.pathname.includes("/assets/audio/") ||
+    url.pathname.includes("/assets/covers/") ||
+    url.pathname.includes("/assets/icons/");
+
+  // Cache-first for heavy audio stems, covers, and app icons
+  if (isStaticMedia) {
     event.respondWith(
-      fetch(event.request)
-        .then((resp) => {
-          if (resp.ok) {
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((resp) => {
+          if (resp.ok && resp.status === 200) {
             const copy = resp.clone();
             caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
           }
           return resp;
-        })
-        .catch(() => caches.match(event.request))
+        });
+      })
     );
     return;
   }
 
-  // Cache-first with on-demand save for app shell, covers, and M4A audio stems
+  // Network-first (bypassing HTTP cache) for HTML, CSS, JS, JSON, and LRC so reloads always get updates
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((resp) => {
+    fetch(event.request, { cache: "no-cache" })
+      .then((resp) => {
         if (resp.ok && resp.status === 200) {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
         }
         return resp;
-      });
-    })
+      })
+      .catch(async () => {
+        const exact = await caches.match(event.request);
+        if (exact) return exact;
+        const relaxed = await caches.match(event.request, { ignoreSearch: true });
+        if (relaxed) return relaxed;
+        if (event.request.mode === "navigate") {
+          return (await caches.match("./index.html")) || caches.match("./");
+        }
+        return Response.error();
+      })
   );
 });

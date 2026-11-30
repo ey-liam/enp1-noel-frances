@@ -7,6 +7,13 @@
   const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
   const STORAGE_SNOW_KEY = "enp1_noel_snow_v1";
 
+  const SPEED_STEPS = [0.5, 0.65, 0.75, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.25, 1.5];
+  const STEM_SHORT_LABEL = {
+    inst: "Instrumental",
+    back: "Fondo",
+    lead: "Voz",
+  };
+
   const state = {
     catalog: null,
     phonetics: {},
@@ -26,6 +33,7 @@
     playStartCtxTime: 0,
     playStartOffset: 0,
     pausedOffset: 0,
+    playbackRate: 1.0,
     isScrubbing: false,
     scrubOffset: 0,
     loopA: null,
@@ -33,6 +41,7 @@
     lyrics: [],
     activeLyricIdx: -1,
     manualScrollUntil: 0,
+    lyricsExpanded: false,
     showPhonetics: loadSimpleStorage(STORAGE_PHONETICS_KEY) === "1",
     snowEnabled: loadSimpleStorage(STORAGE_SNOW_KEY) !== "0",
     mixBySong: loadJsonStorage(STORAGE_MIX_KEY, {}),
@@ -47,9 +56,28 @@
     }
   }
 
-  // DOM refs
+  function saveSimpleStorage(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch {}
+  }
+
+  function loadJsonStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveJsonStorage(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {}
+  }
+
   const el = {
-    ambientBg: document.querySelector(".ambient-bg"),
     snowCanvas: document.getElementById("snow-canvas"),
     eventSubtitle: document.getElementById("event-subtitle"),
     iosBanner: document.getElementById("ios-install-banner"),
@@ -57,25 +85,18 @@
     btnIosTip: document.getElementById("btn-ios-tip"),
     btnCloseBanner: document.getElementById("btn-close-banner"),
     btnMeta: document.getElementById("btn-meta"),
-    btnMetaInline: document.getElementById("btn-meta-inline"),
+    btnNpInfo: document.getElementById("btn-np-info"),
     tabBtns: Array.from(document.querySelectorAll(".tab-btn")),
-    panels: {
-      player: document.getElementById("panel-player"),
-      lyrics: document.getElementById("panel-lyrics"),
-      playlist: document.getElementById("panel-playlist"),
-    },
+    studioLayout: document.getElementById("studio-layout"),
+    panelLyrics: document.getElementById("panel-lyrics"),
     blockFilters: document.getElementById("block-filters"),
     trackCountBadge: document.getElementById("track-count-badge"),
     playlistContainer: document.getElementById("playlist-container"),
     npCover: document.getElementById("np-cover"),
     npOrderBadge: document.getElementById("np-order-badge"),
-    npBlockPill: document.getElementById("np-block-pill"),
-    npRolePill: document.getElementById("np-role-pill"),
     npTitle: document.getElementById("np-title"),
     npArtist: document.getElementById("np-artist"),
-    npAlbumLine: document.getElementById("np-album-line"),
-    npBpm: document.getElementById("np-bpm"),
-    npKey: document.getElementById("np-key"),
+    npSubline: document.getElementById("np-subline"),
     audioStatusText: document.getElementById("audio-status-text"),
     audioLoadBar: document.getElementById("audio-load-bar"),
     audioLoadFill: document.getElementById("audio-load-fill"),
@@ -93,6 +114,10 @@
     iconPause: document.getElementById("icon-pause"),
     btnFwd10: document.getElementById("btn-fwd10"),
     btnNext: document.getElementById("btn-next"),
+    speedControl: document.getElementById("speed-control"),
+    btnSpeedDown: document.getElementById("btn-speed-down"),
+    btnSpeedReset: document.getElementById("btn-speed-reset"),
+    btnSpeedUp: document.getElementById("btn-speed-up"),
     btnLoopA: document.getElementById("btn-loop-a"),
     btnLoopB: document.getElementById("btn-loop-b"),
     btnLoopClear: document.getElementById("btn-loop-clear"),
@@ -106,6 +131,9 @@
     btnLrcPlus: document.getElementById("btn-lrc-plus"),
     lrcOffsetVal: document.getElementById("lrc-offset-val"),
     btnSyncFollow: document.getElementById("btn-sync-follow"),
+    btnExpandLyrics: document.getElementById("btn-expand-lyrics"),
+    iconExpand: document.getElementById("icon-expand"),
+    iconCollapse: document.getElementById("icon-collapse"),
     miniPlayer: document.getElementById("mini-player"),
     miniOpenPlayer: document.getElementById("mini-open-player"),
     miniCover: document.getElementById("mini-cover"),
@@ -128,26 +156,11 @@
     toast: document.getElementById("toast"),
   };
 
-  function loadJsonStorage(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function saveJsonStorage(key, val) {
-    try {
-      localStorage.setItem(key, JSON.stringify(val));
-    } catch {}
-  }
-
   function showToast(msg) {
     el.toast.textContent = msg;
     el.toast.classList.remove("hidden");
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => el.toast.classList.add("hidden"), 2400);
+    showToast._timer = setTimeout(() => el.toast.classList.add("hidden"), 2200);
   }
 
   function fmtTime(sec) {
@@ -155,6 +168,11 @@
     const m = Math.floor(sec / 60);
     const s = Math.floor(sec % 60);
     return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function formatSpeed(rate) {
+    const clean = Number(rate.toFixed(2));
+    return `${Number.isInteger(clean) ? clean.toFixed(1) : clean}x`;
   }
 
   function hexToRgb(hex) {
@@ -172,7 +190,6 @@
     let r = parseInt(clean.slice(0, 2), 16);
     let g = parseInt(clean.slice(2, 4), 16);
     let b = parseInt(clean.slice(4, 6), 16);
-    // Perceived luminance (0..255); lift dark reds/blues so text & buttons stay crisp on dark glass
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
     if (lum < 145) {
       const mix = Math.min(0.65, (155 - lum) / 155);
@@ -246,6 +263,15 @@
     return state.audioCtx;
   }
 
+  function getSongDuration(song) {
+    if (!song) return 0;
+    const bufs = Object.values(state.buffers);
+    if (bufs.length > 0) {
+      return Math.min(...bufs.map((b) => b.duration));
+    }
+    return song.duration || 0;
+  }
+
   function currentPlaybackPosition() {
     const song = currentSong();
     const dur = getSongDuration(song);
@@ -254,16 +280,7 @@
       return Math.min(state.pausedOffset, dur);
     }
     const elapsed = Math.max(0, state.audioCtx.currentTime - state.playStartCtxTime);
-    return Math.min(state.playStartOffset + elapsed, dur);
-  }
-
-  function getSongDuration(song) {
-    if (!song) return 0;
-    const bufs = Object.values(state.buffers);
-    if (bufs.length > 0) {
-      return Math.min(...bufs.map((b) => b.duration));
-    }
-    return song.duration || 0;
+    return Math.min(state.playStartOffset + elapsed * state.playbackRate, dur);
   }
 
   function stopSourcesOnly() {
@@ -308,6 +325,7 @@
 
       const src = ctx.createBufferSource();
       src.buffer = buf;
+      src.playbackRate.value = state.playbackRate;
       src.connect(gNode);
       if (idx === 0) {
         src.onended = () => {
@@ -357,6 +375,52 @@
     }
     renderTimeline(target);
     updateActiveLyric(target);
+    updateMediaSessionState();
+  }
+
+  function setPlaybackRate(nextRate) {
+    const clamped = SPEED_STEPS.reduce(
+      (best, step) => (Math.abs(step - nextRate) < Math.abs(best - nextRate) ? step : best),
+      SPEED_STEPS[0]
+    );
+    if (Math.abs(clamped - state.playbackRate) < 0.001) return;
+
+    if (state.isPlaying && state.audioCtx) {
+      const anchor = Math.max(state.audioCtx.currentTime, state.playStartCtxTime);
+      const dur = getSongDuration(currentSong());
+      const elapsedOld = Math.max(0, anchor - state.playStartCtxTime);
+      const posAtAnchor = Math.min(state.playStartOffset + elapsedOld * state.playbackRate, dur);
+
+      state.playStartOffset = posAtAnchor;
+      state.playStartCtxTime = anchor;
+      state.pausedOffset = posAtAnchor;
+      state.playbackRate = clamped;
+
+      for (const src of state.activeSources) {
+        try {
+          src.playbackRate.cancelScheduledValues(anchor);
+          src.playbackRate.setValueAtTime(clamped, anchor);
+        } catch {}
+      }
+    } else {
+      state.playbackRate = clamped;
+    }
+
+    updateSpeedUI();
+    updateMediaSessionState();
+    showToast(clamped === 1.0 ? "Velocidad normal (1.0x)" : `Velocidad ${formatSpeed(clamped)}`);
+  }
+
+  function stepPlaybackRate(dir) {
+    let idx = SPEED_STEPS.findIndex((s) => Math.abs(s - state.playbackRate) < 0.01);
+    if (idx < 0) idx = SPEED_STEPS.indexOf(1.0);
+    const nextIdx = Math.max(0, Math.min(SPEED_STEPS.length - 1, idx + dir));
+    setPlaybackRate(SPEED_STEPS[nextIdx]);
+  }
+
+  function updateSpeedUI() {
+    el.btnSpeedReset.textContent = formatSpeed(state.playbackRate);
+    el.speedControl.classList.toggle("is-modified", Math.abs(state.playbackRate - 1.0) > 0.001);
   }
 
   async function selectSong(index, autoPlay = false) {
@@ -365,7 +429,6 @@
     state.currentIndex = index;
     const song = currentSong();
 
-    // Abort previous load & clear previous AudioBuffers to free iOS Safari RAM
     if (state.loadAbort) state.loadAbort.abort();
     state.loadAbort = new AbortController();
     const myLoadGen = ++state.loadGen;
@@ -389,11 +452,10 @@
     updateLoopUI();
     loadLyricsForSong(song);
 
-    // Prepare audio loading (parallel streaming download + decode + next-track cache prefetch)
     state.isLoading = true;
     el.audioLoadBar.classList.remove("hidden");
     el.audioLoadFill.style.width = "4%";
-    el.audioStatusText.textContent = `Cargando ${song.stems.length} ${song.stems.length === 1 ? "pista" : "pistas"} sincronizadas...`;
+    el.audioStatusText.textContent = `Cargando ${song.stems.length} ${song.stems.length === 1 ? "pista" : "pistas"}...`;
 
     const ctx = ensureAudioContext(autoPlay);
     const stemProgress = new Array(song.stems.length).fill(0);
@@ -428,7 +490,7 @@
       el.audioLoadBar.classList.add("hidden");
       const dur = getSongDuration(song);
       el.timeTotal.textContent = fmtTime(dur);
-      el.audioStatusText.textContent = `${song.stems.length} ${song.stems.length === 1 ? "pista lista" : "pistas sincronizadas"} · 0 ms desfase`;
+      el.audioStatusText.textContent = `${song.stems.length} ${song.stems.length === 1 ? "pista lista" : "pistas sincronizadas"}`;
 
       updateMediaSessionMetadata(song);
       prefetchNextTrack(index);
@@ -440,9 +502,9 @@
       state.isLoading = false;
       el.audioLoadBar.classList.add("hidden");
       if (!navigator.onLine) {
-        el.audioStatusText.textContent = "Sin conexión · Modo lectura de letra y fonética disponible";
+        el.audioStatusText.textContent = "Sin conexión · Lectura de letra lista";
       } else {
-        el.audioStatusText.textContent = "Audio no disponible ahora · Puedes seguir leyendo la letra";
+        el.audioStatusText.textContent = "Audio no disponible · Lectura de letra lista";
         console.error(err);
       }
     }
@@ -513,18 +575,19 @@
     el.btnPhonetics.setAttribute("aria-pressed", state.showPhonetics ? "true" : "false");
 
     if (!song.lrc) {
-      el.lyricsSub.textContent = "Sin letra vocal";
+      el.lyricsSub.textContent = "Instrumental";
+      el.lyricsSub.classList.remove("hidden");
       el.lyricsContainer.classList.add("reading-mode");
       el.lyricsContainer.innerHTML = `
         <div class="lyrics-empty">
           <p><strong>${escapeHtml(song.title)}</strong></p>
-          <p>${escapeHtml(song.role)} — sin letra vocal sincronizada. Puedes controlar el instrumental desde el mezclador.</p>
+          <p>${escapeHtml(song.role)} — sin letra vocal.</p>
         </div>`;
       return;
     }
 
-    el.lyricsSub.textContent = "Toca un verso para ir al instante · Lectura offline lista";
-    el.lyricsContainer.innerHTML = `<div class="lyrics-empty">Cargando letra sincronizada...</div>`;
+    el.lyricsSub.classList.add("hidden");
+    el.lyricsContainer.innerHTML = `<div class="lyrics-empty">Cargando letra...</div>`;
 
     try {
       const resp = await fetch(`./${song.lrc}`);
@@ -636,8 +699,7 @@
     const nodes = el.lyricsContainer.children;
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i];
-      const isLine = node.classList.contains("lyric-line");
-      if (!isLine) continue;
+      if (!node.classList.contains("lyric-line")) continue;
       node.classList.toggle("active", i === idx);
       node.classList.toggle("past", i < idx);
     }
@@ -648,7 +710,7 @@
       if (container.clientHeight > 0) {
         const cRect = container.getBoundingClientRect();
         const tRect = targetNode.getBoundingClientRect();
-        const delta = (tRect.top - cRect.top) - (container.clientHeight * 0.38) + (tRect.height * 0.5);
+        const delta = (tRect.top - cRect.top) - (container.clientHeight * 0.36) + (tRect.height * 0.5);
         const dest = Math.max(0, container.scrollTop + delta);
         container.scrollTo({ top: dest, behavior: forceScroll ? "auto" : "smooth" });
       }
@@ -663,13 +725,9 @@
 
     el.npCover.src = `./${song.cover}`;
     el.npOrderBadge.textContent = `#${song.order}`;
-    el.npBlockPill.textContent = `Bloque ${song.block}`;
-    el.npRolePill.textContent = song.role;
     el.npTitle.textContent = song.title;
     el.npArtist.textContent = song.artist || "—";
-    el.npAlbumLine.textContent = [song.album, song.year].filter(Boolean).join(" · ");
-    el.npBpm.textContent = `${song.bpm} BPM`;
-    el.npKey.textContent = song.key;
+    el.npSubline.textContent = [`Bloque ${song.block}`, song.role, `${song.bpm} BPM`, song.key].filter(Boolean).join(" · ");
     el.timeCurrent.textContent = "0:00";
     el.timeTotal.textContent = fmtTime(song.duration);
     el.seekFill.style.width = "0%";
@@ -706,9 +764,10 @@
         const isCurrent = globalIdx === state.currentIndex;
         const btn = document.createElement("button");
         btn.type = "button";
+        btn.dataset.idx = String(globalIdx);
         btn.className = `track-row${isCurrent ? " active" : ""}`;
         btn.innerHTML = `
-          <img class="track-thumb" src="./${escapeHtml(t.cover)}" alt="" loading="lazy" />
+          <img class="track-thumb" src="./${escapeHtml(t.cover)}" alt="" />
           <div class="track-info">
             <div class="track-title-line">
               <span class="track-num">#${t.order}</span>
@@ -725,7 +784,7 @@
         btn.addEventListener("click", () => {
           ensureAudioContext(true);
           selectSong(globalIdx, navigator.onLine);
-          if (window.innerWidth <= 880) switchTab(navigator.onLine ? "player" : "lyrics");
+          if (window.innerWidth <= 880) switchTab("player");
         });
         group.appendChild(btn);
       }
@@ -750,51 +809,42 @@
   function renderMixer(song) {
     const mix = getSongMix(song);
 
-    // 1-to-3 direct ON/OFF toggle buttons (Instrumental, Voces de Fondo, Voz Principal)
+    // 1-to-3 direct toggle pills (Instrumental, Fondo, Voz)
     el.presetChips.innerHTML = "";
     song.stems.forEach((st) => {
       const m = mix[st.key];
       const isOn = m.enabled && m.gainPct > 0;
+      const shortName = STEM_SHORT_LABEL[st.key] || st.label;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.dataset.stem = st.key;
       btn.className = `stem-toggle-btn ${st.key} ${isOn ? "is-on" : "is-off"}`;
       btn.setAttribute("aria-pressed", isOn ? "true" : "false");
-      btn.innerHTML = `
-        <span class="stem-toggle-top">
-          <span class="stem-dot ${escapeHtml(st.key)}"></span>
-          <span class="stem-toggle-badge">${isOn ? "ON" : "OFF"}</span>
-        </span>
-        <span class="stem-toggle-label">${escapeHtml(st.label)}</span>
-      `;
+      btn.title = st.label;
+      btn.innerHTML = `<span class="stem-dot ${escapeHtml(st.key)}"></span><span>${escapeHtml(shortName)}</span>`;
       btn.addEventListener("click", () => toggleStemEnabled(song, st.key));
       el.presetChips.appendChild(btn);
     });
 
-    // Individual manual volume sliders (0% - 100%, starting at 100%)
+    // Slim 1-line manual volume sliders (0% - 100%, starting at 100%)
     el.stemChannels.innerHTML = "";
     song.stems.forEach((st) => {
       const m = mix[st.key];
       const isOn = m.enabled && m.gainPct > 0;
-      const card = document.createElement("div");
-      card.className = `stem-card${isOn ? "" : " is-off"}`;
-      card.innerHTML = `
-        <div class="stem-top">
-          <div class="stem-label-wrap">
-            <span class="stem-dot ${escapeHtml(st.key)}"></span>
-            <span class="stem-name">${escapeHtml(st.label)}</span>
-          </div>
-          <div class="stem-controls">
-            <span class="stem-pct">${m.gainPct}%</span>
-            <button type="button" class="stem-state-pill${isOn ? "" : " off"}" aria-label="Activar o desactivar ${escapeHtml(st.label)}">${isOn ? "Activa" : "Apagada"}</button>
-          </div>
+      const shortName = STEM_SHORT_LABEL[st.key] || st.label;
+      const row = document.createElement("div");
+      row.className = `stem-row${isOn ? "" : " is-off"}`;
+      row.innerHTML = `
+        <div class="stem-label-wrap">
+          <span class="stem-dot ${escapeHtml(st.key)}"></span>
+          <span class="stem-name">${escapeHtml(shortName)}</span>
         </div>
         <input class="stem-slider" type="range" min="0" max="100" step="1" value="${m.gainPct}" aria-label="Volumen ${escapeHtml(st.label)}" />
+        <span class="stem-pct">${m.gainPct}%</span>
       `;
 
-      const pctLabel = card.querySelector(".stem-pct");
-      const statePill = card.querySelector(".stem-state-pill");
-      const slider = card.querySelector(".stem-slider");
+      const pctLabel = row.querySelector(".stem-pct");
+      const slider = row.querySelector(".stem-slider");
       const toggleBtn = el.presetChips.querySelector(`.stem-toggle-btn[data-stem="${st.key}"]`);
 
       slider.addEventListener("input", () => {
@@ -806,21 +856,16 @@
 
         const activeNow = cur[st.key].enabled && val > 0;
         pctLabel.textContent = `${val}%`;
-        card.classList.toggle("is-off", !activeNow);
-        statePill.classList.toggle("off", !activeNow);
-        statePill.textContent = activeNow ? "Activa" : "Apagada";
+        row.classList.toggle("is-off", !activeNow);
         if (toggleBtn) {
           toggleBtn.classList.toggle("is-on", activeNow);
           toggleBtn.classList.toggle("is-off", !activeNow);
           toggleBtn.setAttribute("aria-pressed", activeNow ? "true" : "false");
-          const badge = toggleBtn.querySelector(".stem-toggle-badge");
-          if (badge) badge.textContent = activeNow ? "ON" : "OFF";
         }
         applyAllStemGains(song);
       });
 
-      statePill.addEventListener("click", () => toggleStemEnabled(song, st.key));
-      el.stemChannels.appendChild(card);
+      el.stemChannels.appendChild(row);
     });
   }
 
@@ -835,13 +880,35 @@
     }
   }
 
+  function updatePlaylistPlayState() {
+    el.playlistContainer.querySelectorAll(".track-row").forEach((row) => {
+      const idx = parseInt(row.dataset.idx, 10);
+      const isCurrent = idx === state.currentIndex;
+      row.classList.toggle("active", isCurrent);
+      const titleLine = row.querySelector(".track-title-line");
+      if (!titleLine) return;
+      const existingEq = titleLine.querySelector(".eq-bars");
+      if (isCurrent && state.isPlaying) {
+        if (!existingEq) {
+          const eq = document.createElement("span");
+          eq.className = "eq-bars";
+          eq.setAttribute("aria-hidden", "true");
+          eq.innerHTML = "<span></span><span></span><span></span>";
+          titleLine.appendChild(eq);
+        }
+      } else if (existingEq) {
+        existingEq.remove();
+      }
+    });
+  }
+
   function updatePlayIcons() {
     el.iconPlay.classList.toggle("hidden", state.isPlaying);
     el.iconPause.classList.toggle("hidden", !state.isPlaying);
     el.miniIconPlay.classList.toggle("hidden", state.isPlaying);
     el.miniIconPause.classList.toggle("hidden", !state.isPlaying);
     el.btnPlay.classList.toggle("is-playing", state.isPlaying);
-    renderPlaylist();
+    updatePlaylistPlayState();
   }
 
   function renderTimeline(pos) {
@@ -857,8 +924,8 @@
     const dur = getSongDuration(currentSong());
     const hasA = state.loopA !== null;
     const hasB = state.loopB !== null;
-    el.btnLoopA.textContent = hasA ? `A: ${fmtTime(state.loopA)}` : "Marcar A";
-    el.btnLoopB.textContent = hasB ? `B: ${fmtTime(state.loopB)}` : "Marcar B";
+    el.btnLoopA.textContent = hasA ? `A ${fmtTime(state.loopA)}` : "A";
+    el.btnLoopB.textContent = hasB ? `B ${fmtTime(state.loopB)}` : "B";
     el.btnLoopA.classList.toggle("active", hasA);
     el.btnLoopB.classList.toggle("active", hasB);
     el.btnLoopClear.classList.toggle("hidden", !hasA && !hasB);
@@ -869,7 +936,7 @@
       el.seekLoopRange.style.left = `${left}%`;
       el.seekLoopRange.style.width = `${width}%`;
       el.seekLoopRange.classList.remove("hidden");
-      el.loopStatus.textContent = `Bucle ${fmtTime(state.loopA)}–${fmtTime(state.loopB)}`;
+      el.loopStatus.textContent = `A–B ${fmtTime(state.loopA)}–${fmtTime(state.loopB)}`;
       el.loopStatus.classList.remove("hidden");
     } else {
       el.seekLoopRange.classList.add("hidden");
@@ -885,7 +952,7 @@
     el.modalBlock.textContent = song.blockTitle;
     el.modalSongTitle.textContent = song.title;
     el.modalSongArtist.textContent = song.artist || "—";
-    el.modalSongRole.textContent = `Rol en el evento: ${song.role}`;
+    el.modalSongRole.textContent = `Rol: ${song.role}`;
 
     const rows = [
       ["Álbum", song.album || "—", false],
@@ -893,7 +960,7 @@
       ["Tempo", `${song.bpm} BPM`, false],
       ["Tonalidad", song.key || "—", false],
       ["Duración", fmtTime(song.duration), false],
-      ["Fuente Original", song.sourceFormat || "FLAC Lossless", false],
+      ["Fuente", song.sourceFormat || "FLAC Lossless", false],
       ["Sello Discográfico", song.label || "—", true],
       ["Copyright", song.copyright || "—", true],
     ];
@@ -931,13 +998,24 @@
     el.metaModal.classList.add("hidden");
   }
 
+  function setLyricsExpanded(expanded) {
+    state.lyricsExpanded = expanded;
+    el.panelLyrics.classList.toggle("expanded", expanded);
+    el.btnExpandLyrics.setAttribute("aria-expanded", expanded ? "true" : "false");
+    el.iconExpand.classList.toggle("hidden", expanded);
+    el.iconCollapse.classList.toggle("hidden", !expanded);
+    requestAnimationFrame(() => updateActiveLyric(currentPlaybackPosition(), true));
+  }
+
   function switchTab(tabName) {
     el.tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
-    Object.entries(el.panels).forEach(([k, p]) => p.classList.toggle("active-tab", k === tabName));
-    const showMini = tabName !== "player";
+    el.studioLayout.dataset.mobileView = tabName;
+    const showMini = tabName === "playlist";
     el.miniPlayer.classList.toggle("visible-on-mobile", showMini);
     el.miniPlayer.classList.toggle("hidden", !showMini);
-    if (tabName === "lyrics") {
+    if (tabName === "playlist") {
+      setLyricsExpanded(false);
+    } else {
       requestAnimationFrame(() => updateActiveLyric(currentPlaybackPosition(), true));
     }
   }
@@ -965,6 +1043,16 @@
     if (!("mediaSession" in navigator)) return;
     try {
       navigator.mediaSession.playbackState = state.isPlaying ? "playing" : "paused";
+      if (typeof navigator.mediaSession.setPositionState === "function") {
+        const dur = getSongDuration(currentSong());
+        if (dur > 0) {
+          navigator.mediaSession.setPositionState({
+            duration: dur,
+            playbackRate: state.playbackRate,
+            position: Math.min(dur, Math.max(0, currentPlaybackPosition())),
+          });
+        }
+      }
     } catch {}
   }
 
@@ -973,7 +1061,7 @@
     if (!song) return;
     ensureAudioContext(true);
     if (state.isLoading) {
-      showToast("Terminando de cargar las pistas...");
+      showToast("Cargando pistas...");
       return;
     }
     if (Object.keys(state.buffers).length !== song.stems.length) {
@@ -1077,12 +1165,16 @@
       seekTo(currentPlaybackPosition() + 10, false);
     });
 
+    el.btnSpeedDown.addEventListener("click", () => stepPlaybackRate(-1));
+    el.btnSpeedUp.addEventListener("click", () => stepPlaybackRate(1));
+    el.btnSpeedReset.addEventListener("click", () => setPlaybackRate(1.0));
+
     el.btnLoopA.addEventListener("click", () => {
       const pos = currentPlaybackPosition();
       state.loopA = pos;
       if (state.loopB !== null && state.loopB <= state.loopA + 0.3) state.loopB = null;
       updateLoopUI();
-      showToast(`Punto A marcado en ${fmtTime(pos)}`);
+      showToast(`Punto A: ${fmtTime(pos)}`);
     });
 
     el.btnLoopB.addEventListener("click", () => {
@@ -1091,12 +1183,12 @@
         state.loopA = Math.max(0, pos - 6);
       }
       if (pos <= state.loopA + 0.3) {
-        showToast("El punto B debe ir después del punto A");
+        showToast("El punto B debe ir después de A");
         return;
       }
       state.loopB = pos;
       updateLoopUI();
-      showToast(`Bucle activo: ${fmtTime(state.loopA)} – ${fmtTime(state.loopB)}`);
+      showToast(`Bucle ${fmtTime(state.loopA)}–${fmtTime(state.loopB)}`);
     });
 
     el.btnLoopClear.addEventListener("click", () => {
@@ -1113,7 +1205,7 @@
       saveJsonStorage(STORAGE_MIX_KEY, state.mixBySong);
       applyAllStemGains(song);
       renderMixer(song);
-      showToast("Todas las pistas activas al 100%");
+      showToast("Todas las pistas al 100%");
     });
 
     el.blockFilters.addEventListener("click", (e) => {
@@ -1129,8 +1221,7 @@
       el.btnSyncFollow.classList.remove("hidden");
     };
     el.lyricsContainer.addEventListener("wheel", markManualScroll, { passive: true });
-    el.lyricsContainer.addEventListener("touchstart", markManualScroll, { passive: true });
-    el.lyricsContainer.addEventListener("pointerdown", markManualScroll, { passive: true });
+    el.lyricsContainer.addEventListener("touchmove", markManualScroll, { passive: true });
 
     el.btnPhonetics.addEventListener("click", () => {
       state.showPhonetics = !state.showPhonetics;
@@ -1140,12 +1231,16 @@
       showToast(state.showPhonetics ? "Fonética activada" : "Letra original");
     });
 
+    el.btnExpandLyrics.addEventListener("click", () => {
+      setLyricsExpanded(!state.lyricsExpanded);
+    });
+
     el.btnSnow.setAttribute("aria-pressed", state.snowEnabled ? "true" : "false");
     el.btnSnow.addEventListener("click", () => {
       state.snowEnabled = !state.snowEnabled;
       saveSimpleStorage(STORAGE_SNOW_KEY, state.snowEnabled ? "1" : "0");
       el.btnSnow.setAttribute("aria-pressed", state.snowEnabled ? "true" : "false");
-      showToast(state.snowEnabled ? "Nieve navideña activada" : "Nieve pausada");
+      showToast(state.snowEnabled ? "Nieve activada" : "Nieve pausada");
     });
 
     el.btnSyncFollow.addEventListener("click", () => {
@@ -1168,13 +1263,12 @@
     el.btnLrcPlus.addEventListener("click", () => changeLrcOffset(0.5));
 
     el.btnMeta.addEventListener("click", openMetadataModal);
-    el.btnMetaInline.addEventListener("click", openMetadataModal);
+    el.btnNpInfo.addEventListener("click", openMetadataModal);
     el.btnCloseMeta.addEventListener("click", closeMetadataModal);
     el.metaModal.addEventListener("click", (e) => {
       if (e.target === el.metaModal) closeMetadataModal();
     });
 
-    // iOS tip banner
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
     const dismissed = localStorage.getItem(STORAGE_BANNER_KEY) === "1";
     if (!isStandalone && !dismissed && /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
@@ -1203,12 +1297,6 @@
     setupScrubber();
   }
 
-  function saveSimpleStorage(key, val) {
-    try {
-      localStorage.setItem(key, val);
-    } catch {}
-  }
-
   function initSnowCanvas() {
     const canvas = el.snowCanvas;
     if (!canvas) return;
@@ -1234,7 +1322,7 @@
       canvas.height = Math.round(height * dpr);
       ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetCount = width <= 880 ? 38 : 58;
+      const targetCount = width <= 880 ? 36 : 56;
       while (flakes.length < targetCount) {
         flakes.push(makeFlake(true));
       }
@@ -1266,8 +1354,8 @@
       }
 
       const song = currentSong();
-      const bpmNum = parseFloat(song?.bpm) || 95;
-      const playBoost = state.isPlaying ? 1.0 + Math.min(0.85, bpmNum / 170) : 0.72;
+      const bpmNum = (parseFloat(song?.bpm) || 95) * state.playbackRate;
+      const playBoost = state.isPlaying ? 1.0 + Math.min(0.95, bpmNum / 170) : 0.72;
       const beatPulse = state.isPlaying ? 0.5 + 0.5 * Math.sin((ts / 1000) * (bpmNum / 60) * Math.PI) : 0;
 
       ctx2d.clearRect(0, 0, width, height);
@@ -1296,32 +1384,51 @@
     requestAnimationFrame(frame);
   }
 
+  function setupServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && !sessionStorage.getItem("enp1_reloaded_v4")) {
+        sessionStorage.setItem("enp1_reloaded_v4", "1");
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker
+      .register("./sw.js", { updateViaCache: "none" })
+      .then((reg) => {
+        reg.update().catch(() => {});
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") reg.update().catch(() => {});
+        });
+      })
+      .catch(() => {});
+  }
+
   async function init() {
     wireEvents();
+    updateSpeedUI();
     initSnowCanvas();
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
+    setupServiceWorker();
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json"),
-        fetch("./data/phonetics.json").catch(() => null),
+        fetch("./data/catalog.json", { cache: "no-cache" }),
+        fetch("./data/phonetics.json", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       state.catalog = await catResp.json();
       if (phonResp && phonResp.ok) {
         state.phonetics = await phonResp.json();
       }
-      if (state.catalog.eventDate) {
-        el.eventSubtitle.textContent = `${state.catalog.eventDate} · Ensayos multipista`;
+      if (el.eventSubtitle) {
+        el.eventSubtitle.textContent = "Liam Durán 508";
       }
       renderPlaylist();
       await selectSong(0, false);
       requestAnimationFrame(tickLoop);
     } catch (err) {
       console.error(err);
-      el.audioStatusText.textContent = "Error al cargar el catálogo. Abre la app desde HTTPS o servidor local.";
+      el.audioStatusText.textContent = "Error al cargar el catálogo.";
     }
   }
 

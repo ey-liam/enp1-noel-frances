@@ -15,7 +15,16 @@ MUSIC_DIR = r"C:\Users\liamc\Music"
 REPO_DIR = os.path.join(MUSIC_DIR, "Repositorio (Inst+Acapella Lead&Back)")
 DL_DIR = os.path.expanduser(r"~\Downloads")
 
-PROJECT_DIR = r"C:\Users\liamc\.gemini\antigravity\scratch\enp1-noel-frances"
+
+def find_dl_stem(*tokens):
+    for fname in sorted(os.listdir(DL_DIR)):
+        low = fname.lower()
+        if low.endswith(".flac") and all(t.lower() in low for t in tokens):
+            return os.path.join(DL_DIR, fname)
+    raise FileNotFoundError(f"Missing stem in Downloads matching {tokens}")
+
+
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUDIO_OUT = os.path.join(PROJECT_DIR, "assets", "audio")
 COVERS_OUT = os.path.join(PROJECT_DIR, "assets", "covers")
 ICONS_OUT = os.path.join(PROJECT_DIR, "assets", "icons")
@@ -152,6 +161,7 @@ SONGS = [
             ("lead", "Voz Principal", os.path.join(REPO_DIR, "Ces Mots Stupides A-Lead.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "Joanna Shimkus - Ces mots stupides.lrc"),
+        "lrc_mode": "fix_ces_mots",
         "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 35},
     },
@@ -162,7 +172,7 @@ SONGS = [
         "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
         "role": "Baile de Botargas / Cortina Rifa",
         "bpm": "125",
-        "key": "Si♭ mayor (B♭)",
+        "key": "Sib mayor (Bb)",
         "root": os.path.join(MUSIC_DIR, "De Noche En La Ciudad.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -180,12 +190,12 @@ SONGS = [
         "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
         "role": "Bonus Botargas (Instrumental escolar)",
         "bpm": "122",
-        "key": "Si♭ mayor (B♭)",
+        "key": "Sib mayor (Bb)",
         "root": os.path.join(MUSIC_DIR, "De Groovy (Noche En La Ciudad).flac"),
         "target_lufs": -14.0,
         "stems": [
-            ("inst", "Instrumental", os.path.join(DL_DIR, "20261129224845-eff02f32c2-7a-dani-flow-de-groovy-noche-en-la-ciudad._scnet_vocals_mt_6_other_[www.mvsep.com].flac")),
-            ("lead", "Voces / Acapella", os.path.join(DL_DIR, "20261129224845-eff02f32c2-7a-dani-flow-de-groovy-noche-en-la-ciudad._scnet_vocals_mt_6_vocals_[www.mvsep.com].flac")),
+            ("inst", "Instrumental", find_dl_stem("de-groovy", "other")),
+            ("lead", "Voces / Acapella", find_dl_stem("de-groovy", "vocals")),
         ],
         "lrc": None,
         "defaultPreset": {"inst": 100, "lead": 0},
@@ -197,7 +207,7 @@ SONGS = [
         "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
         "role": "Reto Público (Karaoke por boletos)",
         "bpm": "124",
-        "key": "Sol♯ menor (G♯m)",
+        "key": "Sol# menor (G#m)",
         "root": os.path.join(MUSIC_DIR, "Voyage voyage.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -238,11 +248,12 @@ SONGS = [
         "root": os.path.join(MUSIC_DIR, "Marco Pastor Estelles - El Burrito Sabanero (Tuki-Tuki).flac"),
         "target_lufs": -14.0,
         "stems": [
-            ("inst", "Instrumental", os.path.join(DL_DIR, "20261129235127-6d7655f080-marco-pastor-estelles-el-burrito-sabanero-tuki-tuki._scnet_vocals_mt_6_other_[www.mvsep.com].flac")),
-            ("lead", "Voces / Acapella", os.path.join(DL_DIR, "20261129235127-6d7655f080-marco-pastor-estelles-el-burrito-sabanero-tuki-tuki._scnet_vocals_mt_6_vocals_[www.mvsep.com].flac")),
+            ("inst", "Instrumental", os.path.join(REPO_DIR, "El Burrito Sabanero INST.flac")),
+            ("back", "Voces de Fondo", os.path.join(REPO_DIR, "El Burrito Sabanero A-Back.flac")),
+            ("lead", "Voz Principal", os.path.join(REPO_DIR, "El Burrito Sabanero A-Lead.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "Marco Pastor Estelles - El Burrito Sabanero (Tuki-Tuki).lrc"),
-        "defaultPreset": {"inst": 100, "lead": 40},
+        "defaultPreset": {"inst": 100, "back": 75, "lead": 40},
     },
 ]
 
@@ -439,11 +450,11 @@ def prepare_lyrics(song):
     mode = song.get("lrc_mode")
     if mode == "nutcracker_cues":
         content = (
-            "[00:00.50] 🎺 Inicio: marcha desde las jardineras hacia el escenario\n"
-            "[00:35.00] 🚶‍♂️ Caminar con paso firme y formación de coro\n"
-            "[01:10.00] 🎄 Acomodo de filas en el centro del patio\n"
-            "[01:55.00] 🎤 Preparar micrófonos para Vive le vent\n"
-            "[02:21.00] ✨ Último acorde — listos para entrar\n"
+            "[00:00.50] Inicio: marcha desde las jardineras hacia el escenario\n"
+            "[00:35.00] Caminar con paso firme y formación de coro\n"
+            "[01:10.00] Acomodo de filas en el centro del patio\n"
+            "[01:55.00] Preparar micrófonos para Vive le vent\n"
+            "[02:21.00] Último acorde — listos para entrar\n"
         )
         with open(out_lrc, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
@@ -459,24 +470,76 @@ def prepare_lyrics(song):
         lines = [ln.rstrip("\r\n") for ln in f]
 
     if mode == "fix_voila":
+        stray_blanks = {
+            "[00:25.18]", "[00:33.50]", "[00:39.77]", "[00:48.40]", "[01:14.50]",
+            "[01:24.51]", "[02:34.78]", "[02:42.78]", "[02:52.92]", "[03:54.44]",
+        }
         fixed = []
         for ln in lines:
-            if ln.strip() == "[03:25.21]":
-                fixed.append("[03:27.00] ♪ (Crescendo orquestal en vivo) ♪")
-            elif ln.strip() == "[04:08.79]":
+            s = ln.strip()
+            if s in stray_blanks:
+                continue
+            if s == "[03:25.21]":
+                fixed.append("[03:27.50] (Crescendo en vivo)")
+            elif s == "[04:08.79]":
                 fixed.extend([
                     "[04:08.79] ",
-                    "[04:12.00] Voilà, voilà, voilà, voilà juste ici",
-                    "[04:19.00] Moi mon rêve, mon envie",
-                    "[04:22.00] Comme j'en crève, comme j'en ris",
-                    "[04:25.50] Me voilà dans le bruit",
-                    "[04:32.50] Et dans le silence",
+                    "[04:12.05] Voilà, voilà, voilà, voilà juste ici",
+                    "[04:19.30] Moi mon rêve, mon envie",
+                    "[04:22.40] Comme j'en crève, comme j'en ris",
+                    "[04:26.30] Me voilà dans le bruit",
+                    "[04:32.85] Et dans le silence",
                 ])
-            elif ln.strip() == "[04:43.83]":
+            elif s.startswith("[04:43.68]"):
+                fixed.append("[04:43.90] Voilà")
+            elif s == "[04:43.83]":
                 fixed.append("[04:53.50] ")
             else:
                 fixed.append(ln)
         lines = fixed
+
+    elif mode == "fix_ces_mots":
+        lines = [
+            "[00:11.00] Je sais que tôt ou tard",
+            "[00:12.90] Tu voudras bien sortir un soir",
+            "[00:15.30] En camarade, avec moi,",
+            "[00:20.30] J'essaierai d'être gai",
+            "[00:22.25] Pour te faire rire, mais je sais",
+            "[00:25.00] Que je ne verrais que toi!",
+            "[00:29.70] Et quand nous serons las d'avoir dansé",
+            "[00:32.60] Nous irons prendre un dernier verre, quand même,",
+            "[00:39.10] C'est là que je gâcherai tout...",
+            "[00:41.30] En te Disant Ces mots stupides:",
+            '[00:44.25] "Je t\'aime!"',
+            "[00:48.20] Et dans tes yeux je lirai",
+            "[00:50.30] Que j'ai trahi notre amitié",
+            "[00:52.60] Que je suis comme les autres!",
+            "[00:57.80] Bien vite je m'en irai",
+            "[00:59.90] Sans même te dire que si je t'aime",
+            "[01:02.45] Ce n'est pas de ma faute!",
+            "[01:07.10] Cela fait si longtemps",
+            "[01:09.10] Que je suis là, le cœur battant,",
+            "[01:11.30] A ne plus penser qu'à toi!",
+            "[01:16.40] A guetter ton regard,",
+            "[01:18.60] En espérant toujours y voir",
+            "[01:21.15] Un peu de tendresse pour moi!",
+            "[01:25.90] Mais... si à cet instant",
+            "[01:28.25] Très doucement je sens ta main",
+            "[01:30.90] Se poser sur la mienne...",
+            "[01:35.20] De joie, je crois, je pleurerai",
+            "[01:37.65] En répétant Ces mots stupides:",
+            '[01:40.25] "Je t\'aime!"',
+            "[01:43.00] ",
+            "[02:03.25] Mais... si à cet instant",
+            "[02:05.50] Très doucement, je sens ta main",
+            "[02:08.00] Se poser sur la mienne...",
+            "[02:12.70] De joie, je crois, je pleurerai",
+            "[02:15.05] En répétant Ces mots stupides:",
+            '[02:17.65] "Je t\'aime!"',
+            '[02:21.60] "Je t\'aime!"',
+            '[02:26.20] "Je t\'aime!"',
+            "[02:31.20] ",
+        ]
 
     elif mode == "fix_tambour":
         lines = [
@@ -588,7 +651,7 @@ def main():
             stem_entries.append({
                 "key": skey,
                 "label": slabel,
-                "src": f"assets/audio/{sid}/{skey}.m4a",
+                "src": f"assets/audio/{sid}/{skey}.m4a?v=4",
                 "defaultGain": song["defaultPreset"][skey],
             })
 

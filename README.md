@@ -1,19 +1,22 @@
-# Noël ENP 1 · Reproductor Multipista de Ensayos
+# Noël ENP 1 · Liam Durán 508
 
-Aplicación web progresiva (**PWA** optimizada para **iOS Safari**, Android y escritorio) para que todo el coro y los solistas del **Evento Navideño de Francés (Miércoles 9 de diciembre · 12:00 pm)** puedan ensayar desde casa con pistas multipista sincronizadas, mezcla en tiempo real y letras `.lrc`.
+Aplicación web progresiva optimizada para iPhone Safari, Android y escritorio para que todo el coro y solistas del **Evento Navideño de Francés (Miércoles 9 de diciembre · 12:00 pm)** preparen sus partes con pistas sincronizadas, mezcla en tiempo real, control de velocidad y letras LRC.
 
 ## Funciones principales
 
-- **Motor multipista Web Audio API (`0 ms` de desfase):** reproduce de forma perfectamente sincronizada `Instrumental`, `Voces de Fondo (Back)` y `Voz Principal (Lead)`.
-- **Mezclador en tiempo real:** sliders independientes (`0%–150%`), botones **M (Mute)** / **S (Solo)** y presets en un toque (**Ensayo recomendado `100/75/40`**, **Solo INST**, **INST + Back**, **Back + Lead**, **Solo Back**, **Original**).
-- **Letras `.lrc` sincronizadas:** resaltado en vivo, auto-scroll inteligente y salto instantáneo al tocar cualquier verso (incluye ajuste fino `±0.5 s` y **Bucle A–B** para repetir partes difíciles).
-- **Metadatos y portadas reales:** extraídos de los FLAC maestros (título, artista, álbum, año, sello, BPM, tonalidad, copyright y créditos de producción).
-- **Modo App en iPhone:** desde Safari toca **Compartir → Agregar a pantalla de inicio**. Las canciones ya reproducidas quedan cacheadas offline vía Service Worker.
+- **Pistas sincronizadas:** reproducción simultánea de `Instrumental`, `Fondo` y `Voz` con `0 ms` de desfase.
+- **Control simple:** botones directos para activar o apagar cada pista (iniciando todo al `100%`) junto con deslizadores manuales (`0%–100%`).
+- **Control de velocidad:** ajuste de tempo en vivo (`0.5x` a `1.5x`) sincronizado con las pistas y con la letra.
+- **Letras visibles desde el inicio:** desplazamiento automático en vivo, salto inmediato al tocar cualquier verso, guía de fonética en un toque, bucle A–B y lectura sin conexión.
+- **Metadatos y créditos:** portadas y ficha técnica completa extraídas de los archivos maestros.
 
-## Orden del show (5 Bloques)
+## Orden del repertorio (5 Bloques)
 
-1. **Bloque 1 · Apertura y Coro Navideño Francés:** *The Nutcracker (III. March)* → *Vive le vent* → *L'Enfant Au Tambour*
-2. **Bloque 2 · Solos de Azamar (Re menor):** *Je Veux* → *Voilà (Live)*
-3. **Bloque 3 · Dúos Clásicos Franceses:** *La vie en rose* → *Ces mots stupides*
-4. **Bloque 4 · Botargas, Reto Público y Rifa:** *De Noche En La Ciudad* → *De Groovy (Instrumental)* → *Voyage voyage*
-5. **Bloque 5 · Gran Final Navideño Latino:** *Navidad en Cada Esquina* → *El Burrito Sabanero (Tuki-Tuki)*
+1. **Bloque 1 · Apertura y Coro Navideño Francés:** *The Nutcracker (III. March)*, *Vive le vent*, *L'Enfant Au Tambour*
+2. **Bloque 2 · Solos de Azamar (Chanson Française):** *Je Veux*, *Voilà (Live)*
+3. **Bloque 3 · Dúos Clásicos Franceses:** *La vie en rose*, *Ces mots stupides*
+4. **Bloque 4 · Botargas, Reto Público y Rifa:** *De Noche En La Ciudad*, *De Groovy (Instrumental)*, *Voyage voyage*
+5. **Bloque 5 · Gran Final Navideño Latino:** *Navidad en Cada Esquina*, *El Burrito Sabanero (Tuki-Tuki)*
+
+---
+Hecho por **Liam Durán** (Grupo **508**, **ENP No. 1 "Gabino Barreda" · UNAM**) · Asignatura de **Francés** con **Corina Morales**.

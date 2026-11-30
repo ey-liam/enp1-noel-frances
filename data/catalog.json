@@ -31,7 +31,7 @@
         {
           "key": "inst",
           "label": "Instrumental (Orquesta)",
-          "src": "assets/audio/01-nutcracker/inst.m4a",
+          "src": "assets/audio/01-nutcracker/inst.m4a?v=4",
           "defaultGain": 100
         }
       ]
@@ -67,19 +67,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/02-vive-le-vent/inst.m4a",
+          "src": "assets/audio/02-vive-le-vent/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/02-vive-le-vent/back.m4a",
+          "src": "assets/audio/02-vive-le-vent/back.m4a?v=4",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/02-vive-le-vent/lead.m4a",
+          "src": "assets/audio/02-vive-le-vent/lead.m4a?v=4",
           "defaultGain": 40
         }
       ]
@@ -115,19 +115,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/03-enfant-tambour/inst.m4a",
+          "src": "assets/audio/03-enfant-tambour/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/03-enfant-tambour/back.m4a",
+          "src": "assets/audio/03-enfant-tambour/back.m4a?v=4",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/03-enfant-tambour/lead.m4a",
+          "src": "assets/audio/03-enfant-tambour/lead.m4a?v=4",
           "defaultGain": 40
         }
       ]
@@ -163,19 +163,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/04-je-veux/inst.m4a",
+          "src": "assets/audio/04-je-veux/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/04-je-veux/back.m4a",
+          "src": "assets/audio/04-je-veux/back.m4a?v=4",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/04-je-veux/lead.m4a",
+          "src": "assets/audio/04-je-veux/lead.m4a?v=4",
           "defaultGain": 15
         }
       ]
@@ -211,19 +211,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/05-voila/inst.m4a",
+          "src": "assets/audio/05-voila/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/05-voila/back.m4a",
+          "src": "assets/audio/05-voila/back.m4a?v=4",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/05-voila/lead.m4a",
+          "src": "assets/audio/05-voila/lead.m4a?v=4",
           "defaultGain": 15
         }
       ]
@@ -259,19 +259,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/06-la-vie-en-rose/inst.m4a",
+          "src": "assets/audio/06-la-vie-en-rose/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/06-la-vie-en-rose/back.m4a",
+          "src": "assets/audio/06-la-vie-en-rose/back.m4a?v=4",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/06-la-vie-en-rose/lead.m4a",
+          "src": "assets/audio/06-la-vie-en-rose/lead.m4a?v=4",
           "defaultGain": 35
         }
       ]
@@ -307,19 +307,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/07-ces-mots-stupides/inst.m4a",
+          "src": "assets/audio/07-ces-mots-stupides/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/07-ces-mots-stupides/back.m4a",
+          "src": "assets/audio/07-ces-mots-stupides/back.m4a?v=4",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/07-ces-mots-stupides/lead.m4a",
+          "src": "assets/audio/07-ces-mots-stupides/lead.m4a?v=4",
           "defaultGain": 35
         }
       ]
@@ -338,7 +338,7 @@
       "label": "EMI México",
       "copyright": "℗© 2003 EMI Music México, S.A. de C.V.",
       "bpm": "125",
-      "key": "Si♭ mayor (B♭)",
+      "key": "Sib mayor (Bb)",
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 201.87,
       "accent": "#167e94",
@@ -355,19 +355,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/08-de-noche/inst.m4a",
+          "src": "assets/audio/08-de-noche/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/08-de-noche/back.m4a",
+          "src": "assets/audio/08-de-noche/back.m4a?v=4",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/08-de-noche/lead.m4a",
+          "src": "assets/audio/08-de-noche/lead.m4a?v=4",
           "defaultGain": 40
         }
       ]
@@ -386,7 +386,7 @@
       "label": "Universal Music Mexico",
       "copyright": "℗© 2026 Laboratory Music",
       "bpm": "122",
-      "key": "Si♭ mayor (B♭)",
+      "key": "Sib mayor (Bb)",
       "sourceFormat": "44.1 kHz · 24-bit FLAC",
       "duration": 156.81,
       "accent": "#8c4d3f",
@@ -402,13 +402,13 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/09-de-groovy/inst.m4a",
+          "src": "assets/audio/09-de-groovy/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "lead",
           "label": "Voces / Acapella",
-          "src": "assets/audio/09-de-groovy/lead.m4a",
+          "src": "assets/audio/09-de-groovy/lead.m4a?v=4",
           "defaultGain": 0
         }
       ]
@@ -427,7 +427,7 @@
       "label": "Choice of Music",
       "copyright": "℗© Choice of Music",
       "bpm": "124",
-      "key": "Sol♯ menor (G♯m)",
+      "key": "Sol# menor (G#m)",
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 259.89,
       "accent": "#923615",
@@ -443,13 +443,13 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/10-voyage-voyage/inst.m4a",
+          "src": "assets/audio/10-voyage-voyage/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "lead",
           "label": "Voces / Acapella",
-          "src": "assets/audio/10-voyage-voyage/lead.m4a",
+          "src": "assets/audio/10-voyage-voyage/lead.m4a?v=4",
           "defaultGain": 45
         }
       ]
@@ -550,19 +550,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/11-navidad-esquina/inst.m4a",
+          "src": "assets/audio/11-navidad-esquina/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/11-navidad-esquina/back.m4a",
+          "src": "assets/audio/11-navidad-esquina/back.m4a?v=4",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/11-navidad-esquina/lead.m4a",
+          "src": "assets/audio/11-navidad-esquina/lead.m4a?v=4",
           "defaultGain": 40
         }
       ]
@@ -583,7 +583,7 @@
       "bpm": "105",
       "key": "Sol mayor (G)",
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 215.25,
+      "duration": 215.12,
       "accent": "#15798f",
       "cover": "assets/covers/12-burrito-sabanero.jpg",
       "lrc": "data/lyrics/12-burrito-sabanero.lrc",
@@ -591,19 +591,26 @@
       "credits": [],
       "defaultPreset": {
         "inst": 100,
+        "back": 75,
         "lead": 40
       },
       "stems": [
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/12-burrito-sabanero/inst.m4a",
+          "src": "assets/audio/12-burrito-sabanero/inst.m4a?v=4",
           "defaultGain": 100
         },
         {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/12-burrito-sabanero/back.m4a?v=4",
+          "defaultGain": 75
+        },
+        {
           "key": "lead",
-          "label": "Voces / Acapella",
-          "src": "assets/audio/12-burrito-sabanero/lead.m4a",
+          "label": "Voz Principal",
+          "src": "assets/audio/12-burrito-sabanero/lead.m4a?v=4",
           "defaultGain": 40
         }
       ]

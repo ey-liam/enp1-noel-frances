@@ -1,7 +1,7 @@
 {
-  "name": "Noël ENP 1 · Reproductor Multipista",
+  "name": "Noël ENP 1 · Liam Durán 508",
   "short_name": "Noël ENP 1",
-  "description": "Reproductor multipista sincronizado con stems (INST, Back, Lead) y letras LRC para ensayos del Festival Navideño de Francés ENP 1.",
+  "description": "Reproductor sincronizado con pistas independientes (Instrumental, Fondo y Voz) y letras LRC para el Evento Navideño de Francés ENP 1.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
