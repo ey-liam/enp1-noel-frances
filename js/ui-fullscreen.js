@@ -1,5 +1,6 @@
 import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js";
-import { escapeHtml } from "./ui-practice.js";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js";
+import { escapeHtml, fmtTime } from "./ui-practice.js";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -12,6 +13,7 @@ export class FullscreenUI {
   constructor(app) {
     this.app = app;
     this.isOpen = false;
+    this.drawerOpen = false;
     this.trackId = null;
     this.customSong = null;
     this.lyrics = [];
@@ -19,6 +21,8 @@ export class FullscreenUI {
     this.manualScrollUntil = 0;
     this.idleTimer = null;
     this.wakeLock = null;
+    this.isScrubbing = false;
+    this.scrubOffset = 0;
 
     this.el = {
       modal: document.getElementById("fullscreen-modal"),
@@ -27,16 +31,40 @@ export class FullscreenUI {
       title: document.getElementById("fs-title"),
       sub: document.getElementById("fs-sub"),
       btnPhonetics: document.getElementById("fs-btn-phonetics"),
+      btnInterlude: document.getElementById("fs-btn-interlude"),
       btnClose: document.getElementById("fs-close"),
+      mixHud: document.getElementById("fs-mix-hud"),
+      mixIdle: document.getElementById("fs-mix-idle"),
+      nextTitle: document.getElementById("fs-next-title"),
+      mixCountdown: document.getElementById("fs-mix-countdown"),
+      fxTag: document.getElementById("fs-fx-tag"),
+      mixActive: document.getElementById("fs-mix-active"),
+      mixOutCover: document.getElementById("fs-mix-out-cover"),
+      mixInCover: document.getElementById("fs-mix-in-cover"),
+      mixPair: document.getElementById("fs-mix-pair"),
+      mixFx: document.getElementById("fs-mix-fx"),
+      mixBeatLed: document.getElementById("fs-mix-beat-led"),
+      mixPct: document.getElementById("fs-mix-pct"),
+      mixFill: document.getElementById("fs-mix-fill"),
       lyricsScroll: document.getElementById("fs-lyrics-scroll"),
       controls: document.getElementById("fs-controls"),
+      mixerDrawer: document.getElementById("fs-mixer-drawer"),
+      sliders: document.getElementById("fs-sliders"),
+      seekTrack: document.getElementById("fs-seek-track"),
+      mixZone: document.getElementById("fs-mix-zone"),
+      seekFill: document.getElementById("fs-seek-fill"),
+      seekThumb: document.getElementById("fs-seek-thumb"),
+      timeCur: document.getElementById("fs-time-cur"),
+      timeRem: document.getElementById("fs-time-rem"),
       btnPrev: document.getElementById("fs-prev"),
       btnPlay: document.getElementById("fs-play"),
       iconPlay: document.getElementById("fs-icon-play"),
       iconPause: document.getElementById("fs-icon-pause"),
       btnMixNow: document.getElementById("fs-mix-now"),
       btnNext: document.getElementById("fs-next"),
-      sliders: document.getElementById("fs-sliders"),
+      btnMixes: document.getElementById("fs-btn-mixes"),
+      btnFx: document.getElementById("fs-btn-fx"),
+      btnMixer: document.getElementById("fs-btn-mixer"),
     };
 
     this.wire();
@@ -45,8 +73,14 @@ export class FullscreenUI {
   wire() {
     this.el.btnClose.addEventListener("click", () => this.close());
     this.el.btnPhonetics.addEventListener("click", () => {
+      this.bumpIdle();
       this.app.togglePhonetics();
       this.renderLyrics(true);
+    });
+    this.el.btnInterlude.addEventListener("click", () => {
+      this.bumpIdle();
+      this.app.engine.ensureContext(true);
+      this.app.dj.playInterludeNow();
     });
     this.el.btnPlay.addEventListener("click", () => {
       this.bumpIdle();
@@ -65,8 +99,43 @@ export class FullscreenUI {
     });
     this.el.btnMixNow.addEventListener("click", () => {
       this.bumpIdle();
+      this.customSong = null;
       this.app.engine.ensureContext(true);
       this.app.dj.mixNow();
+    });
+
+    this.el.btnMixes.addEventListener("click", () => {
+      this.bumpIdle();
+      this.app.dj.setMixes(!this.app.dj.mixes);
+      this.syncMixControls();
+    });
+    this.el.btnFx.addEventListener("click", () => {
+      this.bumpIdle();
+      const idx = FX_MODE_ORDER.indexOf(this.app.dj.fxMode);
+      const next = FX_MODE_ORDER[(idx + 1) % FX_MODE_ORDER.length];
+      this.app.dj.setFxMode(next);
+      this.syncMixControls();
+      this.app.showToast(FX_LONG_LABELS[next]);
+    });
+    this.el.btnMixer.addEventListener("click", () => {
+      this.drawerOpen = !this.drawerOpen;
+      this.el.mixerDrawer.classList.toggle("hidden", !this.drawerOpen);
+      this.el.btnMixer.setAttribute("aria-pressed", this.drawerOpen ? "true" : "false");
+      this.bumpIdle();
+    });
+
+    // Tap empty background to toggle controls
+    this.el.modal.addEventListener("click", (e) => {
+      if (e.target.closest(".fs-line, .fs-top, #fs-mix-hud, #fs-controls, button, input")) return;
+      if (this.el.modal.classList.contains("is-idle")) {
+        this.bumpIdle();
+      } else if (!this.drawerOpen) {
+        if (this.idleTimer) {
+          clearTimeout(this.idleTimer);
+          this.idleTimer = null;
+        }
+        this.el.modal.classList.add("is-idle");
+      }
     });
 
     const markTouch = () => this.bumpIdle();
@@ -88,22 +157,96 @@ export class FullscreenUI {
       },
       { passive: true }
     );
+
+    this.setupScrubber();
+  }
+
+  setupScrubber() {
+    const calcFromEvent = (e) => {
+      const song = this.displayedSong();
+      if (!song) return 0;
+      const rect = this.el.seekTrack.getBoundingClientRect();
+      const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const ratio = rect.width > 0 ? x / rect.width : 0;
+      const start = this.segmentStart(song);
+      const end = this.segmentEnd(song);
+      return start + ratio * Math.max(1, end - start);
+    };
+
+    this.el.seekTrack.addEventListener("pointerdown", (e) => {
+      const song = this.displayedSong();
+      if (!song) return;
+      this.app.engine.ensureContext(true);
+      this.el.seekTrack.setPointerCapture(e.pointerId);
+      this.isScrubbing = true;
+      this.scrubOffset = calcFromEvent(e);
+      this.renderTimeline(this.scrubOffset);
+      this.bumpIdle();
+    });
+
+    this.el.seekTrack.addEventListener("pointermove", (e) => {
+      if (!this.isScrubbing) return;
+      this.scrubOffset = calcFromEvent(e);
+      this.renderTimeline(this.scrubOffset);
+    });
+
+    const finish = (e) => {
+      if (!this.isScrubbing) return;
+      this.isScrubbing = false;
+      try {
+        this.el.seekTrack.releasePointerCapture(e.pointerId);
+      } catch {}
+      const song = this.displayedSong();
+      if (song && this.app.dj.currentTrack?.id === song.id) {
+        this.app.dj.seekActive(this.scrubOffset);
+      }
+      this.bumpIdle();
+    };
+    this.el.seekTrack.addEventListener("pointerup", finish);
+    this.el.seekTrack.addEventListener("pointercancel", finish);
+  }
+
+  segmentStart(track) {
+    const dj = this.app.dj;
+    if (dj.mode === "live" && track && dj.currentTrack?.id === track.id) {
+      return this.app.liveUI.segmentStart(track);
+    }
+    return 0;
+  }
+
+  segmentEnd(track) {
+    const dj = this.app.dj;
+    if (dj.mode === "live" && track && dj.currentTrack?.id === track.id) {
+      return this.app.liveUI.segmentEnd(track);
+    }
+    return track?.duration || this.app.currentDuration() || 0;
   }
 
   bumpIdle() {
     this.el.modal.classList.remove("is-idle");
     if (this.idleTimer) clearTimeout(this.idleTimer);
-    if (this.app.engine.activeDeck?.isPlaying && this.isOpen) {
+    const activeMix = Boolean(this.app.dj?.isMixingNow || this.app.engine?.transition);
+    if (
+      this.app.engine.activeDeck?.isPlaying &&
+      this.isOpen &&
+      !this.drawerOpen &&
+      !this.isScrubbing &&
+      !activeMix
+    ) {
       this.idleTimer = setTimeout(() => {
-        if (this.isOpen && this.app.engine.activeDeck?.isPlaying) {
+        const stillMixing = Boolean(this.app.dj?.isMixingNow || this.app.engine?.transition);
+        if (this.isOpen && this.app.engine.activeDeck?.isPlaying && !this.drawerOpen && !stillMixing) {
           this.el.modal.classList.add("is-idle");
         }
-      }, 3000);
+      }, 4200);
     }
   }
 
   async open(optionalSong = null, preloadedLyrics = null) {
     this.isOpen = true;
+    this.drawerOpen = false;
+    this.el.mixerDrawer.classList.add("hidden");
+    this.el.btnMixer.setAttribute("aria-pressed", "false");
     this.customSong = optionalSong;
     this.trackId = null;
     this.el.modal.classList.remove("hidden", "is-idle");
@@ -112,8 +255,8 @@ export class FullscreenUI {
     await this.syncWithTrack(preloadedLyrics);
     this.bumpIdle();
 
-    if (typeof this.el.modal.requestFullscreen === "function") {
-      this.el.modal.requestFullscreen().catch(() => {});
+    if (typeof document.documentElement.requestFullscreen === "function" && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
     }
     if ("wakeLock" in navigator && navigator.wakeLock?.request) {
       navigator.wakeLock
@@ -155,11 +298,54 @@ export class FullscreenUI {
     return this.customSong || this.app.dj.currentTrack;
   }
 
+  syncMixControls() {
+    const dj = this.app.dj;
+    this.el.btnMixes.setAttribute("aria-pressed", dj.mixes ? "true" : "false");
+    this.el.btnFx.textContent = FX_SHORT_LABELS[dj.fxMode] || "FX: Auto";
+    this.el.btnFx.setAttribute("aria-pressed", dj.fxMode !== "auto" ? "true" : "false");
+
+    const nextTrack = dj.getUpNextTrack();
+    const song = this.displayedSong();
+    const deck = this.app.engine.activeDeck;
+    const isTrackReady = !dj.isLoadingTrack && Boolean(deck && !deck.disposed && deck.track?.id === (song?.id || dj.currentTrack?.id) && deck.isLoaded());
+    const trProg = this.app.engine.getTransitionProgress();
+    const activeMix = Boolean(trProg && trProg.phase === "mixing");
+
+    if (dj.interludeReady) {
+      this.el.btnMixNow.textContent = "Iniciar intermedio";
+      this.el.btnMixNow.disabled = false;
+      this.el.btnMixNow.classList.remove("is-mixing", "hidden");
+    } else if (dj.isMixingNow) {
+      this.el.btnMixNow.textContent = "Preparando...";
+      this.el.btnMixNow.disabled = true;
+      this.el.btnMixNow.classList.add("is-mixing");
+      this.el.btnMixNow.classList.remove("hidden");
+    } else if (activeMix) {
+      this.el.btnMixNow.textContent = "Mezclando...";
+      this.el.btnMixNow.disabled = true;
+      this.el.btnMixNow.classList.add("is-mixing");
+      this.el.btnMixNow.classList.remove("hidden");
+    } else if (!isTrackReady) {
+      this.el.btnMixNow.textContent = "Cargando...";
+      this.el.btnMixNow.disabled = true;
+      this.el.btnMixNow.classList.remove("is-mixing");
+      this.el.btnMixNow.classList.toggle("hidden", !nextTrack);
+    } else {
+      this.el.btnMixNow.textContent = "Mezclar ahora";
+      this.el.btnMixNow.disabled = !nextTrack;
+      this.el.btnMixNow.classList.remove("is-mixing");
+      this.el.btnMixNow.classList.toggle("hidden", !nextTrack);
+    }
+
+    this.el.btnInterlude.classList.toggle("hidden", !dj.interludeReady);
+  }
+
   async syncWithTrack(preloadedLyrics = null) {
     if (!this.isOpen) return;
     const song = this.displayedSong();
     if (!song) return;
 
+    this.el.modal.style.setProperty("--fs-accent", song.accent || "#286ba6");
     this.el.bgCover.src = `./${song.cover}`;
     this.el.cover.src = `./${song.cover}`;
     this.el.title.textContent = song.title;
@@ -175,9 +361,11 @@ export class FullscreenUI {
     const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
     this.el.iconPlay.classList.toggle("hidden", playing);
     this.el.iconPause.classList.toggle("hidden", !playing);
-    this.el.btnMixNow.classList.toggle("hidden", !this.app.dj.getUpNextTrack());
 
+    this.syncMixControls();
     this.renderSliders(song);
+    this.renderTimeline(this.app.currentPosition());
+    this.renderMixHud(this.app.currentPosition());
 
     if (this.trackId !== song.id) {
       this.trackId = song.id;
@@ -321,8 +509,98 @@ export class FullscreenUI {
     }
   }
 
+  renderTimeline(posSec) {
+    const song = this.displayedSong();
+    if (!song) return;
+    const dj = this.app.dj;
+    const sameTrack = dj.currentTrack?.id === song.id;
+    const pos = sameTrack ? posSec : 0;
+    const start = this.segmentStart(song);
+    const end = this.segmentEnd(song);
+    const span = Math.max(1, end - start);
+    const pct = Math.max(0, Math.min(100, ((pos - start) / span) * 100));
+
+    this.el.timeCur.textContent = fmtTime(Math.max(0, pos - start));
+    this.el.timeRem.textContent = `-${fmtTime(Math.max(0, end - pos))}`;
+    this.el.seekFill.style.width = `${pct}%`;
+    this.el.seekThumb.style.left = `${pct}%`;
+
+    const nextTrack = dj.getUpNextTrack();
+    if (sameTrack && dj.mixes && nextTrack && dj.continuous) {
+      const cfg = dj.getActiveTransitionConfig();
+      const ts = dj.getTransitionStartTime(song, cfg, nextTrack);
+      const zoneLeft = Math.max(0, Math.min(100, ((ts - start) / span) * 100));
+      this.el.mixZone.style.left = `${zoneLeft}%`;
+      this.el.mixZone.style.width = `${Math.max(0, 100 - zoneLeft)}%`;
+      this.el.mixZone.classList.remove("hidden");
+    } else {
+      this.el.mixZone.classList.add("hidden");
+    }
+  }
+
+  renderMixHud(posSec) {
+    const dj = this.app.dj;
+    const tr = this.app.engine.getTransitionProgress();
+    const showActive = Boolean(dj.isMixingNow || (tr && tr.phase === "mixing"));
+
+    this.el.mixActive.classList.toggle("hidden", !showActive);
+    this.el.mixIdle.classList.toggle("hidden", showActive);
+
+    if (showActive) {
+      this.el.modal.classList.remove("is-idle");
+      if (dj.isMixingNow && (!tr || tr.phase !== "mixing")) {
+        const next = dj.getUpNextTrack();
+        if (dj.currentTrack?.cover) this.el.mixOutCover.src = `./${dj.currentTrack.cover}`;
+        if (next?.cover) this.el.mixInCover.src = `./${next.cover}`;
+        this.el.mixPair.textContent = `${dj.currentTrack?.title || "Actual"} → ${next?.title || "Siguiente"}`;
+        this.el.mixFx.textContent = "Cargando pistas para mezclar...";
+        this.el.mixPct.textContent = "...";
+        this.el.mixFill.style.width = "16%";
+        this.el.mixBeatLed.classList.remove("pulse");
+      } else {
+        if (tr.outTrack?.cover) this.el.mixOutCover.src = `./${tr.outTrack.cover}`;
+        if (tr.inTrack?.cover) this.el.mixInCover.src = `./${tr.inTrack.cover}`;
+        this.el.mixPair.textContent = `${tr.outTrack?.title || "Saliente"} → ${tr.inTrack?.title || "Entrante"}`;
+        this.el.mixFx.textContent = tr.fxLabel;
+        const pct = Math.round(tr.progress * 100);
+        this.el.mixPct.textContent = `${pct}%`;
+        this.el.mixFill.style.width = `${pct}%`;
+        this.el.mixBeatLed.classList.toggle("pulse", tr.beatPhase < 0.35);
+      }
+      return;
+    }
+
+    const song = this.displayedSong();
+    const nextTrack = dj.getUpNextTrack();
+    this.el.fxTag.textContent = FX_SHORT_LABELS[dj.fxMode] || "FX: Auto";
+
+    if (dj.interludeReady) {
+      this.el.nextTitle.textContent = `Intermedio: ${dj.interludeReady.interlude.title}`;
+      this.el.mixCountdown.textContent = `Listo · Bloque ${dj.interludeReady.nextBlockId}`;
+    } else if (nextTrack) {
+      this.el.nextTitle.textContent = `Sigue: ${nextTrack.title}`;
+      if (song && dj.currentTrack?.id === song.id && dj.mixes && dj.continuous) {
+        const ts = dj.getTransitionStartTime(song, dj.getActiveTransitionConfig(), nextTrack);
+        const rem = Math.max(0, ts - posSec);
+        this.el.mixCountdown.textContent = rem > 0.5 ? `Mezcla en ${fmtTime(rem)}` : "Mezclando...";
+      } else if (song) {
+        const end = this.segmentEnd(song);
+        this.el.mixCountdown.textContent = dj.continuous ? `Sigue en ${fmtTime(Math.max(0, end - posSec))}` : "En espera";
+      }
+    } else if (song) {
+      this.el.nextTitle.textContent = song.blockTitle || `Bloque ${song.block}`;
+      this.el.mixCountdown.textContent = "Último tema del bloque";
+    }
+  }
+
   tick(posSec, forceScroll = false) {
-    if (!this.isOpen || !this.lyrics.length) return;
+    if (!this.isOpen) return;
+    if (!this.isScrubbing) {
+      this.renderTimeline(posSec);
+    }
+    this.renderMixHud(posSec);
+
+    if (!this.lyrics.length) return;
     const song = this.displayedSong();
     const sameTrack = song && this.app.dj.currentTrack?.id === song.id;
     const isPlaying = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
@@ -333,7 +611,7 @@ export class FullscreenUI {
       forceScroll,
       manualScrollUntil: this.manualScrollUntil,
       prevActiveIdx: this.activeIdx,
-      centerRatio: 0.42,
+      centerRatio: 0.4,
       lineClass: "fs-line",
     });
   }

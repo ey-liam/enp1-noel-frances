@@ -62,7 +62,19 @@ export function createSoftLimiterShaper(ctx, knee, ceiling) {
   }
 }
 
-export function computeBackNormCurve(audioBuffer) {
+const FX_LABELS = {
+  club: "Club FX · Eco y Filtro",
+  echo: "Eco al ritmo y Filtro",
+  smooth: "Sala de concierto",
+  echo_wash_cut: "Puente de eco al ritmo",
+  smooth_bridge: "Transición suave con reverb",
+};
+
+function yieldToMainThread() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+export async function computeBackNormCurveAsync(audioBuffer, isCancelled = () => false) {
   if (!audioBuffer) return null;
   const sr = audioBuffer.sampleRate || 44100;
   const nSamples = audioBuffer.length;
@@ -78,7 +90,9 @@ export function computeBackNormCurve(audioBuffer) {
   const rmsSq = new Float64Array(nFrames);
   const peak = new Float32Array(nFrames);
 
+  let lastYield = performance.now();
   for (let i = 0; i < nFrames; i++) {
+    if (isCancelled()) return null;
     const s0 = i * step;
     const s1 = Math.min(nSamples, s0 + step);
     let sumSq = 0;
@@ -104,8 +118,13 @@ export function computeBackNormCurve(audioBuffer) {
       rmsSq[i] = sumSq / (s1 - s0);
     }
     peak[i] = maxAbs;
+    if ((i & 255) === 255 && performance.now() - lastYield > 8) {
+      await yieldToMainThread();
+      lastYield = performance.now();
+    }
   }
 
+  if (isCancelled()) return null;
   const csum = new Float64Array(nFrames + 1);
   for (let i = 0; i < nFrames; i++) {
     csum[i + 1] = csum[i] + rmsSq[i];
@@ -181,7 +200,9 @@ export class Deck {
     this.quality = track.hasHifi && engine.audioQuality === "hifi" ? "hifi" : "mp3";
     this.buffers = {};
     this.trimStart = 0;
+    this.isQuickTrimmed = false;
     this.rawDuration = track.duration || 0;
+    this.trimmedEnd = this.rawDuration;
 
     this.nodes = null;
     this.activeSources = [];
@@ -192,6 +213,7 @@ export class Deck {
     this.disposed = false;
 
     this.backNormCurve = null;
+    this.backNormPromise = null;
     this.backNormTimerId = null;
     this.backNormMinCtxTime = 0;
     this.lastNormFrameIdx = -1;
@@ -206,24 +228,28 @@ export class Deck {
     return Boolean(this.track?.stems?.some((s) => s.key === "back"));
   }
 
-  isLoaded(requireFull = false) {
+  isLoaded(requireFull = false, minEndSec = 0) {
     if (this.disposed) return false;
     const count = Object.keys(this.buffers).length;
     if (count !== this.track.stems.length) return false;
-    if (requireFull && this.trimStart > 0.05) return false;
+    if (requireFull && (this.isQuickTrimmed || this.trimStart > 0.05)) return false;
+    if (minEndSec > 0 && this.isQuickTrimmed && this.trimmedEnd < minEndSec) return false;
     return true;
   }
 
   effectiveDuration() {
     const bufs = Object.values(this.buffers);
-    if (bufs.length > 0 && this.trimStart === 0) {
+    if (bufs.length > 0 && !this.isQuickTrimmed && this.trimStart === 0) {
       return Math.min(...bufs.map((b) => b.duration));
+    }
+    if (this.isQuickTrimmed && this.trimmedEnd > 0) {
+      return Math.min(this.rawDuration, this.trimmedEnd);
     }
     return this.rawDuration;
   }
 
   applyQuickTrim(cueIn, cueOutQuick, mixTailSec = 16) {
-    if (this.trimStart > 0 || !Object.keys(this.buffers).length) return;
+    if (this.isQuickTrimmed || this.trimStart > 0 || !Object.keys(this.buffers).length) return;
     const dur = this.rawDuration;
     const t0 = Math.max(0, cueIn - 2.0);
     const t1 = Math.min(dur, cueOutQuick + mixTailSec + 2.0);
@@ -246,7 +272,9 @@ export class Deck {
     }
 
     this.buffers = trimmed;
+    this.isQuickTrimmed = true;
     this.trimStart = s0 / sr;
+    this.trimmedEnd = (s0 + Math.min(...Object.values(trimmed).map((b) => b.length))) / sr;
     this.backNormCurve = null;
   }
 
@@ -257,21 +285,48 @@ export class Deck {
     const trimGain = ctx.createGain();
     const bassShelf = ctx.createBiquadFilter();
     bassShelf.type = "lowshelf";
-    bassShelf.frequency.value = 200;
+    bassShelf.frequency.value = 210;
     bassShelf.gain.value = 0;
+
+    const midPeak = ctx.createBiquadFilter();
+    midPeak.type = "peaking";
+    midPeak.frequency.value = 1100;
+    midPeak.Q.value = 0.85;
+    midPeak.gain.value = 0;
 
     const highpass = ctx.createBiquadFilter();
     highpass.type = "highpass";
     highpass.frequency.value = 10;
     highpass.Q.value = 0.707;
 
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 20000;
+    lowpass.Q.value = 0.707;
+
     const deckFader = ctx.createGain();
     deckFader.gain.value = 1.0;
 
+    const echoSend = ctx.createGain();
+    echoSend.gain.value = 0.0;
+    const reverbSend = ctx.createGain();
+    reverbSend.gain.value = 0.0;
+
     trimGain.connect(bassShelf);
-    bassShelf.connect(highpass);
-    highpass.connect(deckFader);
+    bassShelf.connect(midPeak);
+    midPeak.connect(highpass);
+    highpass.connect(lowpass);
+    lowpass.connect(deckFader);
     deckFader.connect(this.engine.masterGain);
+
+    if (this.engine.echoInput) {
+      lowpass.connect(echoSend);
+      echoSend.connect(this.engine.echoInput);
+    }
+    if (this.engine.reverbInput) {
+      lowpass.connect(reverbSend);
+      reverbSend.connect(this.engine.reverbInput);
+    }
 
     let backNormGain = null;
     let backSafetyShaper = null;
@@ -300,11 +355,58 @@ export class Deck {
       backSafetyShaper,
       trimGain,
       bassShelf,
+      midPeak,
       highpass,
+      lowpass,
+      echoSend,
+      reverbSend,
       deckFader,
     };
     this.applyTrimGain();
     return this.nodes;
+  }
+
+  resetMixNodesToNeutral(ctx, levelVolume = true) {
+    if (!this.nodes || !ctx) return;
+    const now = ctx.currentTime;
+    const gainDb = this.track.analysis?.gainDb || 0;
+    const trimVal = levelVolume ? Math.pow(10, gainDb / 20) : 1.0;
+    const {
+      trimGain,
+      bassShelf,
+      midPeak,
+      highpass,
+      lowpass,
+      echoSend,
+      reverbSend,
+      deckFader,
+    } = this.nodes;
+    for (const param of [
+      trimGain.gain,
+      bassShelf.gain,
+      midPeak.gain,
+      highpass.frequency,
+      highpass.Q,
+      lowpass.frequency,
+      lowpass.Q,
+      echoSend.gain,
+      reverbSend.gain,
+      deckFader.gain,
+    ]) {
+      try {
+        param.cancelScheduledValues(now);
+      } catch {}
+    }
+    trimGain.gain.setValueAtTime(trimVal, now);
+    bassShelf.gain.setValueAtTime(0, now);
+    midPeak.gain.setValueAtTime(0, now);
+    highpass.frequency.setValueAtTime(10, now);
+    highpass.Q.setValueAtTime(0.707, now);
+    lowpass.frequency.setValueAtTime(20000, now);
+    lowpass.Q.setValueAtTime(0.707, now);
+    echoSend.gain.setValueAtTime(0, now);
+    reverbSend.gain.setValueAtTime(0, now);
+    deckFader.gain.setValueAtTime(1.0, now);
   }
 
   applyTrimGain(atTime = null) {
@@ -327,16 +429,26 @@ export class Deck {
     }
   }
 
-  ensureBackNormCurve() {
-    if (this.backNormCurve) return this.backNormCurve;
-    if (!this.buffers.back) return null;
-    this.backNormCurve = computeBackNormCurve(this.buffers.back);
-    return this.backNormCurve;
+  warmBackNorm() {
+    if (this.backNormCurve) return Promise.resolve(this.backNormCurve);
+    if (!this.buffers.back || this.disposed) return Promise.resolve(null);
+    if (this.backNormPromise) return this.backNormPromise;
+    this.backNormPromise = computeBackNormCurveAsync(this.buffers.back, () => this.disposed)
+      .then((curve) => {
+        if (curve && !this.disposed) this.backNormCurve = curve;
+        this.backNormPromise = null;
+        return curve;
+      })
+      .catch(() => {
+        this.backNormPromise = null;
+        return null;
+      });
+    return this.backNormPromise;
   }
 
   sampleBackNormGain(songSec) {
     if (!this.engine.backNormalize) return 1.0;
-    const curveObj = this.ensureBackNormCurve();
+    const curveObj = this.backNormCurve;
     if (!curveObj || !curveObj.nFrames) return 1.0;
     const relSec = Math.max(0, songSec - this.trimStart);
     const fIdx = Math.max(0, Math.min(curveObj.nFrames - 1, relSec / curveObj.frameSec));
@@ -409,8 +521,17 @@ export class Deck {
     }
 
     if (!this.isPlaying) return;
-    const curveObj = this.ensureBackNormCurve();
-    if (!curveObj) return;
+    const curveObj = this.backNormCurve;
+    if (!curveObj) {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(1.0, now);
+      this.warmBackNorm().then((ready) => {
+        if (ready && this.engine.backNormalize && this.isPlaying && !this.disposed) {
+          this.startBackNormScheduler(this.currentSongTime(), this.engine.ctx.currentTime, true);
+        }
+      });
+      return;
+    }
 
     this.lastBackSoloState = this.engine.isBackSoloed(this.track);
 
@@ -617,7 +738,6 @@ export class Deck {
       src.buffer = buf;
       src.playbackRate.setValueAtTime(initialRate, Math.max(ctx.currentTime, whenCtx));
       if (st.key === "back" && nodes.backNormGain) {
-        if (this.engine.backNormalize) this.ensureBackNormCurve();
         src.connect(nodes.backNormGain);
       } else {
         src.connect(nodes.stemGains[st.key]);
@@ -650,12 +770,36 @@ export class Deck {
     this.disposed = true;
     this.stopSourcesOnly();
     this.isPlaying = false;
+    this.backNormPromise = null;
     if (this.nodes) {
-      const { stemGains, backNormGain, backSafetyShaper, trimGain, bassShelf, highpass, deckFader } = this.nodes;
+      const {
+        stemGains,
+        backNormGain,
+        backSafetyShaper,
+        trimGain,
+        bassShelf,
+        midPeak,
+        highpass,
+        lowpass,
+        echoSend,
+        reverbSend,
+        deckFader,
+      } = this.nodes;
       for (const g of Object.values(stemGains)) {
         try { g.disconnect(); } catch {}
       }
-      for (const n of [backNormGain, backSafetyShaper, trimGain, bassShelf, highpass, deckFader]) {
+      for (const n of [
+        backNormGain,
+        backSafetyShaper,
+        trimGain,
+        bassShelf,
+        midPeak,
+        highpass,
+        lowpass,
+        echoSend,
+        reverbSend,
+        deckFader,
+      ]) {
         if (n) {
           try { n.disconnect(); } catch {}
         }
@@ -665,6 +809,146 @@ export class Deck {
     this.buffers = {};
     this.backNormCurve = null;
   }
+}
+
+function createHallReverbImpulse(ctx, durSec = 1.8) {
+  const sr = ctx.sampleRate || 44100;
+  const len = Math.max(1024, Math.round(sr * durSec));
+  const buf = ctx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buf.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / len;
+      const env = Math.pow(1 - t, 2.7) * (i < sr * 0.018 ? i / (sr * 0.018) : 1);
+      const white = Math.random() * 2 - 1;
+      lp = lp * 0.62 + white * 0.38;
+      data[i] = lp * env;
+    }
+  }
+  return buf;
+}
+
+function createNoiseBuffer(ctx, durSec = 2.0) {
+  const sr = ctx.sampleRate || 44100;
+  const len = Math.max(1024, Math.round(sr * durSec));
+  const buf = ctx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buf.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      lp = lp * 0.45 + white * 0.55;
+      data[i] = lp;
+    }
+  }
+  return buf;
+}
+
+export function computeTransitionPlan(outObj, inObj, cfg = {}, fxMode = "auto", opts = {}) {
+  const outTrack = outObj?.track || outObj;
+  const inTrack = inObj ? (inObj.track || inObj) : null;
+  const outAn = outTrack?.analysis || { bpm: 120, beat0: 0, beatSync: false, cueIn: 0, cueOutFull: outTrack?.duration || 30 };
+  const inAn = inTrack?.analysis || null;
+
+  const outCurRate = typeof outObj?.currentRate === "function" ? outObj.currentRate() : (opts.outRate || 1.0);
+  const curPos = typeof outObj?.currentSongTime === "function" ? outObj.currentSongTime() : (opts.curPos || 0);
+  const effDur =
+    typeof outObj?.effectiveDuration === "function"
+      ? outObj.effectiveDuration()
+      : (outAn.cueOutFull || outTrack?.duration || 30);
+
+  const defaultFx =
+    outTrack?.kind === "interlude"
+      ? "smooth"
+      : cfg?.fxStyle || (cfg?.style === "smooth" ? "smooth" : "club");
+  const effectiveFx = fxMode && fxMode !== "auto" ? fxMode : defaultFx;
+
+  const bpmOutEff = Math.max(40, (outAn.bpm || 120) * outCurRate);
+  let isMatched = false;
+  let rateIn = 1.0;
+
+  if (inAn) {
+    const rawR = bpmOutEff / Math.max(40, inAn.bpm || 120);
+    const bestR = [rawR, rawR * 2, rawR * 0.5].reduce((best, cand) =>
+      Math.abs(cand - 1) < Math.abs(best - 1) ? cand : best
+    );
+    const maxStretch = cfg?.maxStretch ?? 0.08;
+    const bothSync = Boolean(outAn.beatSync && inAn.beatSync);
+    isMatched = bothSync && Math.abs(bestR - 1) <= maxStretch;
+    rateIn = isMatched ? bestR : 1.0;
+  }
+
+  let method = effectiveFx;
+  let L = cfg?.bars || 8;
+  if (!isMatched && inAn) {
+    method = effectiveFx === "smooth" ? "smooth_bridge" : "echo_wash_cut";
+    L = 2;
+  } else if (!inAn) {
+    L = 2;
+  }
+
+  let Tout = opts.outEndOverride ?? (cfg?.segment === "quick" ? (outAn.cueOutQuick || outAn.cueOutFull) : outAn.cueOutFull) ?? effDur;
+  Tout = Math.min(effDur, Tout);
+
+  const barOut = 4 * 60 / Math.max(40, outAn.bpm || 120);
+  const beatOut = barOut / 4;
+
+  let Ts;
+  let crossfadeSongDur;
+  if (opts.immediate) {
+    const b0 = outAn.beat0 || 0;
+    const nBeat = b0 + Math.ceil((curPos + 0.05 - b0) / beatOut) * beatOut;
+    const minTail = Math.min(Math.max(1.1, beatOut * 2), Math.max(0.45, (effDur - curPos) * 0.65));
+    Ts = Math.max(curPos + 0.04, Math.min(nBeat, Math.max(curPos + 0.04, effDur - minTail)));
+    const avail = Math.max(0.65, effDur - Ts - 0.08);
+    crossfadeSongDur = Math.min(L * barOut, avail);
+  } else {
+    const floorStart = (opts.segStart || 0) + 2.0;
+    Ts = Math.max(floorStart, Tout - L * barOut);
+    if (opts.clampToCurPos && Ts < curPos + 0.05) {
+      Ts = Math.min(curPos + 0.05, Math.max(curPos + 0.04, effDur - 0.8));
+    }
+    crossfadeSongDur = Math.max(0.8, Math.min(L * barOut, Math.max(0.8, Tout - Ts)));
+  }
+
+  const inSeg = opts.inSegment ?? (cfg?.segment || "full");
+  let baseIn = 0;
+  if (inAn) {
+    baseIn = inSeg === "quick" ? (inAn.cueIn || 0) : Math.max(0, (inAn.audioStart || 0) - 0.22);
+  }
+  let inOffset = baseIn;
+  if (isMatched && inAn && inSeg === "quick") {
+    const barIn = 4 * 60 / Math.max(40, inAn.bpm || 120);
+    const beatIn = barIn / 4;
+    const outPhase = ((Math.round((Ts - (outAn.beat0 || 0)) / beatOut) % 4) + 4) % 4;
+    const inOrigin = inAn.beat0 || 0;
+    const kBase = Math.max(0, Math.round((baseIn - inOrigin) / beatIn));
+    const curInPhase = ((kBase % 4) + 4) % 4;
+    const deltaBeats = (outPhase - curInPhase + 4) % 4;
+    inOffset = Math.max(0, inOrigin + (kBase + deltaBeats) * beatIn);
+    if (inOffset > (inAn.cueOutQuick || inAn.cueOutFull || 300) - 8) {
+      inOffset = baseIn;
+    }
+  }
+
+  return {
+    effectiveFx,
+    method,
+    fxLabel: FX_LABELS[method] || "Mezcla al ritmo",
+    isMatched,
+    bpmSync: isMatched,
+    rateIn,
+    bars: L,
+    barOut,
+    beatOut,
+    bpmOutEff,
+    outCurRate,
+    Ts,
+    Tout,
+    crossfadeSongDur,
+    inOffset,
+  };
 }
 
 function triggerWoodblockClick(ctx, when, isDownbeat) {
@@ -728,11 +1012,22 @@ export class AudioEngine {
     this.ctx = null;
     this.masterGain = null;
     this.masterSafetyShaper = null;
+    this.echoInput = null;
+    this.echoBandpass = null;
+    this.echoDelay = null;
+    this.echoFeedback = null;
+    this.echoWet = null;
+    this.reverbInput = null;
+    this.reverbConvolver = null;
+    this.reverbLPF = null;
+    this.reverbWet = null;
+    this.noiseBuffer = null;
+    this.activeFxNodes = [];
     this.unlocked = false;
 
     this.decks = new Map();
     this.activeDeck = null;
-    this.pendingLoadAborts = new Map();
+    this.pendingLoads = new Map();
     this.loadGen = 0;
 
     this.audioQuality = loadSimpleStorage("enp1_noel_quality_v1") === "hifi" ? "hifi" : "mp3";
@@ -774,6 +1069,45 @@ export class AudioEngine {
       } else {
         this.masterGain.connect(this.ctx.destination);
       }
+
+      // Sync-capable Echo Return Bus
+      this.echoInput = this.ctx.createGain();
+      this.echoInput.gain.value = 1.0;
+      this.echoBandpass = this.ctx.createBiquadFilter();
+      this.echoBandpass.type = "bandpass";
+      this.echoBandpass.frequency.value = 1400;
+      this.echoBandpass.Q.value = 0.8;
+      this.echoDelay = this.ctx.createDelay(2.0);
+      this.echoDelay.delayTime.value = 0.36;
+      this.echoFeedback = this.ctx.createGain();
+      this.echoFeedback.gain.value = 0.44;
+      this.echoWet = this.ctx.createGain();
+      this.echoWet.gain.value = 0.56;
+
+      this.echoInput.connect(this.echoBandpass);
+      this.echoBandpass.connect(this.echoDelay);
+      this.echoDelay.connect(this.echoWet);
+      this.echoWet.connect(this.masterGain);
+      this.echoDelay.connect(this.echoFeedback);
+      this.echoFeedback.connect(this.echoBandpass);
+
+      // Concert Hall Reverb Bus
+      this.reverbInput = this.ctx.createGain();
+      this.reverbInput.gain.value = 1.0;
+      this.reverbConvolver = this.ctx.createConvolver();
+      this.reverbConvolver.buffer = createHallReverbImpulse(this.ctx, 1.8);
+      this.reverbLPF = this.ctx.createBiquadFilter();
+      this.reverbLPF.type = "lowpass";
+      this.reverbLPF.frequency.value = 5400;
+      this.reverbWet = this.ctx.createGain();
+      this.reverbWet.gain.value = 0.36;
+
+      this.reverbInput.connect(this.reverbConvolver);
+      this.reverbConvolver.connect(this.reverbLPF);
+      this.reverbLPF.connect(this.reverbWet);
+      this.reverbWet.connect(this.masterGain);
+
+      this.noiseBuffer = createNoiseBuffer(this.ctx, 2.0);
     }
 
     if (fromUserGesture && this.ctx.state === "suspended") {
@@ -851,6 +1185,14 @@ export class AudioEngine {
     }
   }
 
+  stopActiveFxNodes() {
+    for (const node of this.activeFxNodes) {
+      try { node.stop?.(); } catch {}
+      try { node.disconnect?.(); } catch {}
+    }
+    this.activeFxNodes = [];
+  }
+
   cancelTransitionTimers() {
     this.transGen += 1;
     if (this.fadeEndTimer) {
@@ -860,7 +1202,19 @@ export class AudioEngine {
     if (this.transition) {
       if (this.transition.midTimer) clearTimeout(this.transition.midTimer);
       if (this.transition.endTimer) clearTimeout(this.transition.endTimer);
+      const { outDeck, inDeck } = this.transition;
       this.transition = null;
+      this.stopActiveFxNodes();
+      if (inDeck && inDeck !== this.activeDeck && !inDeck.disposed) {
+        inDeck.stopSourcesOnly();
+        inDeck.isPlaying = false;
+        inDeck.resetMixNodesToNeutral?.(this.ctx, this.levelVolume);
+      }
+      if (outDeck && !outDeck.disposed && outDeck === this.activeDeck && this.ctx) {
+        outDeck.resetMixNodesToNeutral?.(this.ctx, this.levelVolume);
+      }
+    } else {
+      this.stopActiveFxNodes();
     }
   }
 
@@ -886,16 +1240,18 @@ export class AudioEngine {
     }
   }
 
-  abortAllLoads() {
-    for (const ac of this.pendingLoadAborts.values()) {
-      try { ac.abort(); } catch {}
+  abortAllLoads(exceptTrackId = null) {
+    for (const [key, entry] of this.pendingLoads.entries()) {
+      if (exceptTrackId && key.startsWith(`${exceptTrackId}:`)) continue;
+      try { entry.ac.abort(); } catch {}
+      this.pendingLoads.delete(key);
     }
-    this.pendingLoadAborts.clear();
   }
 
   async loadDeck(track, opts = {}) {
     const {
       trimQuick = false,
+      quickTrimEnd = null,
       quickMixTail = 16,
       fromGesture = false,
       keepOtherId = null,
@@ -904,12 +1260,27 @@ export class AudioEngine {
     } = opts;
 
     const wantQuality = track.hasHifi && this.audioQuality === "hifi" ? "hifi" : "mp3";
+    const requiredEnd = trimQuick && track.analysis ? (quickTrimEnd ?? track.analysis.cueOutQuick ?? 0) + 4 : 0;
     const existing = this.decks.get(track.id);
-    if (existing && existing.quality === wantQuality && existing.isLoaded(!trimQuick)) {
+    if (existing && existing.quality === wantQuality && existing.isLoaded(!trimQuick, requiredEnd)) {
       if (trimQuick && track.analysis) {
-        existing.applyQuickTrim(track.analysis.cueIn, track.analysis.cueOutQuick, quickMixTail);
+        existing.applyQuickTrim(track.analysis.cueIn, quickTrimEnd ?? track.analysis.cueOutQuick, quickMixTail);
+      }
+      if (this.backNormalize && existing.hasBackStem() && !existing.backNormCurve) {
+        await existing.warmBackNorm();
       }
       return existing;
+    }
+
+    const loadKey = `${track.id}:${wantQuality}`;
+    const inFlight = this.pendingLoads.get(loadKey);
+    if (inFlight && !inFlight.ac.signal.aborted) {
+      if (emitProgress) inFlight.emitProgress = true;
+      const readyDeck = await inFlight.promise;
+      if (readyDeck && trimQuick && track.analysis) {
+        readyDeck.applyQuickTrim(track.analysis.cueIn, quickTrimEnd ?? track.analysis.cueOutQuick, quickMixTail);
+      }
+      return readyDeck;
     }
 
     if (existing) {
@@ -919,10 +1290,14 @@ export class AudioEngine {
 
     this.enforceMaxDecks([this.activeDeck?.key, keepOtherId, track.id]);
 
-    const prevAbort = this.pendingLoadAborts.get(track.id);
-    if (prevAbort) prevAbort.abort();
+    for (const [k, ent] of this.pendingLoads.entries()) {
+      if (k.startsWith(`${track.id}:`) && k !== loadKey) {
+        try { ent.ac.abort(); } catch {}
+        this.pendingLoads.delete(k);
+      }
+    }
+
     const ac = new AbortController();
-    this.pendingLoadAborts.set(track.id, ac);
     if (extSignal) {
       extSignal.addEventListener("abort", () => ac.abort(), { once: true });
     }
@@ -930,56 +1305,65 @@ export class AudioEngine {
     const ctx = this.ensureContext(fromGesture);
     const deck = new Deck(track, this);
     const stemProgress = new Array(track.stems.length).fill(0);
+    const state = { ac, emitProgress, promise: null };
 
-    try {
-      const pairs = await Promise.all(
-        track.stems.map(async (st, idx) => {
-          const onProg = (frac) => {
-            stemProgress[idx] = frac * 0.8;
-            if (emitProgress) {
+    state.promise = (async () => {
+      try {
+        const pairs = await Promise.all(
+          track.stems.map(async (st, idx) => {
+            const onProg = (frac) => {
+              stemProgress[idx] = frac * 0.8;
+              if (state.emitProgress) {
+                const avg = stemProgress.reduce((a, b) => a + b, 0) / track.stems.length;
+                this.onLoadProgress?.(Math.max(4, Math.min(100, Math.round(avg * 100))));
+              }
+            };
+            const rawUrl = wantQuality === "hifi" && st.srcHifi ? st.srcHifi : st.src;
+            const fetchUrl = /^(https?:)?\/\//.test(rawUrl) ? rawUrl : `./${rawUrl}`;
+            let ab;
+            try {
+              ab = await fetchArrayBufferWithProgress(fetchUrl, ac.signal, onProg);
+            } catch (err) {
+              if (ac.signal.aborted || fetchUrl === `./${st.src}`) throw err;
+              deck.quality = "mp3";
+              ab = await fetchArrayBufferWithProgress(`./${st.src}`, ac.signal, onProg);
+            }
+            if (ac.signal.aborted) return null;
+            const decoded = await decodeAudioCompat(ctx, ab);
+            stemProgress[idx] = 1.0;
+            if (state.emitProgress) {
               const avg = stemProgress.reduce((a, b) => a + b, 0) / track.stems.length;
               this.onLoadProgress?.(Math.max(4, Math.min(100, Math.round(avg * 100))));
             }
-          };
-          const rawUrl = wantQuality === "hifi" && st.srcHifi ? st.srcHifi : st.src;
-          const fetchUrl = /^(https?:)?\/\//.test(rawUrl) ? rawUrl : `./${rawUrl}`;
-          let ab;
-          try {
-            ab = await fetchArrayBufferWithProgress(fetchUrl, ac.signal, onProg);
-          } catch (err) {
-            if (ac.signal.aborted || fetchUrl === `./${st.src}`) throw err;
-            deck.quality = "mp3";
-            ab = await fetchArrayBufferWithProgress(`./${st.src}`, ac.signal, onProg);
-          }
-          if (ac.signal.aborted) return null;
-          const decoded = await decodeAudioCompat(ctx, ab);
-          stemProgress[idx] = 1.0;
-          if (emitProgress) {
-            const avg = stemProgress.reduce((a, b) => a + b, 0) / track.stems.length;
-            this.onLoadProgress?.(Math.max(4, Math.min(100, Math.round(avg * 100))));
-          }
-          return [st.key, decoded];
-        })
-      );
+            return [st.key, decoded];
+          })
+        );
 
-      if (ac.signal.aborted) return null;
-      this.pendingLoadAborts.delete(track.id);
+        if (ac.signal.aborted) return null;
+        this.pendingLoads.delete(loadKey);
 
-      for (const p of pairs) {
-        if (p) deck.buffers[p[0]] = p[1];
+        for (const p of pairs) {
+          if (p) deck.buffers[p[0]] = p[1];
+        }
+        if (trimQuick && track.analysis) {
+          deck.applyQuickTrim(track.analysis.cueIn, quickTrimEnd ?? track.analysis.cueOutQuick, quickMixTail);
+        }
+        if (this.backNormalize && deck.hasBackStem()) {
+          await deck.warmBackNorm();
+        }
+
+        this.decks.set(track.id, deck);
+        this.enforceMaxDecks([this.activeDeck?.key, keepOtherId, track.id]);
+        return deck;
+      } catch (err) {
+        this.pendingLoads.delete(loadKey);
+        if (err.name === "AbortError") return null;
+        throw err;
       }
-      if (trimQuick && track.analysis) {
-        deck.applyQuickTrim(track.analysis.cueIn, track.analysis.cueOutQuick, quickMixTail);
-      }
+    })();
 
-      this.decks.set(track.id, deck);
-      this.enforceMaxDecks([this.activeDeck?.key, keepOtherId, track.id]);
-      return deck;
-    } catch (err) {
-      this.pendingLoadAborts.delete(track.id);
-      if (err.name === "AbortError") return null;
-      throw err;
-    }
+    this.pendingLoads.set(loadKey, state);
+    return state.promise;
   }
 
   playDeck(deck, offsetSongSec = 0, rate = 1.0, fadeInSec = 0, cfg = null) {
@@ -995,18 +1379,15 @@ export class AudioEngine {
     }
 
     this.activeDeck = deck;
-    const nodes = deck.ensureNodes();
+    deck.ensureNodes();
     deck.resetMixNodesToNeutral?.(ctx, this.levelVolume);
-    nodes.bassShelf.gain.setValueAtTime(0, ctx.currentTime);
-    nodes.highpass.frequency.setValueAtTime(10, ctx.currentTime);
-    deck.applyTrimGain(ctx.currentTime);
 
     const when = ctx.currentTime + 0.05;
     if (fadeInSec > 0) {
-      nodes.deckFader.gain.setValueAtTime(0.0001, ctx.currentTime);
-      nodes.deckFader.gain.linearRampToValueAtTime(1.0, when + fadeInSec);
+      deck.nodes.deckFader.gain.setValueAtTime(0.0001, ctx.currentTime);
+      deck.nodes.deckFader.gain.linearRampToValueAtTime(1.0, when + fadeInSec);
     } else {
-      nodes.deckFader.gain.setValueAtTime(1.0, ctx.currentTime);
+      deck.nodes.deckFader.gain.setValueAtTime(1.0, ctx.currentTime);
     }
 
     deck.startAt(when, offsetSongSec, rate, () => {
@@ -1071,136 +1452,316 @@ export class AudioEngine {
     if (steps.length) deck.scheduleRateSteps(steps);
   }
 
-  scheduleTransition(outDeck, inDeck, cfg, opts = {}) {
+  scheduleClubFx(tStart, tMid, bpmOutEff) {
+    const ctx = this.ctx;
+    if (!ctx || !this.noiseBuffer || !this.masterGain) return;
+    const beatSec = 60 / Math.max(40, bpmOutEff || 120);
+    const riserDur = Math.min(Math.max(1.2, tMid - tStart), Math.max(2.0, beatSec * 8));
+    const tRiser0 = tMid - riserDur;
+    if (riserDur < 0.8) return;
+
+    try {
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = this.noiseBuffer;
+      noiseSrc.loop = true;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(320, tRiser0);
+      bp.frequency.exponentialRampToValueAtTime(4600, tMid);
+      bp.Q.setValueAtTime(2.2, tRiser0);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, tRiser0);
+      const nBeats = Math.max(2, Math.round(riserDur / beatSec));
+      for (let b = 0; b < nBeats; b++) {
+        const bt = tRiser0 + b * beatSec;
+        const nextBt = Math.min(tMid, bt + beatSec);
+        const frac = (b + 1) / nBeats;
+        const peakLevel = 0.02 + 0.13 * frac * frac;
+        const valley = peakLevel * 0.28;
+        g.gain.linearRampToValueAtTime(valley, bt + beatSec * 0.14);
+        g.gain.linearRampToValueAtTime(peakLevel, nextBt - 0.012);
+      }
+      g.gain.setValueAtTime(0.0001, tMid + 0.02);
+
+      noiseSrc.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterGain);
+      noiseSrc.start(tRiser0);
+      noiseSrc.stop(tMid + 0.05);
+      this.activeFxNodes.push(noiseSrc);
+      noiseSrc.onended = () => {
+        try {
+          noiseSrc.disconnect();
+          bp.disconnect();
+          g.disconnect();
+        } catch {}
+      };
+    } catch {}
+
+    try {
+      const subOsc = ctx.createOscillator();
+      subOsc.type = "sine";
+      subOsc.frequency.setValueAtTime(108, tMid);
+      subOsc.frequency.exponentialRampToValueAtTime(38, tMid + 0.36);
+
+      const subGain = ctx.createGain();
+      subGain.gain.setValueAtTime(0.0001, Math.max(ctx.currentTime, tMid - 0.005));
+      subGain.gain.linearRampToValueAtTime(0.22, tMid + 0.012);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, tMid + 0.44);
+
+      subOsc.connect(subGain);
+      subGain.connect(this.masterGain);
+      subOsc.start(Math.max(ctx.currentTime, tMid - 0.005));
+      subOsc.stop(tMid + 0.46);
+      this.activeFxNodes.push(subOsc);
+      subOsc.onended = () => {
+        try {
+          subOsc.disconnect();
+          subGain.disconnect();
+        } catch {}
+      };
+    } catch {}
+  }
+
+  scheduleTransition(outDeck, inDeck, cfg, fxMode = "auto", opts = {}) {
     if (!this.ctx || !outDeck || !inDeck || outDeck.disposed || inDeck.disposed) return null;
     this.cancelTransitionTimers();
     const myGen = ++this.transGen;
     const ctx = this.ctx;
-    const outAn = outDeck.track.analysis;
-    const inAn = inDeck.track.analysis;
-    const barOut = 4 * 60 / Math.max(40, outAn.bpm);
 
-    // 1. Compute incoming rate & crossfade length
-    const outCurRate = outDeck.currentRate();
-    const bpmOutEff = outAn.bpm * outCurRate;
-    const rawR = bpmOutEff / Math.max(40, inAn.bpm);
-    const bestR = [rawR, rawR * 2, rawR * 0.5].reduce((best, cand) =>
-      Math.abs(cand - 1) < Math.abs(best - 1) ? cand : best
-    );
-    const bothSync = Boolean(outAn.beatSync && inAn.beatSync);
-    const maxStretch = cfg.maxStretch ?? 0.08;
-    const isMatched = bothSync && Math.abs(bestR - 1) <= maxStretch;
-    const rateIn = isMatched ? bestR : 1.0;
+    const plan = computeTransitionPlan(outDeck, inDeck, cfg, fxMode, {
+      ...opts,
+      clampToCurPos: true,
+    });
 
-    let L = isMatched ? (cfg.bars || 8) : Math.min(cfg.bars || 8, 4);
-    const curPos = outDeck.currentSongTime();
-    let Tout = cfg.segment === "quick" ? outAn.cueOutQuick : outAn.cueOutFull;
-    if (Tout > outDeck.effectiveDuration()) Tout = outDeck.effectiveDuration();
+    const tStart = Math.max(ctx.currentTime + 0.05, outDeck.ctxTimeAt(plan.Ts));
+    const crossfadeReal = Math.max(0.8, plan.crossfadeSongDur / plan.outCurRate);
 
-    let Ts;
-    if (opts.immediate) {
-      // Snap to next downbeat >= curPos + 0.08s
-      const nBeat = outAn.beat0 + Math.ceil((curPos + 0.08 - outAn.beat0) / barOut) * barOut;
-      Ts = Math.max(curPos + 0.06, Math.min(nBeat, Math.max(curPos + 0.06, outDeck.effectiveDuration() - L * barOut - 0.1)));
-      // Keep crossfade within remaining audio
-      const maxBarsAvail = Math.max(1, Math.floor((outDeck.effectiveDuration() - Ts - 0.15) / barOut));
-      L = Math.max(1, Math.min(L, maxBarsAvail));
-    } else {
-      Ts = Tout - L * barOut;
-      if (Ts < curPos + 0.05) {
-        const nextDb = outAn.beat0 + Math.ceil((curPos + 0.06 - outAn.beat0) / barOut) * barOut;
-        Ts = Math.min(nextDb, Math.max(curPos + 0.05, Tout - barOut));
-        L = Math.max(1, Math.min(L, Math.round((Tout - Ts) / barOut) || 2));
-      }
-    }
-
-    const tStart = Math.max(ctx.currentTime + 0.05, outDeck.ctxTimeAt(Ts));
-    const crossfadeSongDur = L * barOut;
-    const crossfadeReal = Math.max(0.8, crossfadeSongDur / outCurRate);
-    const tEnd = tStart + crossfadeReal;
-    const tMid = tStart + crossfadeReal * 0.5;
-
-    // 2. Prepare incoming deck starting right at tStart
-    const inNodes = inDeck.ensureNodes();
     const outNodes = outDeck.ensureNodes();
+    const inNodes = inDeck.ensureNodes();
+    inDeck.resetMixNodesToNeutral?.(ctx, this.levelVolume);
     inDeck.applyTrimGain(tStart);
     outDeck.applyTrimGain(tStart);
 
-    const inOffset = cfg.segment === "quick" ? (inAn.cueIn || 0) : 0;
-    inDeck.startAt(tStart, inOffset, rateIn, () => {
-      if (this.activeDeck === inDeck) {
-        this.onTrackEnded?.(inDeck);
+    // Tune master echo delay to match outgoing beat grid
+    if (this.echoDelay) {
+      const beatSecOut = 60 / Math.max(40, plan.bpmOutEff);
+      const rawDelay = plan.method === "smooth" || plan.method === "smooth_bridge" ? beatSecOut * 0.5 : beatSecOut * 0.75;
+      const clampedDelay = Math.max(0.18, Math.min(0.62, rawDelay));
+      this.echoDelay.delayTime.setValueAtTime(clampedDelay, Math.max(ctx.currentTime, tStart - 0.04));
+      if (this.echoFeedback) {
+        this.echoFeedback.gain.setValueAtTime(plan.method === "smooth" ? 0.36 : 0.46, Math.max(ctx.currentTime, tStart - 0.04));
       }
-    });
-
-    // 3. Equal-power 32 linear ramps (zero setValueCurveAtTime)
-    const nSteps = 32;
-    outNodes.deckFader.gain.cancelScheduledValues(tStart);
-    outNodes.deckFader.gain.setValueAtTime(1.0, tStart);
-    inNodes.deckFader.gain.cancelScheduledValues(tStart);
-    inNodes.deckFader.gain.setValueAtTime(0.0001, tStart);
-
-    for (let k = 1; k <= nSteps; k++) {
-      const frac = k / nSteps;
-      const tk = tStart + crossfadeReal * frac;
-      const outG = Math.max(0.0001, Math.cos(frac * Math.PI * 0.5));
-      const inG = Math.max(0.0001, Math.sin(frac * Math.PI * 0.5));
-      outNodes.deckFader.gain.linearRampToValueAtTime(outG, tk);
-      inNodes.deckFader.gain.linearRampToValueAtTime(inG, tk);
     }
 
-    // 4. EQ Swap & Outgoing Highpass Sweep
-    if (cfg.eqSwap) {
-      inNodes.bassShelf.gain.cancelScheduledValues(tStart);
-      inNodes.bassShelf.gain.setValueAtTime(-24, tStart);
-      outNodes.bassShelf.gain.cancelScheduledValues(tStart);
-      outNodes.bassShelf.gain.setValueAtTime(0, tStart);
+    let tMid;
+    let tEnd;
 
-      const beatSwapSec = Math.min(0.55, 60 / (inAn.bpm * rateIn));
-      inNodes.bassShelf.gain.setValueAtTime(-24, tMid);
-      inNodes.bassShelf.gain.linearRampToValueAtTime(0, tMid + beatSwapSec);
-      outNodes.bassShelf.gain.setValueAtTime(0, tMid);
-      outNodes.bassShelf.gain.linearRampToValueAtTime(-24, tMid + beatSwapSec);
+    if (plan.method === "echo_wash_cut" || plan.method === "smooth_bridge") {
+      const beatReal = plan.beatOut / plan.outCurRate;
+      const beatsInCut = Math.max(2, Math.round((crossfadeReal * 0.62) / beatReal));
+      const tDrop = Math.min(tStart + crossfadeReal - 0.35, tStart + beatsInCut * beatReal);
+      tMid = Math.max(tStart + 0.4, tDrop);
+      tEnd = Math.max(tMid + 1.4, tStart + crossfadeReal);
 
-      const hpStart = Math.max(tStart, tEnd - (2 * barOut) / outCurRate);
-      outNodes.highpass.frequency.cancelScheduledValues(tStart);
-      outNodes.highpass.frequency.setValueAtTime(10, tStart);
-      outNodes.highpass.frequency.setValueAtTime(10, hpStart);
-      outNodes.highpass.frequency.linearRampToValueAtTime(600, tEnd);
+      // Outgoing wash into beat drop
+      outNodes.deckFader.gain.cancelScheduledValues(tStart);
+      outNodes.deckFader.gain.setValueAtTime(1.0, tStart);
+      outNodes.echoSend.gain.cancelScheduledValues(tStart);
+      outNodes.echoSend.gain.setValueAtTime(0.0, tStart);
+      outNodes.reverbSend.gain.cancelScheduledValues(tStart);
+      outNodes.reverbSend.gain.setValueAtTime(0.0, tStart);
+
+      if (plan.method === "echo_wash_cut") {
+        outNodes.bassShelf.gain.cancelScheduledValues(tStart);
+        outNodes.bassShelf.gain.setValueAtTime(0, tStart);
+        outNodes.bassShelf.gain.linearRampToValueAtTime(-18, tMid);
+
+        outNodes.highpass.frequency.cancelScheduledValues(tStart);
+        outNodes.highpass.frequency.setValueAtTime(10, tStart);
+        outNodes.highpass.frequency.exponentialRampToValueAtTime(1400, tMid);
+        outNodes.highpass.Q.setValueAtTime(0.707, tStart);
+        outNodes.highpass.Q.linearRampToValueAtTime(1.8, tMid);
+
+        outNodes.echoSend.gain.linearRampToValueAtTime(0.56, tMid - 0.04);
+        outNodes.echoSend.gain.linearRampToValueAtTime(0.0, tMid + 0.06);
+        outNodes.reverbSend.gain.linearRampToValueAtTime(0.36, tMid - 0.04);
+        outNodes.reverbSend.gain.linearRampToValueAtTime(0.0, tMid + 0.08);
+        outNodes.deckFader.gain.linearRampToValueAtTime(0.32, Math.max(tStart + 0.2, tMid - beatReal * 0.5));
+        outNodes.deckFader.gain.linearRampToValueAtTime(0.0001, tMid + 0.14);
+      } else {
+        outNodes.highpass.frequency.cancelScheduledValues(tStart);
+        outNodes.highpass.frequency.setValueAtTime(10, tStart);
+        outNodes.highpass.frequency.exponentialRampToValueAtTime(420, tMid);
+        outNodes.lowpass.frequency.cancelScheduledValues(tStart);
+        outNodes.lowpass.frequency.setValueAtTime(20000, tStart);
+        outNodes.lowpass.frequency.exponentialRampToValueAtTime(4800, tMid + 0.2);
+
+        outNodes.reverbSend.gain.linearRampToValueAtTime(0.44, tMid - 0.05);
+        outNodes.reverbSend.gain.linearRampToValueAtTime(0.0, tMid + 0.25);
+        outNodes.echoSend.gain.linearRampToValueAtTime(0.24, tMid - 0.05);
+        outNodes.echoSend.gain.linearRampToValueAtTime(0.0, tMid + 0.2);
+        outNodes.deckFader.gain.linearRampToValueAtTime(0.0001, tMid + 0.28);
+      }
+
+      // Incoming starts cleanly right on tDrop without overlapping tempos
+      inDeck.startAt(tMid, plan.inOffset, 1.0, () => {
+        if (this.activeDeck === inDeck) {
+          this.onTrackEnded?.(inDeck);
+        }
+      });
+
+      const bloomSec = plan.method === "echo_wash_cut" ? 0.22 : 0.65;
+      inNodes.deckFader.gain.cancelScheduledValues(tMid);
+      inNodes.deckFader.gain.setValueAtTime(0.0001, tMid);
+      inNodes.deckFader.gain.linearRampToValueAtTime(1.0, tMid + bloomSec);
+      inNodes.lowpass.frequency.cancelScheduledValues(tMid);
+      inNodes.lowpass.frequency.setValueAtTime(plan.method === "echo_wash_cut" ? 1600 : 3200, tMid);
+      inNodes.lowpass.frequency.exponentialRampToValueAtTime(20000, tMid + 0.9);
+      inNodes.reverbSend.gain.setValueAtTime(0.2, tMid);
+      inNodes.reverbSend.gain.linearRampToValueAtTime(0.0, tMid + 1.4);
     } else {
-      inNodes.bassShelf.gain.setValueAtTime(0, tStart);
-      outNodes.highpass.frequency.setValueAtTime(10, tStart);
-    }
+      // Beatmatched full crossfade ("club", "echo", "smooth")
+      tEnd = tStart + crossfadeReal;
+      tMid = tStart + crossfadeReal * 0.5;
+      const inAn = inDeck.track.analysis;
 
-    // 5. Carry or return incoming tempo after crossfade ends
-    if (!cfg.carryTempo && Math.abs(rateIn - 1.0) > 0.002) {
-      const inStopBound = cfg.segment === "quick" ? inAn.cueOutQuick : inAn.cueOutFull;
-      // Schedule from tEnd (when deck is already playing at rateIn)
-      const songAtEnd = inOffset + crossfadeReal * rateIn;
-      const barIn = 4 * 60 / inAn.bpm;
-      let sc = songAtEnd;
-      let cc = tEnd;
-      let pr = rateIn;
-      const rSteps = [];
-      for (let b = 1; b <= 16; b++) {
-        const ns = sc + barIn;
-        if (ns >= inStopBound - barIn) break;
-        cc += barIn / pr;
-        const nr = rateIn + (1.0 - rateIn) * (b / 16);
-        rSteps.push({ ctxTime: cc, songTime: ns, rate: nr });
-        sc = ns;
-        pr = nr;
+      inDeck.startAt(tStart, plan.inOffset, plan.rateIn, () => {
+        if (this.activeDeck === inDeck) {
+          this.onTrackEnded?.(inDeck);
+        }
+      });
+
+      // Equal-power 32 linear ramps
+      const nSteps = 32;
+      outNodes.deckFader.gain.cancelScheduledValues(tStart);
+      outNodes.deckFader.gain.setValueAtTime(1.0, tStart);
+      inNodes.deckFader.gain.cancelScheduledValues(tStart);
+      inNodes.deckFader.gain.setValueAtTime(0.0001, tStart);
+      for (let k = 1; k <= nSteps; k++) {
+        const frac = k / nSteps;
+        const tk = tStart + crossfadeReal * frac;
+        const outG = Math.max(0.0001, Math.cos(frac * Math.PI * 0.5));
+        const inG = Math.max(0.0001, Math.sin(frac * Math.PI * 0.5));
+        outNodes.deckFader.gain.linearRampToValueAtTime(outG, tk);
+        inNodes.deckFader.gain.linearRampToValueAtTime(inG, tk);
       }
-      if (rSteps.length) inDeck.scheduleRateSteps(rSteps);
+
+      const beatSec = Math.min(0.55, 60 / (plan.bpmOutEff || 120));
+      if (plan.method === "club") {
+        // Sharp bass swap at tMid + vocal mid pocket + resonant HPF out + LPF bloom in + echo tail + riser/sub
+        inNodes.bassShelf.gain.cancelScheduledValues(tStart);
+        inNodes.bassShelf.gain.setValueAtTime(-24, tStart);
+        inNodes.bassShelf.gain.setValueAtTime(-24, tMid);
+        inNodes.bassShelf.gain.linearRampToValueAtTime(0, tMid + beatSec);
+
+        outNodes.bassShelf.gain.cancelScheduledValues(tStart);
+        outNodes.bassShelf.gain.setValueAtTime(0, tStart);
+        outNodes.bassShelf.gain.setValueAtTime(0, tMid);
+        outNodes.bassShelf.gain.linearRampToValueAtTime(-24, tMid + beatSec);
+
+        inNodes.midPeak.gain.setValueAtTime(-4.0, tStart);
+        inNodes.midPeak.gain.setValueAtTime(-4.0, tMid);
+        inNodes.midPeak.gain.linearRampToValueAtTime(0, tEnd);
+        outNodes.midPeak.gain.setValueAtTime(0, tStart);
+        outNodes.midPeak.gain.setValueAtTime(0, tMid);
+        outNodes.midPeak.gain.linearRampToValueAtTime(-4.5, tEnd);
+
+        inNodes.lowpass.frequency.setValueAtTime(380, tStart);
+        inNodes.lowpass.frequency.exponentialRampToValueAtTime(20000, tMid);
+        inNodes.lowpass.Q.setValueAtTime(1.5, tStart);
+        inNodes.lowpass.Q.linearRampToValueAtTime(0.707, tMid);
+
+        outNodes.highpass.frequency.setValueAtTime(10, tStart);
+        outNodes.highpass.frequency.setValueAtTime(10, tMid);
+        outNodes.highpass.frequency.exponentialRampToValueAtTime(2100, tEnd);
+        outNodes.highpass.Q.setValueAtTime(0.707, tMid);
+        outNodes.highpass.Q.linearRampToValueAtTime(2.0, tEnd);
+
+        outNodes.echoSend.gain.setValueAtTime(0, tStart);
+        outNodes.echoSend.gain.setValueAtTime(0, tMid);
+        outNodes.echoSend.gain.linearRampToValueAtTime(0.42, Math.max(tMid + 0.2, tEnd - 0.25));
+        outNodes.echoSend.gain.linearRampToValueAtTime(0.0, tEnd);
+
+        this.scheduleClubFx(tStart, tMid, plan.bpmOutEff);
+      } else if (plan.method === "echo") {
+        inNodes.bassShelf.gain.setValueAtTime(-16, tStart);
+        inNodes.bassShelf.gain.setValueAtTime(-16, tMid);
+        inNodes.bassShelf.gain.linearRampToValueAtTime(0, tMid + beatSec);
+        outNodes.bassShelf.gain.setValueAtTime(0, tStart);
+        outNodes.bassShelf.gain.setValueAtTime(0, tMid);
+        outNodes.bassShelf.gain.linearRampToValueAtTime(-16, tMid + beatSec);
+
+        inNodes.midPeak.gain.setValueAtTime(-3.5, tStart);
+        inNodes.midPeak.gain.linearRampToValueAtTime(0, tMid);
+        outNodes.midPeak.gain.setValueAtTime(0, tMid);
+        outNodes.midPeak.gain.linearRampToValueAtTime(-3.5, tEnd);
+
+        outNodes.highpass.frequency.setValueAtTime(10, tStart);
+        outNodes.highpass.frequency.exponentialRampToValueAtTime(1200, tEnd);
+        outNodes.highpass.Q.setValueAtTime(1.2, tMid);
+        outNodes.echoSend.gain.setValueAtTime(0, tStart);
+        outNodes.echoSend.gain.linearRampToValueAtTime(0.48, Math.max(tStart + 0.4, tEnd - 0.3));
+        outNodes.echoSend.gain.linearRampToValueAtTime(0, tEnd);
+        inNodes.reverbSend.gain.setValueAtTime(0.22, tStart);
+        inNodes.reverbSend.gain.linearRampToValueAtTime(0, tEnd);
+      } else {
+        // "smooth" Concert Reverb + subtle echo + gentle warmth
+        inNodes.bassShelf.gain.setValueAtTime(-10, tStart);
+        inNodes.bassShelf.gain.linearRampToValueAtTime(0, tMid + beatSec);
+        outNodes.bassShelf.gain.setValueAtTime(0, tMid);
+        outNodes.bassShelf.gain.linearRampToValueAtTime(-10, tEnd);
+
+        inNodes.midPeak.gain.setValueAtTime(-3.0, tStart);
+        inNodes.midPeak.gain.linearRampToValueAtTime(0, tMid);
+        outNodes.midPeak.gain.setValueAtTime(0, tMid);
+        outNodes.midPeak.gain.linearRampToValueAtTime(-3.5, tEnd);
+
+        inNodes.lowpass.frequency.setValueAtTime(4200, tStart);
+        inNodes.lowpass.frequency.exponentialRampToValueAtTime(20000, tMid);
+        outNodes.lowpass.frequency.setValueAtTime(20000, tMid);
+        outNodes.lowpass.frequency.exponentialRampToValueAtTime(3200, tEnd);
+
+        outNodes.reverbSend.gain.setValueAtTime(0, tStart);
+        outNodes.reverbSend.gain.linearRampToValueAtTime(0.38, tMid);
+        outNodes.reverbSend.gain.linearRampToValueAtTime(0, tEnd);
+        outNodes.echoSend.gain.setValueAtTime(0, tStart);
+        outNodes.echoSend.gain.linearRampToValueAtTime(0.2, tMid);
+        outNodes.echoSend.gain.linearRampToValueAtTime(0, tEnd);
+        inNodes.reverbSend.gain.setValueAtTime(0.26, tStart);
+        inNodes.reverbSend.gain.linearRampToValueAtTime(0, tEnd);
+      }
+
+      // Return tempo gradually to 1.0x after crossfade if not carryTempo
+      if (!cfg?.carryTempo && Math.abs(plan.rateIn - 1.0) > 0.002 && inAn) {
+        const inStopBound = opts.inSegment === "quick" ? inAn.cueOutQuick : inAn.cueOutFull;
+        const songAtEnd = plan.inOffset + crossfadeReal * plan.rateIn;
+        const barIn = 4 * 60 / Math.max(40, inAn.bpm);
+        let sc = songAtEnd;
+        let cc = tEnd;
+        let pr = plan.rateIn;
+        const rSteps = [];
+        for (let b = 1; b <= 16; b++) {
+          const ns = sc + barIn;
+          if (ns >= (inStopBound || 999) - barIn) break;
+          cc += barIn / pr;
+          const nr = plan.rateIn + (1.0 - plan.rateIn) * (b / 16);
+          rSteps.push({ ctxTime: cc, songTime: ns, rate: nr });
+          sc = ns;
+          pr = nr;
+        }
+        if (rSteps.length) inDeck.scheduleRateSteps(rSteps);
+      }
     }
 
-    if (cfg.finalRamp && inDeck.track.id === cfg.finalRamp.trackId) {
+    if (cfg?.finalRamp && inDeck.track.id === cfg.finalRamp.trackId) {
       this.scheduleFinalRampOnDeck(inDeck, cfg.finalRamp);
     }
 
-    // 6. Switch UI at tMid & cleanup outDeck cleanly right after tEnd
     const midDelay = Math.max(0, (tMid - ctx.currentTime) * 1000);
-    const endDelay = Math.max(midDelay + 60, (tEnd - ctx.currentTime) * 1000 + 80);
+    const endDelay = Math.max(midDelay + 80, (tEnd - ctx.currentTime) * 1000 + 120);
 
     const midTimer = setTimeout(() => {
       if (myGen !== this.transGen) return;
@@ -1211,6 +1772,7 @@ export class AudioEngine {
     const endTimer = setTimeout(() => {
       if (myGen !== this.transGen) return;
       this.transition = null;
+      this.stopActiveFxNodes();
       if (outDeck !== inDeck && !outDeck.disposed) {
         outDeck.pause();
         outDeck.dispose();
@@ -1220,19 +1782,59 @@ export class AudioEngine {
       this.onTransitionComplete?.(inDeck);
     }, endDelay);
 
-    this.transition = { outDeck, inDeck, Ts, tStart, tMid, tEnd, midTimer, endTimer, gen: myGen };
+    this.transition = {
+      outDeck,
+      inDeck,
+      Ts: plan.Ts,
+      tStart,
+      tMid,
+      tEnd,
+      method: plan.method,
+      fxLabel: plan.fxLabel,
+      bpmSync: plan.bpmSync,
+      bpmOutEff: plan.bpmOutEff,
+      midTimer,
+      endTimer,
+      gen: myGen,
+    };
     return this.transition;
+  }
+
+  getTransitionProgress() {
+    if (!this.transition) return null;
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    const { outDeck, inDeck, tStart, tEnd, method, fxLabel, bpmSync, bpmOutEff } = this.transition;
+    const phase = now < tStart ? "pending" : "mixing";
+    const progress = now <= tStart ? 0 : Math.min(1, (now - tStart) / Math.max(0.1, tEnd - tStart));
+    const beatDur = 60 / Math.max(40, bpmOutEff || 120);
+    const beatPhase = phase === "mixing" ? ((now - tStart) % beatDur) / beatDur : 0;
+    return {
+      phase,
+      progress,
+      method,
+      fxLabel,
+      bpmSync,
+      beatPhase,
+      outTrack: outDeck?.track || null,
+      inTrack: inDeck?.track || null,
+    };
   }
 
   scheduleOutroFadeOut(deck, fadeSec, onComplete) {
     if (!this.ctx || !deck || deck.disposed) return;
     if (this.fadeEndTimer) clearTimeout(this.fadeEndTimer);
     const now = this.ctx.currentTime;
-    const fader = deck.ensureNodes().deckFader.gain;
+    const nodes = deck.ensureNodes();
+    const fader = nodes.deckFader.gain;
     const curVal = fader.value;
     fader.cancelScheduledValues(now);
     fader.setValueAtTime(curVal, now);
     fader.linearRampToValueAtTime(0.0001, now + fadeSec);
+    if (nodes.reverbSend) {
+      nodes.reverbSend.gain.setValueAtTime(0, now);
+      nodes.reverbSend.gain.linearRampToValueAtTime(0.28, now + fadeSec * 0.5);
+      nodes.reverbSend.gain.linearRampToValueAtTime(0, now + fadeSec);
+    }
     this.fadeEndTimer = setTimeout(() => {
       this.fadeEndTimer = null;
       deck.pause();

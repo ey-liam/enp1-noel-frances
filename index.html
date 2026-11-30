@@ -15,7 +15,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=5" />
   <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=5" />
-  <link rel="stylesheet" href="./styles.css?v=8.1" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -286,6 +286,25 @@
             </div>
           </div>
 
+          <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
+            <div class="mix-hud-top">
+              <div class="mix-hud-decks">
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=5" alt="" />
+                <span class="mix-hud-arrow" aria-hidden="true">→</span>
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=5" alt="" />
+              </div>
+              <div class="mix-hud-text">
+                <strong id="live-mix-pair">Preparando mezcla...</strong>
+                <span id="live-mix-fx">Efecto al ritmo</span>
+              </div>
+              <span id="live-mix-beat-led" class="mix-beat-led" aria-hidden="true"></span>
+              <span id="live-mix-pct" class="mix-hud-pct">0%</span>
+            </div>
+            <div class="mix-hud-track">
+              <div id="live-mix-fill" class="mix-hud-fill"></div>
+            </div>
+          </div>
+
           <div class="scrubber-wrap live-scrubber">
             <div id="live-seek-track" class="seek-track" role="slider" aria-label="Progreso en vivo" tabindex="0">
               <div id="live-mix-zone" class="seek-mix-zone hidden" title="Zona de transición"></div>
@@ -316,6 +335,7 @@
           <div class="live-switches">
             <button id="btn-live-cont" class="tool-chip active" type="button" aria-pressed="true">Continuo</button>
             <button id="btn-live-mixes" class="tool-chip active" type="button" aria-pressed="true">Mezclas</button>
+            <button id="btn-live-fx" class="tool-chip" type="button" aria-pressed="false" title="Efecto en las transiciones">FX: Auto</button>
             <button id="btn-live-level" class="tool-chip active" type="button" aria-pressed="true">Nivelar volumen</button>
             <div class="quality-switch" role="group" aria-label="Calidad de audio en vivo">
               <button id="btn-live-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
@@ -325,11 +345,21 @@
           </div>
 
           <div id="live-b4-bar" class="live-b4-bar hidden">
-            <span class="b4-lbl">Bloque 4</span>
-            <div class="b4-seg" role="group" aria-label="Modo del Bloque 4">
-              <button class="b4-mode-btn active" data-b4mode="order" type="button">Orden</button>
-              <button class="b4-mode-btn" data-b4mode="random" type="button">Aleatorio</button>
-              <button class="b4-mode-btn" data-b4mode="vote" type="button">Votación</button>
+            <div class="b4-group">
+              <span class="b4-lbl">Bloque 4</span>
+              <div class="b4-seg" role="group" aria-label="Modo del Bloque 4">
+                <button class="b4-mode-btn active" data-b4mode="order" type="button">Orden</button>
+                <button class="b4-mode-btn" data-b4mode="random" type="button">Aleatorio</button>
+                <button class="b4-mode-btn" data-b4mode="vote" type="button">Votación</button>
+              </div>
+            </div>
+            <div class="b4-group">
+              <span class="b4-lbl">Duración</span>
+              <div id="b4-len-seg" class="b4-seg" role="group" aria-label="Duración de cada tema en Bloque 4">
+                <button class="b4-len-btn active" data-b4len="extended" type="button">Larga</button>
+                <button class="b4-len-btn" data-b4len="full" type="button">Completa</button>
+                <button class="b4-len-btn" data-b4len="quick" type="button">Rápida</button>
+              </div>
             </div>
             <button id="btn-live-open-vote" class="btn-primary-pill hidden" type="button">Votar siguiente</button>
           </div>
@@ -447,29 +477,77 @@
       </div>
       <div class="fs-top-actions">
         <button id="fs-btn-phonetics" class="fs-pill hidden" type="button" aria-pressed="false">Fonética</button>
+        <button id="fs-btn-interlude" class="fs-pill fs-interlude-pill hidden" type="button">Iniciar intermedio</button>
         <button id="fs-close" class="fs-close" type="button" aria-label="Salir de pantalla completa">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
     </header>
 
+    <div id="fs-mix-hud" class="fs-mix-hud">
+      <div id="fs-mix-idle" class="fs-mix-idle">
+        <span class="fs-hud-dot" aria-hidden="true"></span>
+        <span id="fs-next-title" class="fs-hud-next">Siguiente: —</span>
+        <span id="fs-mix-countdown" class="fs-hud-pill">—</span>
+        <span id="fs-fx-tag" class="fs-hud-fx">FX: Auto</span>
+      </div>
+      <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
+        <div class="mix-hud-top">
+          <div class="mix-hud-decks">
+            <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=5" alt="" />
+            <span class="mix-hud-arrow" aria-hidden="true">→</span>
+            <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=5" alt="" />
+          </div>
+          <div class="mix-hud-text">
+            <strong id="fs-mix-pair">Preparando mezcla...</strong>
+            <span id="fs-mix-fx">Efecto al ritmo</span>
+          </div>
+          <span id="fs-mix-beat-led" class="mix-beat-led" aria-hidden="true"></span>
+          <span id="fs-mix-pct" class="mix-hud-pct">0%</span>
+        </div>
+        <div class="mix-hud-track">
+          <div id="fs-mix-fill" class="mix-hud-fill"></div>
+        </div>
+      </div>
+    </div>
+
     <div id="fs-lyrics-scroll" class="fs-lyrics-scroll"></div>
 
     <div id="fs-controls" class="fs-controls">
-      <div class="fs-transport">
-        <button id="fs-prev" class="fs-ctrl" type="button" aria-label="Anterior">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6V6z"/></svg>
-        </button>
-        <button id="fs-play" class="fs-play" type="button" aria-label="Reproducir o pausar">
-          <svg id="fs-icon-play" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-          <svg id="fs-icon-pause" class="hidden" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
-        </button>
-        <button id="fs-mix-now" class="fs-pill fs-mix-btn" type="button">Mezclar ahora</button>
-        <button id="fs-next" class="fs-ctrl" type="button" aria-label="Siguiente">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
-        </button>
+      <div id="fs-mixer-drawer" class="fs-mixer-drawer hidden">
+        <div id="fs-sliders" class="fs-sliders"></div>
       </div>
-      <div id="fs-sliders" class="fs-sliders"></div>
+      <div class="fs-seek-wrap">
+        <div id="fs-seek-track" class="seek-track fs-seek-track" role="slider" aria-label="Progreso en pantalla completa" tabindex="0">
+          <div id="fs-mix-zone" class="seek-mix-zone hidden" title="Zona de transición"></div>
+          <div id="fs-seek-fill" class="seek-fill"></div>
+          <div id="fs-seek-thumb" class="seek-thumb"></div>
+        </div>
+        <div class="fs-time-row">
+          <span id="fs-time-cur">0:00</span>
+          <span id="fs-time-rem">0:00</span>
+        </div>
+      </div>
+      <div class="fs-dock-row">
+        <div class="fs-transport">
+          <button id="fs-prev" class="fs-ctrl" type="button" aria-label="Anterior">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6V6z"/></svg>
+          </button>
+          <button id="fs-play" class="fs-play" type="button" aria-label="Reproducir o pausar">
+            <svg id="fs-icon-play" viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            <svg id="fs-icon-pause" class="hidden" viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button id="fs-mix-now" class="fs-pill fs-mix-btn" type="button">Mezclar ahora</button>
+          <button id="fs-next" class="fs-ctrl" type="button" aria-label="Siguiente">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
+          </button>
+        </div>
+        <div class="fs-quick-row">
+          <button id="fs-btn-mixes" class="fs-pill" type="button" aria-pressed="true">Mezclas</button>
+          <button id="fs-btn-fx" class="fs-pill" type="button" aria-pressed="false">FX: Auto</button>
+          <button id="fs-btn-mixer" class="fs-pill" type="button" aria-pressed="false">Pistas</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -534,6 +612,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=8.1"></script>
+  <script type="module" src="./js/main.js?v=9"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
-const CACHE_NAME = "noel-enp1-v8.1";
+const CACHE_NAME = "noel-enp1-v9";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=8.1",
-  "./js/main.js?v=8.1",
+  "./styles.css?v=9",
+  "./js/main.js?v=9",
   "./js/engine.js",
   "./js/dj.js",
   "./js/lyrics.js",

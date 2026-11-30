@@ -1,6 +1,20 @@
 import { compatLabel, compatibilityScore } from "./dj.js";
 import { escapeHtml, fmtTime } from "./ui-practice.js";
 
+export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
+export const FX_SHORT_LABELS = {
+  auto: "FX: Auto",
+  club: "FX: Club",
+  echo: "FX: Eco",
+  smooth: "FX: Suave",
+};
+export const FX_LONG_LABELS = {
+  auto: "FX: Automático por bloque",
+  club: "FX: Club al ritmo",
+  echo: "FX: Eco al ritmo y filtro",
+  smooth: "FX: Sala de concierto",
+};
+
 export class LiveUI {
   constructor(app) {
     this.app = app;
@@ -23,6 +37,14 @@ export class LiveUI {
       title: document.getElementById("live-title"),
       artist: document.getElementById("live-artist"),
       role: document.getElementById("live-role"),
+      mixBanner: document.getElementById("live-mix-banner"),
+      mixOutCover: document.getElementById("live-mix-out-cover"),
+      mixInCover: document.getElementById("live-mix-in-cover"),
+      mixPair: document.getElementById("live-mix-pair"),
+      mixFx: document.getElementById("live-mix-fx"),
+      mixBeatLed: document.getElementById("live-mix-beat-led"),
+      mixPct: document.getElementById("live-mix-pct"),
+      mixFill: document.getElementById("live-mix-fill"),
       seekTrack: document.getElementById("live-seek-track"),
       seekMixZone: document.getElementById("live-mix-zone"),
       seekFill: document.getElementById("live-seek-fill"),
@@ -38,12 +60,14 @@ export class LiveUI {
       btnNext: document.getElementById("btn-live-next"),
       btnCont: document.getElementById("btn-live-cont"),
       btnMixes: document.getElementById("btn-live-mixes"),
+      btnFx: document.getElementById("btn-live-fx"),
       btnLevel: document.getElementById("btn-live-level"),
       btnQMp3: document.getElementById("btn-live-q-mp3"),
       btnQHifi: document.getElementById("btn-live-q-hifi"),
       btnFullscreen: document.getElementById("btn-live-fullscreen"),
       b4Bar: document.getElementById("live-b4-bar"),
       b4ModeBtns: Array.from(document.querySelectorAll(".b4-mode-btn")),
+      b4LenBtns: Array.from(document.querySelectorAll(".b4-len-btn")),
       btnOpenVote: document.getElementById("btn-live-open-vote"),
       nextCard: document.getElementById("live-next-card"),
       nextCover: document.getElementById("live-next-cover"),
@@ -97,6 +121,13 @@ export class LiveUI {
       this.app.dj.setMixes(!this.app.dj.mixes);
       this.render();
     });
+    this.el.btnFx.addEventListener("click", () => {
+      const idx = FX_MODE_ORDER.indexOf(this.app.dj.fxMode);
+      const next = FX_MODE_ORDER[(idx + 1) % FX_MODE_ORDER.length];
+      this.app.dj.setFxMode(next);
+      this.render();
+      this.app.showToast(FX_LONG_LABELS[next]);
+    });
     this.el.btnLevel.addEventListener("click", () => {
       this.app.engine.setLevelVolume(!this.app.engine.levelVolume);
       this.render();
@@ -117,6 +148,12 @@ export class LiveUI {
     this.el.b4ModeBtns.forEach((b) =>
       b.addEventListener("click", () => {
         this.app.dj.setB4Mode(b.dataset.b4mode);
+        this.render();
+      })
+    );
+    this.el.b4LenBtns.forEach((b) =>
+      b.addEventListener("click", () => {
+        this.app.dj.setB4Length(b.dataset.b4len);
         this.render();
       })
     );
@@ -167,17 +204,14 @@ export class LiveUI {
     const dj = this.app.dj;
     const cfg = dj.getActiveTransitionConfig();
     if (track?.kind === "interlude") return track.analysis?.cueIn || 0;
-    if (dj.mixes && cfg.segment === "quick") return track?.analysis?.cueIn || 0;
+    if (dj.mixes && dj.getEffectiveSegment(track, cfg) === "quick") return track?.analysis?.cueIn || 0;
     return 0;
   }
 
   segmentEnd(track) {
     const dj = this.app.dj;
     const cfg = dj.getActiveTransitionConfig();
-    if (!track?.analysis) return track?.duration || 0;
-    if (!dj.mixes) return track.duration || track.analysis.audioEnd;
-    if (track.kind === "interlude") return track.analysis.cueOutFull || track.duration;
-    return cfg.segment === "quick" ? track.analysis.cueOutQuick : track.analysis.cueOutFull;
+    return dj.getSegmentEnd(track, cfg);
   }
 
   renderBlockStrip() {
@@ -266,6 +300,9 @@ export class LiveUI {
     this.el.btnCont.classList.toggle("active", dj.continuous);
     this.el.btnMixes.setAttribute("aria-pressed", dj.mixes ? "true" : "false");
     this.el.btnMixes.classList.toggle("active", dj.mixes);
+    this.el.btnFx.textContent = FX_SHORT_LABELS[dj.fxMode] || "FX: Auto";
+    this.el.btnFx.setAttribute("aria-pressed", dj.fxMode !== "auto" ? "true" : "false");
+    this.el.btnFx.classList.toggle("active", dj.fxMode !== "auto");
     this.el.btnLevel.setAttribute("aria-pressed", this.app.engine.levelVolume ? "true" : "false");
     this.el.btnLevel.classList.toggle("active", this.app.engine.levelVolume);
 
@@ -285,6 +322,9 @@ export class LiveUI {
       this.el.b4ModeBtns.forEach((b) =>
         b.classList.toggle("active", b.dataset.b4mode === dj.b4Mode)
       );
+      this.el.b4LenBtns.forEach((b) =>
+        b.classList.toggle("active", b.dataset.b4len === dj.b4Length)
+      );
       this.el.btnOpenVote.classList.toggle("hidden", dj.b4Mode !== "vote" || !dj.queue.length);
     }
 
@@ -302,9 +342,64 @@ export class LiveUI {
           : compatLabel(score);
     }
 
-    this.el.btnMixNow.disabled = !nextTrack;
+    const deck = this.app.engine.activeDeck;
+    const isTrackReady = !dj.isLoadingTrack && Boolean(deck && !deck.disposed && deck.track?.id === track.id && deck.isLoaded());
+    const trProg = this.app.engine.getTransitionProgress();
+    const activeMix = Boolean(trProg && trProg.phase === "mixing");
+    if (dj.interludeReady) {
+      this.el.btnMixNow.textContent = "Iniciar intermedio";
+      this.el.btnMixNow.disabled = false;
+      this.el.btnMixNow.classList.remove("is-mixing");
+    } else if (dj.isMixingNow) {
+      this.el.btnMixNow.textContent = "Preparando...";
+      this.el.btnMixNow.disabled = true;
+      this.el.btnMixNow.classList.add("is-mixing");
+    } else if (activeMix) {
+      this.el.btnMixNow.textContent = "Mezclando...";
+      this.el.btnMixNow.disabled = true;
+      this.el.btnMixNow.classList.add("is-mixing");
+    } else if (!isTrackReady) {
+      this.el.btnMixNow.textContent = "Cargando...";
+      this.el.btnMixNow.disabled = true;
+      this.el.btnMixNow.classList.remove("is-mixing");
+    } else {
+      this.el.btnMixNow.textContent = "Mezclar ahora";
+      this.el.btnMixNow.disabled = !nextTrack;
+      this.el.btnMixNow.classList.remove("is-mixing");
+    }
+
     this.renderQueue(track);
     this.renderTimeline(this.app.currentPosition());
+    this.renderMixBanner();
+  }
+
+  renderMixBanner() {
+    const dj = this.app.dj;
+    const tr = this.app.engine.getTransitionProgress();
+    const show = Boolean(dj.isMixingNow || (tr && tr.phase === "mixing"));
+    this.el.mixBanner.classList.toggle("hidden", !show);
+    if (!show) return;
+
+    if (dj.isMixingNow && (!tr || tr.phase !== "mixing")) {
+      const next = dj.getUpNextTrack();
+      if (dj.currentTrack?.cover) this.el.mixOutCover.src = `./${dj.currentTrack.cover}`;
+      if (next?.cover) this.el.mixInCover.src = `./${next.cover}`;
+      this.el.mixPair.textContent = `${dj.currentTrack?.title || "Actual"} → ${next?.title || "Siguiente"}`;
+      this.el.mixFx.textContent = "Cargando audio para mezclar...";
+      this.el.mixPct.textContent = "...";
+      this.el.mixFill.style.width = "14%";
+      this.el.mixBeatLed.classList.remove("pulse");
+      return;
+    }
+
+    if (tr.outTrack?.cover) this.el.mixOutCover.src = `./${tr.outTrack.cover}`;
+    if (tr.inTrack?.cover) this.el.mixInCover.src = `./${tr.inTrack.cover}`;
+    this.el.mixPair.textContent = `${tr.outTrack?.title || "Saliente"} → ${tr.inTrack?.title || "Entrante"}`;
+    this.el.mixFx.textContent = tr.fxLabel;
+    const pct = Math.round(tr.progress * 100);
+    this.el.mixPct.textContent = `${pct}%`;
+    this.el.mixFill.style.width = `${pct}%`;
+    this.el.mixBeatLed.classList.toggle("pulse", tr.beatPhase < 0.35);
   }
 
   renderQueue(curTrack) {
@@ -375,7 +470,7 @@ export class LiveUI {
     const cfg = dj.getActiveTransitionConfig();
     const nextTrack = dj.getUpNextTrack();
     if (dj.mixes && nextTrack && dj.continuous) {
-      const ts = dj.getTransitionStartTime(track, cfg);
+      const ts = dj.getTransitionStartTime(track, cfg, nextTrack);
       const zoneLeft = Math.max(0, Math.min(100, ((ts - start) / span) * 100));
       this.el.seekMixZone.style.left = `${zoneLeft}%`;
       this.el.seekMixZone.style.width = `${Math.max(0, 100 - zoneLeft)}%`;
@@ -397,5 +492,6 @@ export class LiveUI {
     if (!this.isScrubbing) {
       this.renderTimeline(posSec);
     }
+    this.renderMixBanner();
   }
 }

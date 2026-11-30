@@ -259,8 +259,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v8_1")) {
-        sessionStorage.setItem("enp1_reloaded_v8_1", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v9")) {
+        sessionStorage.setItem("enp1_reloaded_v9", "1");
         window.location.reload();
       }
     });
@@ -311,7 +311,11 @@ class NoelApp {
         isPlaying: Boolean(this.engine.activeDeck?.isPlaying),
         continuous: this.dj.continuous,
         mixes: this.dj.mixes,
+        fxMode: this.dj.fxMode,
         b4Mode: this.dj.b4Mode,
+        b4Length: this.dj.b4Length,
+        isMixingNow: this.dj.isMixingNow,
+        transition: this.engine.getTransitionProgress(),
         currentBlockId: this.dj.currentBlockId,
         interludeReady: this.dj.interludeReady ? this.dj.interludeReady.nextBlockId : null,
         eventFinished: this.dj.eventFinished,

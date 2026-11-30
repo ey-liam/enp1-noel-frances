@@ -1,4 +1,4 @@
-import { loadJsonStorage, saveJsonStorage } from "./engine.js";
+import { computeTransitionPlan, loadJsonStorage, saveJsonStorage } from "./engine.js";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 
@@ -52,6 +52,8 @@ export class DJController {
     this.continuous = typeof saved.continuous === "boolean" ? saved.continuous : true;
     this.mixes = typeof saved.mixes === "boolean" ? saved.mixes : true;
     this.b4Mode = ["order", "random", "vote"].includes(saved.b4Mode) ? saved.b4Mode : "order";
+    this.fxMode = ["auto", "club", "echo", "smooth"].includes(saved.fxMode) ? saved.fxMode : "auto";
+    this.b4Length = ["extended", "full", "quick"].includes(saved.b4Length) ? saved.b4Length : "extended";
     this.voteSeconds = Number.isFinite(saved.voteSeconds) ? saved.voteSeconds : 20;
 
     this.mode = "practice"; // "practice" | "live" | "songbook"
@@ -64,6 +66,10 @@ export class DJController {
     this.activeInterludeTargetBlockId = null; // non-null while an interlude is actively playing
     this.eventFinished = false;
 
+    this.selectGen = 0;
+    this.isLoadingTrack = false;
+    this.pendingAutoPlay = false;
+    this.isMixingNow = false;
     this.transitionScheduledKey = null;
     this.preloadingKey = null;
     this.finishingBlockOut = false;
@@ -93,6 +99,8 @@ export class DJController {
       continuous: this.continuous,
       mixes: this.mixes,
       b4Mode: this.b4Mode,
+      fxMode: this.fxMode,
+      b4Length: this.b4Length,
       voteSeconds: this.voteSeconds,
     });
   }
@@ -113,6 +121,7 @@ export class DJController {
     if (this.currentTrack?.kind === "interlude") {
       return {
         style: "smooth",
+        fxStyle: "smooth",
         bars: 8,
         maxStretch: 0.0,
         segment: "full",
@@ -124,6 +133,29 @@ export class DJController {
     return this.getBlock(this.currentTrack?.block || 1).transition;
   }
 
+  getEffectiveSegment(track, cfg) {
+    if (!track) return "full";
+    if (track.kind === "interlude") return "full";
+    if (this.mode !== "live" || !this.mixes) return "full";
+    if (track.block === 4) {
+      return this.b4Length === "full" ? "full" : "quick";
+    }
+    return cfg?.segment || "full";
+  }
+
+  getSegmentEnd(track, cfg) {
+    const an = track?.analysis;
+    if (!an) return track?.duration || 0;
+    if (!this.mixes || this.mode !== "live") return track.duration || an.audioEnd || an.cueOutFull;
+    if (track.kind === "interlude") return an.cueOutFull || track.duration;
+    if (track.block === 4) {
+      if (this.b4Length === "full") return an.cueOutFull;
+      if (this.b4Length === "quick") return an.cueOutShort || an.cueOutQuick || an.cueOutFull;
+      return an.cueOutQuick || an.cueOutFull;
+    }
+    return cfg?.segment === "quick" ? (an.cueOutQuick || an.cueOutFull) : an.cueOutFull;
+  }
+
   buildInitialQueue(blockId, curTrackId) {
     const blk = this.getBlock(blockId);
     const idx = blk.trackIds.indexOf(curTrackId);
@@ -131,16 +163,38 @@ export class DJController {
     return blk.trackIds.slice(idx + 1);
   }
 
-  getTransitionStartTime(track, cfg) {
+  getTransitionStartTime(track, cfg, nextTrack = null) {
     const an = track?.analysis;
     if (!an) return track?.duration || 0;
-    const isQuick = this.mode === "live" && this.mixes && cfg.segment === "quick";
-    const tout = isQuick ? an.cueOutQuick : an.cueOutFull;
-    if (!this.mixes) return an.audioEnd || track.duration;
-    const bar = 4 * 60 / Math.max(40, an.bpm);
-    const L = cfg.bars || 8;
-    const startOffset = isQuick ? (an.cueIn || 0) : 0;
-    return Math.max(startOffset + 4.0, tout - L * bar);
+    const endPos = this.getSegmentEnd(track, cfg);
+    if (!this.mixes) return endPos;
+    const isQuick = this.getEffectiveSegment(track, cfg) === "quick";
+    const segStart = isQuick ? (an.cueIn || 0) : 0;
+    const targetNext = nextTrack === undefined ? null : (nextTrack || this.getUpNextTrack());
+    const nextBlk =
+      this.activeInterludeTargetBlockId != null
+        ? this.getBlock(this.activeInterludeTargetBlockId)
+        : this.getBlock(this.currentBlockId);
+    const plan = computeTransitionPlan(track, targetNext, cfg, this.fxMode, {
+      outEndOverride: endPos,
+      segStart,
+      inSegment: targetNext ? this.getEffectiveSegment(targetNext, nextBlk.transition) : "full",
+    });
+    return plan.Ts;
+  }
+
+  getTransitionPlanPreview(track, cfg, nextTrack = null) {
+    const an = track?.analysis;
+    if (!an) return null;
+    const endPos = this.getSegmentEnd(track, cfg);
+    const isQuick = this.getEffectiveSegment(track, cfg) === "quick";
+    const segStart = isQuick ? (an.cueIn || 0) : 0;
+    const targetNext = nextTrack || this.getUpNextTrack();
+    return computeTransitionPlan(track, targetNext, cfg, this.fxMode, {
+      outEndOverride: endPos,
+      segStart,
+      inSegment: targetNext ? this.getEffectiveSegment(targetNext, cfg) : "full",
+    });
   }
 
   getUpNextTrack() {
@@ -170,6 +224,45 @@ export class DJController {
     this.persistSettings();
     this.engine.cancelTransitionTimers();
     this.transitionScheduledKey = null;
+    this.emitState();
+  }
+
+  setFxMode(nextMode) {
+    if (!["auto", "club", "echo", "smooth"].includes(nextMode)) return;
+    this.fxMode = nextMode;
+    this.persistSettings();
+    this.engine.cancelTransitionTimers();
+    this.transitionScheduledKey = null;
+    this.emitState();
+  }
+
+  async setB4Length(nextLen) {
+    if (!["extended", "full", "quick"].includes(nextLen) || nextLen === this.b4Length) return;
+    this.b4Length = nextLen;
+    this.persistSettings();
+    this.engine.cancelTransitionTimers();
+    this.transitionScheduledKey = null;
+    const nextEnd = this.currentTrack ? this.getSegmentEnd(this.currentTrack, this.getActiveTransitionConfig()) : 0;
+    if (
+      this.mode === "live" &&
+      this.currentBlockId === 4 &&
+      this.currentTrack &&
+      this.currentTrack.kind !== "interlude" &&
+      this.engine.activeDeck &&
+      this.engine.activeDeck.track?.id === this.currentTrack.id &&
+      (this.engine.activeDeck.isQuickTrimmed || this.engine.activeDeck.trimStart > 0.05) &&
+      (nextLen === "full" || this.engine.activeDeck.trimmedEnd < nextEnd + 4)
+    ) {
+      const wasPlaying = this.engine.activeDeck.isPlaying;
+      const pos = this.engine.activeDeck.currentSongTime();
+      await this.selectTrack(this.currentTrack, {
+        autoPlay: wasPlaying,
+        startAtSec: pos,
+        fromGesture: true,
+        resetQueue: false,
+      });
+      return;
+    }
     this.emitState();
   }
 
@@ -255,7 +348,7 @@ export class DJController {
       this.mode === "live" &&
       this.mixes &&
       track.kind !== "interlude" &&
-      cfg?.segment === "quick"
+      this.getEffectiveSegment(track, cfg) === "quick"
     );
   }
 
@@ -269,10 +362,15 @@ export class DJController {
       preserveQualitySwitch = false,
     } = opts;
 
+    const mySelGen = ++this.selectGen;
+    this.isLoadingTrack = true;
+    this.pendingAutoPlay = Boolean(autoPlay);
+
     this.stopMonitor();
     this.closeVote(false);
-    this.engine.abortAllLoads();
+    this.engine.abortAllLoads(track.id);
     this.engine.cancelTransitionTimers();
+    this.isMixingNow = false;
     this.transitionScheduledKey = null;
     this.preloadingKey = null;
     this.finishingBlockOut = false;
@@ -300,6 +398,7 @@ export class DJController {
 
     const cfg = this.getActiveTransitionConfig();
     const trimQuick = this.shouldTrimQuickFor(track, cfg);
+    const segEnd = this.getSegmentEnd(track, cfg);
     const defaultStart =
       startAtSec !== null
         ? startAtSec
@@ -309,19 +408,28 @@ export class DJController {
         ? track.analysis?.cueIn || 0
         : 0;
 
-    // Clear playing state while loading
-    this.engine.activeDeck?.pause();
+    // Clear playing state while loading and detach stale active deck
+    if (this.engine.activeDeck) {
+      this.engine.activeDeck.pause();
+      if (this.engine.activeDeck.track?.id !== track.id || preserveQualitySwitch) {
+        this.engine.activeDeck = null;
+      }
+    }
     this.emitState();
 
     let deck = null;
     try {
       deck = await this.engine.loadDeck(track, {
         trimQuick,
+        quickTrimEnd: segEnd,
         quickMixTail: (cfg.bars || 8) * (4 * 60 / Math.max(40, track.analysis?.bpm || 120)),
         fromGesture,
         emitProgress: true,
       });
     } catch (err) {
+      if (mySelGen !== this.selectGen) return null;
+      this.isLoadingTrack = false;
+      this.pendingAutoPlay = false;
       if (err?.name !== "AbortError") {
         this.engine.onLoadError?.(err);
       }
@@ -329,12 +437,20 @@ export class DJController {
       return null;
     }
 
-    if (!deck || this.currentTrack.id !== track.id) return null;
+    if (mySelGen !== this.selectGen || this.currentTrack.id !== track.id) return null;
+    this.isLoadingTrack = false;
+    if (!deck) {
+      this.pendingAutoPlay = false;
+      this.emitState();
+      return null;
+    }
 
     this.engine.activeDeck = deck;
     deck.pausedOffset = Math.max(deck.trimStart, Math.min(defaultStart, deck.effectiveDuration()));
 
-    if (autoPlay) {
+    const shouldPlay = Boolean(autoPlay || this.pendingAutoPlay);
+    this.pendingAutoPlay = false;
+    if (shouldPlay) {
       const rate = this.mode === "practice" ? this.engine.playbackRate : 1.0;
       this.engine.playDeck(deck, deck.pausedOffset, rate, 0, this.mode === "live" ? cfg : null);
       this.startMonitor();
@@ -368,8 +484,14 @@ export class DJController {
       await this.playInterludeNow();
       return;
     }
+    if (this.isLoadingTrack) {
+      this.engine.ensureContext(true);
+      this.pendingAutoPlay = !this.pendingAutoPlay;
+      this.emitState();
+      return;
+    }
     const deck = this.engine.activeDeck;
-    if (!deck || !deck.isLoaded(this.mode === "practice")) {
+    if (!deck || deck.disposed || deck.track?.id !== this.currentTrack?.id || !deck.isLoaded(this.mode === "practice")) {
       await this.selectTrack(this.currentTrack, { autoPlay: true, fromGesture: true, resetQueue: false });
       return;
     }
@@ -388,7 +510,7 @@ export class DJController {
 
   seekActive(sec) {
     const deck = this.engine.activeDeck;
-    if (!deck) return;
+    if (!deck || deck.disposed || deck.track?.id !== this.currentTrack?.id) return;
     this.engine.cancelTransitionTimers();
     this.transitionScheduledKey = null;
     this.finishingBlockOut = false;
@@ -408,6 +530,8 @@ export class DJController {
   }
 
   handleTransitionSwitch(inDeck) {
+    this.isLoadingTrack = false;
+    this.pendingAutoPlay = false;
     const newTrack = inDeck.track;
     this.currentTrack = newTrack;
 
@@ -439,6 +563,9 @@ export class DJController {
   }
 
   async prepareInterludeOrNextBlock(afterBlockId) {
+    const mySelGen = ++this.selectGen;
+    this.isLoadingTrack = false;
+    this.pendingAutoPlay = false;
     this.stopMonitor();
     this.engine.cancelTransitionTimers();
     this.transitionScheduledKey = null;
@@ -458,9 +585,13 @@ export class DJController {
       this.interludeReady = { interlude, nextBlockId: nextBlkId };
       this.currentTrack = interlude;
       this.activeInterludeTargetBlockId = nextBlkId;
+      if (this.engine.activeDeck) {
+        this.engine.activeDeck.pause();
+        this.engine.activeDeck = null;
+      }
       this.emitState();
       const deck = await this.engine.loadDeck(interlude, { trimQuick: false, emitProgress: false });
-      if (deck && this.currentTrack.id === interlude.id) {
+      if (mySelGen === this.selectGen && deck && this.currentTrack.id === interlude.id) {
         this.engine.activeDeck = deck;
         deck.pausedOffset = interlude.analysis?.cueIn || 0;
       }
@@ -489,8 +620,24 @@ export class DJController {
   }
 
   async mixNow() {
+    if (this.isMixingNow) return;
+
+    if (this.interludeReady) {
+      await this.playInterludeNow();
+      return;
+    }
+
+    const curProg = this.engine.getTransitionProgress();
+    if (curProg && curProg.phase === "mixing") {
+      return;
+    }
+    if (curProg && curProg.phase === "pending") {
+      this.engine.cancelTransitionTimers();
+      this.transitionScheduledKey = null;
+    }
+
     const outDeck = this.engine.activeDeck;
-    if (!outDeck || !outDeck.isLoaded()) return;
+    if (!outDeck || outDeck.disposed || outDeck.track?.id !== this.currentTrack?.id || !outDeck.isLoaded()) return;
 
     if (this.activeInterludeTargetBlockId == null && this.queue.length === 0) {
       await this.prepareInterludeOrNextBlock(this.currentBlockId);
@@ -503,51 +650,60 @@ export class DJController {
       return;
     }
 
-    if (!outDeck.isPlaying) {
+    if (!outDeck.isPlaying || !this.mixes) {
       await this.selectTrack(nextTrack, { autoPlay: true, fromGesture: true, resetQueue: false });
       return;
     }
 
-    if (!this.mixes) {
-      await this.selectTrack(nextTrack, { autoPlay: true, fromGesture: true, resetQueue: false });
-      return;
-    }
-
-    const targetBlk =
-      this.activeInterludeTargetBlockId != null
-        ? this.getBlock(this.activeInterludeTargetBlockId)
-        : this.getBlock(this.currentBlockId);
-    const cfg = this.getActiveTransitionConfig();
-    const inTrimQuick =
-      this.activeInterludeTargetBlockId != null
-        ? targetBlk.transition.segment === "quick" && this.mixes
-        : this.shouldTrimQuickFor(nextTrack, targetBlk.transition);
-
-    const inDeck = await this.engine.loadDeck(nextTrack, {
-      trimQuick: inTrimQuick,
-      quickMixTail: 16,
-      fromGesture: true,
-      keepOtherId: outDeck.key,
-      emitProgress: false,
-    });
-    if (!inDeck || this.engine.activeDeck !== outDeck || !outDeck.isPlaying) return;
-
-    this.transitionScheduledKey = nextTrack.id;
-    const trCfg =
-      this.activeInterludeTargetBlockId != null
-        ? {
-            style: "smooth",
-            bars: 8,
-            maxStretch: 0.0,
-            segment: targetBlk.transition.segment,
-            eqSwap: false,
-            carryTempo: false,
-            finalRamp: null,
-          }
-        : targetBlk.transition;
-
-    this.engine.scheduleTransition(outDeck, inDeck, trCfg, { immediate: true });
+    this.isMixingNow = true;
     this.emitState();
+    try {
+      const targetBlk =
+        this.activeInterludeTargetBlockId != null
+          ? this.getBlock(this.activeInterludeTargetBlockId)
+          : this.getBlock(this.currentBlockId);
+      const inSeg = this.getEffectiveSegment(nextTrack, targetBlk.transition);
+      const inTrimQuick = nextTrack.kind !== "interlude" && this.mode === "live" && this.mixes && inSeg === "quick";
+      const inSegEnd = this.getSegmentEnd(nextTrack, targetBlk.transition);
+
+      const inDeck = await this.engine.loadDeck(nextTrack, {
+        trimQuick: inTrimQuick,
+        quickTrimEnd: inSegEnd,
+        quickMixTail: 16,
+        fromGesture: true,
+        keepOtherId: outDeck.key,
+        emitProgress: true,
+      });
+      if (!inDeck || this.engine.activeDeck !== outDeck || !outDeck.isPlaying) return;
+
+      const curCfg = this.getActiveTransitionConfig();
+      const trCfg =
+        this.activeInterludeTargetBlockId != null
+          ? {
+              style: "smooth",
+              fxStyle: "smooth",
+              bars: 8,
+              maxStretch: 0.0,
+              segment: targetBlk.transition.segment,
+              eqSwap: false,
+              carryTempo: false,
+              finalRamp: null,
+            }
+          : curCfg;
+
+      this.transitionScheduledKey = nextTrack.id;
+      const tr = this.engine.scheduleTransition(outDeck, inDeck, trCfg, this.fxMode, {
+        immediate: true,
+        outEndOverride: this.getSegmentEnd(outDeck.track, trCfg),
+        inSegment: inSeg,
+      });
+      if (!tr) {
+        await this.selectTrack(nextTrack, { autoPlay: true, fromGesture: true, resetQueue: false });
+      }
+    } finally {
+      this.isMixingNow = false;
+      this.emitState();
+    }
   }
 
   async skipToNext(autoPlay = null) {
@@ -707,12 +863,15 @@ export class DJController {
       this.activeInterludeTargetBlockId != null
         ? this.getBlock(this.activeInterludeTargetBlockId)
         : this.getBlock(this.currentBlockId);
-    const trimQuick = this.shouldTrimQuickFor(nextTrack, nextBlk.transition);
+    const inSeg = this.getEffectiveSegment(nextTrack, nextBlk.transition);
+    const trimQuick = nextTrack.kind !== "interlude" && this.mode === "live" && this.mixes && inSeg === "quick";
+    const segEnd = this.getSegmentEnd(nextTrack, nextBlk.transition);
 
     this.preloadingKey = nextTrack.id;
     try {
       await this.engine.loadDeck(nextTrack, {
         trimQuick,
+        quickTrimEnd: segEnd,
         quickMixTail: 16,
         keepOtherId: outDeck.key,
         emitProgress: false,
@@ -737,7 +896,7 @@ export class DJController {
 
   async monitorTick() {
     const deck = this.engine.activeDeck;
-    if (!deck || !deck.isPlaying || this.engine.transition || this.finishingBlockOut) return;
+    if (!deck || !deck.isPlaying || deck.track?.id !== this.currentTrack?.id || this.engine.transition || this.finishingBlockOut || this.isMixingNow) return;
     if (this.mode === "songbook") return;
 
     // Practice mode: simple sequential or loop
@@ -752,7 +911,7 @@ export class DJController {
 
     // Check vote auto-trigger 30s before Ts in Bloque 4
     const nextTrack = this.getUpNextTrack();
-    const ts = this.getTransitionStartTime(track, cfg);
+    const ts = this.getTransitionStartTime(track, cfg, nextTrack);
     const timeToTs = (ts - curPos) / Math.max(0.1, rate);
 
     if (
@@ -772,7 +931,7 @@ export class DJController {
     // Check end of block or end of Block 6 final song
     const isInterlude = track.kind === "interlude";
     if (!isInterlude && this.queue.length === 0) {
-      const stopTarget = this.mode === "live" && this.mixes && cfg.segment === "quick" ? an.cueOutQuick : an.cueOutFull;
+      const stopTarget = this.getSegmentEnd(track, cfg);
       const bar = 4 * 60 / Math.max(40, an.bpm);
       const fadeStart = Math.max(curPos, stopTarget - 2.0 * bar);
       if (curPos >= fadeStart - 0.15) {
@@ -789,7 +948,7 @@ export class DJController {
 
     // When Continuous is OFF -> fade cleanly at stop point and load next paused
     if (!this.continuous) {
-      const stopTarget = this.mode === "live" && this.mixes && cfg.segment === "quick" ? an.cueOutQuick : an.cueOutFull;
+      const stopTarget = this.getSegmentEnd(track, cfg);
       if (curPos >= stopTarget - 1.5) {
         this.finishingBlockOut = true;
         this.engine.scheduleOutroFadeOut(deck, 1.2, () => {
@@ -808,21 +967,31 @@ export class DJController {
 
     // Schedule transition once nextDeck is decoded and within 12s of Ts
     if (timeToTs <= 12 && this.transitionScheduledKey !== nextTrack.id) {
+      const targetBlk =
+        this.activeInterludeTargetBlockId != null
+          ? this.getBlock(this.activeInterludeTargetBlockId)
+          : this.getBlock(this.currentBlockId);
+      const inSeg = this.getEffectiveSegment(nextTrack, targetBlk.transition);
       const nextDeck = this.engine.decks.get(nextTrack.id);
-      if (nextDeck && nextDeck.isLoaded()) {
+      if (nextDeck && nextDeck.isLoaded(inSeg !== "quick")) {
         this.transitionScheduledKey = nextTrack.id;
         const trCfg = isInterlude
           ? {
               style: "smooth",
+              fxStyle: "smooth",
               bars: 8,
               maxStretch: 0,
-              segment: this.getBlock(this.activeInterludeTargetBlockId).transition.segment,
+              segment: targetBlk.transition.segment,
               eqSwap: false,
               carryTempo: false,
               finalRamp: null,
             }
           : cfg;
-        this.engine.scheduleTransition(deck, nextDeck, trCfg, { immediate: false });
+        this.engine.scheduleTransition(deck, nextDeck, trCfg, this.fxMode, {
+          immediate: false,
+          outEndOverride: this.getSegmentEnd(track, trCfg),
+          inSegment: inSeg,
+        });
       }
     }
   }
