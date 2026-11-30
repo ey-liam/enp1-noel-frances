@@ -84,6 +84,12 @@ B4_GROUP_A = [
     ("b4-como-te-voy-a-olvidar", "Kinky - Cómo Te Voy A Olvidar.flac", "Baile Cumbia"),
     ("b4-liston-de-tu-pelo", "Lila Downs - El Listón de Tu Pelo.flac", "Baile Cumbia"),
     ("b4-entrega-de-amor", "01. Los Ángeles Azules - Entrega de Amor.flac", "Baile Cumbia"),
+    ("b4-las-maravillas", "03. Los Ángeles Azules - Las Maravillas de la Vida.flac", "Baile Cumbia"),
+    ("b4-me-cuesta-olvidarte", "03. Los Ángeles Azules - Me Cuesta Tanto Olvidarte.flac", "Baile Cumbia"),
+    ("b4-la-cadenita", "11. Los Ángeles Azules - La Cadenita.flac", "Cumbia Sinfónica"),
+    ("b4-dr-psiquiatra", "07. Los Ángeles Azules - Dr. Psiquiatra.flac", "Baile Cumbia"),
+    ("b4-amigos-nada-mas", "08. Los Ángeles Azules - Amigos Nada Más.flac", "Cumbia Sinfónica"),
+    ("b4-felicidades", "Maluma - Felicidades.flac", "Baile Pop Latino"),
 ]
 
 B4_GROUP_B = [
@@ -97,6 +103,13 @@ B4_GROUP_B = [
     ("b4-mi-cantar", "04. Los Ángeles Azules - Mi Cantar.flac", "Cumbia Sinfónica"),
     ("b4-tu-y-tu", "Santa Fe Klan - Tú Y Tú.flac", "Cumbia Urbana"),
     ("b4-amor-de-mi-vida", "Maria Becerra - El Amor De Mi Vida.flac", "Cumbia Pop"),
+    ("b4-detras-de-mi-ventana", "08. Los Ángeles Azules - Detrás De Mi Ventana.flac", "Baile Cumbia"),
+    ("b4-cumbia-del-acordeon", "12. Los Ángeles Azules - Cumbia del Acordeón.flac", "Baile Cumbia"),
+    ("b4-juventud", "09. Los Ángeles Azules - Juventud.flac", "Baile Cumbia"),
+    ("b4-me-haces-falta-tu", "09. Los Ángeles Azules - Me Haces Falta Tú.flac", "Cumbia Sinfónica"),
+    ("b4-antes-que-al-mio", "06. Los Ángeles Azules - Antes Que Al Mío.flac", "Baile Cumbia"),
+    ("b4-por-tu-amor", "06. Los Ángeles Azules - Por Tu Amor.flac", "Cumbia Sinfónica"),
+    ("b4-mi-unico-amor", "13. Los Ángeles Azules - Mi Único Amor.flac", "Baile Cumbia"),
 ]
 
 B6_TRACKS = [
@@ -114,6 +127,7 @@ BLOCK_DEFS = [
         "modes": ["order"],
         "transition": {
             "style": "smooth",
+            "fxStyle": "smooth",
             "bars": 8,
             "maxStretch": 0.04,
             "segment": "full",
@@ -129,6 +143,7 @@ BLOCK_DEFS = [
         "modes": ["order"],
         "transition": {
             "style": "smooth",
+            "fxStyle": "smooth",
             "bars": 8,
             "maxStretch": 0.04,
             "segment": "full",
@@ -144,6 +159,7 @@ BLOCK_DEFS = [
         "modes": ["order"],
         "transition": {
             "style": "smooth",
+            "fxStyle": "smooth",
             "bars": 8,
             "maxStretch": 0.04,
             "segment": "full",
@@ -159,8 +175,9 @@ BLOCK_DEFS = [
         "modes": ["order", "random", "vote"],
         "transition": {
             "style": "dj",
+            "fxStyle": "club",
             "bars": 8,
-            "maxStretch": 0.08,
+            "maxStretch": 0.10,
             "segment": "quick",
             "eqSwap": True,
             "carryTempo": False,
@@ -174,6 +191,7 @@ BLOCK_DEFS = [
         "modes": ["order"],
         "transition": {
             "style": "smooth",
+            "fxStyle": "smooth",
             "bars": 8,
             "maxStretch": 0.04,
             "segment": "full",
@@ -189,6 +207,7 @@ BLOCK_DEFS = [
         "modes": ["order"],
         "transition": {
             "style": "megamix",
+            "fxStyle": "club",
             "bars": 4,
             "maxStretch": 0.12,
             "segment": "quick",
@@ -660,44 +679,62 @@ def analyze_track_audio(audio_path, mixdown_paths, lrc_lines, block_id, track_id
 
     cue_out_full = round(max(min(dur, cue_out_full), min(dur, cue_in + 4.0 * bar)), 3)
 
-    # Chorus timestamps & Cue Out Quick
+    # Chorus timestamps, Cue Out Quick (extended for Bloque 4), and Cue Out Short
     chorus = detect_chorus_timestamps(lrc_lines)
-    if block_id == 6:
-        min_seg, max_seg = 60.0, 100.0
-    else:
-        min_seg, max_seg = 75.0, 110.0
 
-    if not non_empty_lrc:
-        cue_out_quick = snap(min(cue_out_full, cue_in + 32.0 * bar))
-    else:
-        # Ideal candidate: end of 2nd chorus + 1 bar
-        if len(chorus) >= 2:
+    def pick_cue_segment(min_seg, max_seg, prefer_full_if_under=None):
+        if prefer_full_if_under is not None and (cue_out_full - cue_in) <= prefer_full_if_under:
+            return round(cue_out_full, 3)
+        if not non_empty_lrc:
+            return snap(min(cue_out_full, cue_in + max(32.0 * bar, 0.5 * (min_seg + max_seg))))
+        cand = None
+        if min_seg < 130.0 and len(chorus) >= 2:
             c2 = chorus[1]
-            # Find end of 2nd chorus block (contiguous lines <=10s gap starting at c2)
             idx_c2 = next((idx for idx, (lt, _) in enumerate(non_empty_lrc) if lt >= c2 - 0.1), 0)
             c2_end = non_empty_lrc[idx_c2][0] + 3.0
             for idx in range(idx_c2 + 1, len(non_empty_lrc)):
                 if non_empty_lrc[idx][0] - non_empty_lrc[idx - 1][0] <= 7.0 and (non_empty_lrc[idx][0] - c2) <= 32.0:
                     c2_end = non_empty_lrc[idx][0] + 3.0
-                    # stop at a blank-line gap if obvious section break, or max 28s
                     if idx + 1 < len(non_empty_lrc) and non_empty_lrc[idx + 1][0] - non_empty_lrc[idx][0] > 7.5:
                         break
                 else:
                     break
-            cand_quick = snap(c2_end + bar)
+            cand = snap(c2_end + bar)
+        elif len(chorus) >= 3:
+            c3 = chorus[-1] if (cue_in + min_seg) <= chorus[-1] <= (cue_in + max_seg) else chorus[min(len(chorus) - 1, 2)]
+            idx_c3 = next((idx for idx, (lt, _) in enumerate(non_empty_lrc) if lt >= c3 - 0.1), 0)
+            c3_end = non_empty_lrc[idx_c3][0] + 3.5
+            for idx in range(idx_c3 + 1, len(non_empty_lrc)):
+                if non_empty_lrc[idx][0] - non_empty_lrc[idx - 1][0] <= 7.5 and (non_empty_lrc[idx][0] - c3) <= 36.0:
+                    c3_end = non_empty_lrc[idx][0] + 3.5
+                    if idx + 1 < len(non_empty_lrc) and non_empty_lrc[idx + 1][0] - non_empty_lrc[idx][0] > 7.5:
+                        break
+                else:
+                    break
+            cand = snap(c3_end + bar)
         else:
-            cand_quick = snap(cue_in + 0.5 * (min_seg + max_seg))
+            cand = snap(cue_in + 0.55 * (min_seg + max_seg))
 
-        seg_len = cand_quick - cue_in
+        seg_len = cand - cue_in
         if seg_len < min_seg or seg_len > max_seg:
             target_mid = cue_in + (max_seg - 8.0 if seg_len > max_seg else min_seg + 8.0)
             snapped_verses = [snap(lt + 3.0) for lt, _ in non_empty_lrc]
             in_range = [v for v in snapped_verses if min_seg <= (v - cue_in) <= max_seg and v <= cue_out_full]
             if in_range:
-                cand_quick = min(in_range, key=lambda v: abs(v - target_mid))
+                cand = min(in_range, key=lambda v: abs(v - target_mid))
             else:
-                cand_quick = snap(min(cue_out_full, max(cue_in + min_seg, min(cue_in + max_seg, cand_quick))))
-        cue_out_quick = round(min(cue_out_full, cand_quick), 3)
+                cand = snap(min(cue_out_full, max(cue_in + min_seg, min(cue_in + max_seg, cand))))
+        return round(min(cue_out_full, cand), 3)
+
+    if block_id == 6:
+        cue_out_quick = pick_cue_segment(65.0, 95.0)
+        cue_out_short = cue_out_quick
+    elif block_id == 4:
+        cue_out_quick = pick_cue_segment(145.0, 195.0, prefer_full_if_under=195.0)
+        cue_out_short = pick_cue_segment(90.0, 125.0)
+    else:
+        cue_out_quick = pick_cue_segment(90.0, 125.0)
+        cue_out_short = cue_out_quick
 
     # Energy 0..1 on the active mix segment (quick for blocks 4 & 6, full otherwise)
     seg_e_end = cue_out_quick if block_id in (4, 6) else cue_out_full
@@ -754,6 +791,7 @@ def analyze_track_audio(audio_path, mixdown_paths, lrc_lines, block_id, track_id
         "cueIn": round(cue_in, 3),
         "cueOutFull": round(cue_out_full, 3),
         "cueOutQuick": round(cue_out_quick, 3),
+        "cueOutShort": round(cue_out_short, 3),
         "chorus": chorus,
     }
 
@@ -1064,7 +1102,7 @@ def main():
             ordered_tracks.append(t)
 
     out_catalog = {
-        "version": 8,
+        "version": 9,
         "eventTitle": "Festival Navideño de Francés · ENP 1",
         "eventDate": "Miércoles 9 de diciembre · 12:00 pm",
         "blocks": BLOCK_DEFS,
@@ -1078,7 +1116,7 @@ def main():
 
     # 6. Strict validations
     all_ids = {t["id"] for t in ordered_tracks}
-    assert len(ordered_tracks) == 34, f"Expected 34 tracks, got {len(ordered_tracks)}"
+    assert len(ordered_tracks) == 47, f"Expected 47 tracks, got {len(ordered_tracks)}"
     for blk in BLOCK_DEFS:
         for tid in blk["trackIds"]:
             assert tid in all_ids, f"Missing trackId {tid}"
