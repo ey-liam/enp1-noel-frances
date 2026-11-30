@@ -704,26 +704,90 @@ button {
 }
 
 .preset-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.stem-toggle-btn {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 58px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: left;
+  transition: background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, transform 0.1s ease;
+}
+
+.stem-toggle-btn:active {
+  transform: scale(0.97);
+}
+
+.stem-toggle-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
   gap: 6px;
 }
 
-.preset-btn {
-  min-height: 34px;
-  padding: 0 11px;
+.stem-toggle-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
 }
 
-.preset-btn.active {
-  background: rgba(var(--accent-rgb), 0.24);
-  border-color: var(--accent);
-  color: var(--accent);
+.stem-toggle-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stem-toggle-btn.is-on.inst {
+  background: rgba(100, 181, 246, 0.18);
+  border-color: rgba(100, 181, 246, 0.65);
+}
+
+.stem-toggle-btn.is-on.inst .stem-toggle-badge {
+  background: rgba(100, 181, 246, 0.28);
+  color: #9ad1ff;
+}
+
+.stem-toggle-btn.is-on.back {
+  background: rgba(186, 140, 255, 0.18);
+  border-color: rgba(186, 140, 255, 0.65);
+}
+
+.stem-toggle-btn.is-on.back .stem-toggle-badge {
+  background: rgba(186, 140, 255, 0.28);
+  color: #d7beff;
+}
+
+.stem-toggle-btn.is-on.lead {
+  background: rgba(236, 193, 98, 0.18);
+  border-color: rgba(236, 193, 98, 0.7);
+}
+
+.stem-toggle-btn.is-on.lead .stem-toggle-badge {
+  background: rgba(236, 193, 98, 0.28);
+  color: #f6d57a;
+}
+
+.stem-toggle-btn.is-off {
+  opacity: 0.54;
+}
+
+.stem-toggle-btn.is-off .stem-toggle-label {
+  color: var(--text-muted);
 }
 
 .stem-channels {
@@ -740,6 +804,11 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: opacity 0.16s ease;
+}
+
+.stem-card.is-off {
+  opacity: 0.56;
 }
 
 .stem-top {
@@ -775,11 +844,11 @@ button {
 .stem-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .stem-pct {
-  min-width: 42px;
+  min-width: 40px;
   text-align: right;
   font-size: 0.8rem;
   font-weight: 700;
@@ -787,27 +856,21 @@ button {
   color: var(--text);
 }
 
-.ms-btn {
-  width: 32px;
-  height: 30px;
-  border-radius: 8px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+.stem-state-pill {
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(91, 228, 155, 0.16);
+  border: 1px solid rgba(91, 228, 155, 0.45);
+  color: var(--ok);
+}
+
+.stem-state-pill.off {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
   color: var(--text-muted);
-}
-
-.ms-btn.mute.on {
-  background: rgba(255, 107, 107, 0.25);
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-.ms-btn.solo.on {
-  background: rgba(var(--accent-rgb), 0.28);
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 .stem-slider {

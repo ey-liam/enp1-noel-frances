@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_MIX_KEY = "enp1_noel_mix_v1";
+  const STORAGE_MIX_KEY = "enp1_noel_mix_v2";
   const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
   const STORAGE_BANNER_KEY = "enp1_noel_ios_banner_dismissed";
 
@@ -175,12 +175,10 @@
     const saved = state.mixBySong[song.id] || {};
     const mix = {};
     for (const st of song.stems) {
-      const def = song.defaultPreset?.[st.key] ?? st.defaultGain ?? 100;
       const cur = saved[st.key];
       mix[st.key] = {
-        gainPct: Number.isFinite(cur?.gainPct) ? cur.gainPct : def,
-        muted: Boolean(cur?.muted),
-        solo: Boolean(cur?.solo),
+        gainPct: Number.isFinite(cur?.gainPct) ? Math.max(0, Math.min(100, cur.gainPct)) : 100,
+        enabled: typeof cur?.enabled === "boolean" ? cur.enabled : true,
       };
     }
     return mix;
@@ -193,13 +191,9 @@
 
   function getEffectiveGain(song, stemKey) {
     const mix = getSongMix(song);
-    const anySolo = Object.values(mix).some((m) => m.solo);
     const st = mix[stemKey];
     if (!st) return 1.0;
-    if (anySolo) {
-      return st.solo ? st.gainPct / 100 : 0;
-    }
-    return st.muted ? 0 : st.gainPct / 100;
+    return st.enabled ? st.gainPct / 100 : 0;
   }
 
   function ensureAudioContext(fromUserGesture = false) {
@@ -632,70 +626,49 @@
     el.playlistContainer.appendChild(frag);
   }
 
-  function getPresetsForSong(song) {
-    const keys = song.stems.map((s) => s.key);
-    const hasBack = keys.includes("back");
-    const hasLead = keys.includes("lead");
-
-    if (keys.length === 1) {
-      return [
-        { id: "ensayo", label: "Orquesta 100%", gains: { inst: 100 } },
-        { id: "boost", label: "Refuerzo 125%", gains: { inst: 125 } },
-      ];
+  function toggleStemEnabled(song, stemKey) {
+    const cur = getSongMix(song);
+    const nextEnabled = !cur[stemKey].enabled;
+    cur[stemKey].enabled = nextEnabled;
+    if (nextEnabled && cur[stemKey].gainPct === 0) {
+      cur[stemKey].gainPct = 100;
     }
-
-    const presets = [{ id: "ensayo", label: "Ensayo (Rec.)", gains: { ...song.defaultPreset } }];
-    if (hasBack && hasLead) {
-      presets.push({ id: "inst", label: "Solo INST", gains: { inst: 100, back: 0, lead: 0 } });
-      presets.push({ id: "nobacklead", label: "INST + Back", gains: { inst: 100, back: 75, lead: 0 } });
-      presets.push({ id: "vocals", label: "Back + Lead", gains: { inst: 0, back: 75, lead: 100 } });
-      presets.push({ id: "onlyback", label: "Solo Back", gains: { inst: 0, back: 100, lead: 0 } });
-      presets.push({ id: "orig", label: "Original 100%", gains: { inst: 100, back: 100, lead: 100 } });
-    } else {
-      presets.push({ id: "inst", label: "Solo INST", gains: { inst: 100, lead: 0 } });
-      presets.push({ id: "vocals", label: "Solo Voz", gains: { inst: 0, lead: 100 } });
-      presets.push({ id: "orig", label: "Original 100%", gains: { inst: 100, lead: 100 } });
-    }
-    return presets;
+    saveSongMix(song, cur);
+    applyAllStemGains(song);
+    renderMixer(song);
   }
 
   function renderMixer(song) {
     const mix = getSongMix(song);
-    const presets = getPresetsForSong(song);
 
-    // Preset chips
+    // 1-to-3 direct ON/OFF toggle buttons (Instrumental, Voces de Fondo, Voz Principal)
     el.presetChips.innerHTML = "";
-    presets.forEach((pr) => {
-      const isMatch = song.stems.every(
-        (st) => !mix[st.key].muted && !mix[st.key].solo && mix[st.key].gainPct === (pr.gains[st.key] ?? 100)
-      );
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = `preset-btn${isMatch ? " active" : ""}`;
-      b.textContent = pr.label;
-      b.addEventListener("click", () => {
-        const nextMix = {};
-        for (const st of song.stems) {
-          nextMix[st.key] = {
-            gainPct: pr.gains[st.key] ?? 100,
-            muted: false,
-            solo: false,
-          };
-        }
-        saveSongMix(song, nextMix);
-        applyAllStemGains(song);
-        renderMixer(song);
-        showToast(`Mezcla: ${pr.label}`);
-      });
-      el.presetChips.appendChild(b);
+    song.stems.forEach((st) => {
+      const m = mix[st.key];
+      const isOn = m.enabled && m.gainPct > 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.stem = st.key;
+      btn.className = `stem-toggle-btn ${st.key} ${isOn ? "is-on" : "is-off"}`;
+      btn.setAttribute("aria-pressed", isOn ? "true" : "false");
+      btn.innerHTML = `
+        <span class="stem-toggle-top">
+          <span class="stem-dot ${escapeHtml(st.key)}"></span>
+          <span class="stem-toggle-badge">${isOn ? "ON" : "OFF"}</span>
+        </span>
+        <span class="stem-toggle-label">${escapeHtml(st.label)}</span>
+      `;
+      btn.addEventListener("click", () => toggleStemEnabled(song, st.key));
+      el.presetChips.appendChild(btn);
     });
 
-    // Stem channels
+    // Individual manual volume sliders (0% - 100%, starting at 100%)
     el.stemChannels.innerHTML = "";
     song.stems.forEach((st) => {
       const m = mix[st.key];
+      const isOn = m.enabled && m.gainPct > 0;
       const card = document.createElement("div");
-      card.className = "stem-card";
+      card.className = `stem-card${isOn ? "" : " is-off"}`;
       card.innerHTML = `
         <div class="stem-top">
           <div class="stem-label-wrap">
@@ -704,60 +677,41 @@
           </div>
           <div class="stem-controls">
             <span class="stem-pct">${m.gainPct}%</span>
-            <button type="button" class="ms-btn mute${m.muted ? " on" : ""}" title="Silenciar pista" aria-label="Silenciar ${escapeHtml(st.label)}">M</button>
-            <button type="button" class="ms-btn solo${m.solo ? " on" : ""}" title="Escuchar solo esta pista" aria-label="Solo ${escapeHtml(st.label)}">S</button>
+            <button type="button" class="stem-state-pill${isOn ? "" : " off"}" aria-label="Activar o desactivar ${escapeHtml(st.label)}">${isOn ? "Activa" : "Apagada"}</button>
           </div>
         </div>
-        <input class="stem-slider" type="range" min="0" max="150" step="1" value="${m.gainPct}" aria-label="Volumen ${escapeHtml(st.label)}" />
+        <input class="stem-slider" type="range" min="0" max="100" step="1" value="${m.gainPct}" aria-label="Volumen ${escapeHtml(st.label)}" />
       `;
 
       const pctLabel = card.querySelector(".stem-pct");
-      const btnM = card.querySelector(".ms-btn.mute");
-      const btnS = card.querySelector(".ms-btn.solo");
+      const statePill = card.querySelector(".stem-state-pill");
       const slider = card.querySelector(".stem-slider");
+      const toggleBtn = el.presetChips.querySelector(`.stem-toggle-btn[data-stem="${st.key}"]`);
 
       slider.addEventListener("input", () => {
+        const val = parseInt(slider.value, 10);
         const cur = getSongMix(song);
-        cur[st.key].gainPct = parseInt(slider.value, 10);
-        if (cur[st.key].gainPct > 0 && cur[st.key].muted) cur[st.key].muted = false;
+        cur[st.key].gainPct = val;
+        cur[st.key].enabled = val > 0;
         saveSongMix(song, cur);
-        pctLabel.textContent = `${slider.value}%`;
-        btnM.classList.toggle("on", cur[st.key].muted);
+
+        const activeNow = cur[st.key].enabled && val > 0;
+        pctLabel.textContent = `${val}%`;
+        card.classList.toggle("is-off", !activeNow);
+        statePill.classList.toggle("off", !activeNow);
+        statePill.textContent = activeNow ? "Activa" : "Apagada";
+        if (toggleBtn) {
+          toggleBtn.classList.toggle("is-on", activeNow);
+          toggleBtn.classList.toggle("is-off", !activeNow);
+          toggleBtn.setAttribute("aria-pressed", activeNow ? "true" : "false");
+          const badge = toggleBtn.querySelector(".stem-toggle-badge");
+          if (badge) badge.textContent = activeNow ? "ON" : "OFF";
+        }
         applyAllStemGains(song);
-        refreshPresetHighlights(song);
       });
 
-      btnM.addEventListener("click", () => {
-        const cur = getSongMix(song);
-        cur[st.key].muted = !cur[st.key].muted;
-        if (cur[st.key].muted) cur[st.key].solo = false;
-        saveSongMix(song, cur);
-        applyAllStemGains(song);
-        renderMixer(song);
-      });
-
-      btnS.addEventListener("click", () => {
-        const cur = getSongMix(song);
-        cur[st.key].solo = !cur[st.key].solo;
-        if (cur[st.key].solo) cur[st.key].muted = false;
-        saveSongMix(song, cur);
-        applyAllStemGains(song);
-        renderMixer(song);
-      });
-
+      statePill.addEventListener("click", () => toggleStemEnabled(song, st.key));
       el.stemChannels.appendChild(card);
-    });
-  }
-
-  function refreshPresetHighlights(song) {
-    const mix = getSongMix(song);
-    const presets = getPresetsForSong(song);
-    const btns = el.presetChips.querySelectorAll(".preset-btn");
-    presets.forEach((pr, idx) => {
-      const match = song.stems.every(
-        (st) => !mix[st.key].muted && !mix[st.key].solo && mix[st.key].gainPct === (pr.gains[st.key] ?? 100)
-      );
-      if (btns[idx]) btns[idx].classList.toggle("active", match);
     });
   }
 
@@ -1045,7 +999,7 @@
       saveJsonStorage(STORAGE_MIX_KEY, state.mixBySong);
       applyAllStemGains(song);
       renderMixer(song);
-      showToast("Mezcla restablecida al preset de ensayo");
+      showToast("Todas las pistas activas al 100%");
     });
 
     el.blockFilters.addEventListener("click", (e) => {
