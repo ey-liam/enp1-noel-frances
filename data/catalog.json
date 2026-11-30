@@ -1,12 +1,240 @@
 {
+  "version": 8,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
   "eventDate": "Miércoles 9 de diciembre · 12:00 pm",
+  "blocks": [
+    {
+      "id": 1,
+      "title": "Apertura y Coro Francés",
+      "modes": [
+        "order"
+      ],
+      "transition": {
+        "style": "smooth",
+        "bars": 8,
+        "maxStretch": 0.04,
+        "segment": "full",
+        "eqSwap": false,
+        "carryTempo": false,
+        "finalRamp": null
+      },
+      "trackIds": [
+        "01-nutcracker",
+        "02-vive-le-vent",
+        "03-enfant-tambour"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Solos de Azamar",
+      "modes": [
+        "order"
+      ],
+      "transition": {
+        "style": "smooth",
+        "bars": 8,
+        "maxStretch": 0.04,
+        "segment": "full",
+        "eqSwap": false,
+        "carryTempo": false,
+        "finalRamp": null
+      },
+      "trackIds": [
+        "04-je-veux",
+        "05-voila"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Dúos Clásicos Franceses",
+      "modes": [
+        "order"
+      ],
+      "transition": {
+        "style": "smooth",
+        "bars": 8,
+        "maxStretch": 0.04,
+        "segment": "full",
+        "eqSwap": false,
+        "carryTempo": false,
+        "finalRamp": null
+      },
+      "trackIds": [
+        "06-la-vie-en-rose",
+        "07-ces-mots-stupides"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Pista de Baile, Botargas y Rifa",
+      "modes": [
+        "order",
+        "random",
+        "vote"
+      ],
+      "transition": {
+        "style": "dj",
+        "bars": 8,
+        "maxStretch": 0.08,
+        "segment": "quick",
+        "eqSwap": true,
+        "carryTempo": false,
+        "finalRamp": null
+      },
+      "trackIds": [
+        "08-de-noche",
+        "09-de-groovy",
+        "b4-sexo-pudor-lagrimas",
+        "b4-17-anos",
+        "b4-mis-sentimientos",
+        "b4-entrega-de-amor",
+        "b4-20-rosas",
+        "b4-como-te-voy-a-olvidar",
+        "b4-liston-de-tu-pelo",
+        "10-voyage-voyage",
+        "b4-perdon-perdon",
+        "b4-mi-cantar",
+        "b4-tu-y-tu",
+        "b4-mi-nina-mujer",
+        "b4-ay-amor",
+        "b4-amor-de-mi-vida",
+        "b4-cumbia-pa-gozar",
+        "b4-cumbia-del-infinito",
+        "b4-amor-despues-del-amor",
+        "b4-nunca-es-suficiente"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Navidad Latina",
+      "modes": [
+        "order"
+      ],
+      "transition": {
+        "style": "smooth",
+        "bars": 8,
+        "maxStretch": 0.04,
+        "segment": "full",
+        "eqSwap": false,
+        "carryTempo": false,
+        "finalRamp": null
+      },
+      "trackIds": [
+        "11-navidad-esquina",
+        "12-burrito-sabanero"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Gran Cierre",
+      "modes": [
+        "order"
+      ],
+      "transition": {
+        "style": "megamix",
+        "bars": 4,
+        "maxStretch": 0.12,
+        "segment": "quick",
+        "eqSwap": true,
+        "carryTempo": true,
+        "finalRamp": {
+          "trackId": "b6-la-chona",
+          "maxRate": 1.12,
+          "stepPerBar": 0.01
+        }
+      },
+      "trackIds": [
+        "b6-el-sonidito",
+        "b6-boda-huitlacoche",
+        "b6-payaso-de-rodeo",
+        "b6-no-rompas-mas",
+        "b6-la-chona"
+      ]
+    }
+  ],
+  "interludes": [
+    {
+      "id": "int-dioses-ocultos",
+      "kind": "interlude",
+      "order": 0,
+      "block": 0,
+      "blockTitle": "Intermedio Musical",
+      "role": "Intermedio entre bloques",
+      "title": "Los Dioses Ocultos",
+      "artist": "Caifanes",
+      "album": "El Diablito",
+      "year": "1990",
+      "date": "1990-06-26",
+      "label": "RCA Records Label",
+      "copyright": "(P) 1990 BMG",
+      "bpm": "128",
+      "key": "Sol mayor (G)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 282.13,
+      "accent": "#a9572f",
+      "cover": "assets/covers/int-dioses-ocultos.jpg",
+      "lrc": null,
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/int-dioses-ocultos/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 127.64,
+        "beat0": 0.279,
+        "beatSync": true,
+        "camelot": "9B",
+        "keyName": "Sol mayor (G)",
+        "energy": 0.609,
+        "lufs": -14.8,
+        "gainDb": 0.5,
+        "audioStart": 0.337,
+        "audioEnd": 280.628,
+        "cueIn": 0.279,
+        "cueOutFull": 278.562,
+        "cueOutQuick": 60.448,
+        "chorus": []
+      }
+    }
+  ],
+  "interludePlan": [
+    {
+      "afterBlock": 1,
+      "interludeId": "int-dioses-ocultos"
+    },
+    {
+      "afterBlock": 2,
+      "interludeId": "int-dioses-ocultos"
+    },
+    {
+      "afterBlock": 3,
+      "interludeId": "int-dioses-ocultos"
+    },
+    {
+      "afterBlock": 4,
+      "interludeId": "int-dioses-ocultos"
+    },
+    {
+      "afterBlock": 5,
+      "interludeId": "int-dioses-ocultos"
+    }
+  ],
   "tracks": [
     {
       "id": "01-nutcracker",
       "order": 1,
       "block": 1,
-      "blockTitle": "Bloque 1 · Apertura y Coro Navideño Francés",
+      "blockTitle": "Bloque 1 · Apertura y Coro Francés",
       "role": "Entrada desde las jardineras",
       "title": "The Nutcracker, Op. 71a: III. March",
       "artist": "Pyotr Ilyich Tchaikovsky; Heribert Beissel; Bonn Classical Philharmonic",
@@ -16,7 +244,7 @@
       "label": "Warner Music Group - X5 Music Group",
       "copyright": "℗© 2013 Warner Music Group - X5 Music Group",
       "bpm": "138",
-      "key": "Sol mayor (G)",
+      "key": "Mi menor (Em)",
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 147.13,
@@ -36,13 +264,31 @@
           "srcHifi": "assets/audio/hifi/01-nutcracker/inst.flac?v=5",
           "defaultGain": 100
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 146.45,
+        "beat0": 0.479,
+        "beatSync": false,
+        "camelot": "9A",
+        "keyName": "Mi menor (Em)",
+        "energy": 0.496,
+        "lufs": -20.1,
+        "gainDb": 0.1,
+        "audioStart": 0.058,
+        "audioEnd": 147.119,
+        "cueIn": 0.479,
+        "cueOutFull": 146.331,
+        "cueOutQuick": 92.251,
+        "chorus": []
+      }
     },
     {
       "id": "02-vive-le-vent",
       "order": 2,
       "block": 1,
-      "blockTitle": "Bloque 1 · Apertura y Coro Navideño Francés",
+      "blockTitle": "Bloque 1 · Apertura y Coro Francés",
       "role": "Coro completo",
       "title": "Vive le vent",
       "artist": "Les Enfants De Noël",
@@ -52,7 +298,7 @@
       "label": "Musiques & Solutions",
       "copyright": "℗ Decidement musique, Musiques & Solutions © Musiques & Solutions",
       "bpm": "98",
-      "key": "Do mayor (C)",
+      "key": "Fa mayor (F)",
       "metronome": {
         "bpm": 98.0,
         "offset": 0.315,
@@ -92,13 +338,38 @@
           "srcHifi": "assets/audio/hifi/02-vive-le-vent/lead.flac?v=5",
           "defaultGain": 40
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 98.0,
+        "beat0": 0.315,
+        "beatSync": true,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.597,
+        "lufs": -16.4,
+        "gainDb": 2.4,
+        "audioStart": 0.007,
+        "audioEnd": 178.497,
+        "cueIn": 0.315,
+        "cueOutFull": 176.642,
+        "cueOutQuick": 86.029,
+        "chorus": [
+          10.18,
+          48.92,
+          88.25,
+          117.56,
+          146.98,
+          159.03
+        ]
+      }
     },
     {
       "id": "03-enfant-tambour",
       "order": 3,
       "block": 1,
-      "blockTitle": "Bloque 1 · Apertura y Coro Navideño Francés",
+      "blockTitle": "Bloque 1 · Apertura y Coro Francés",
       "role": "Coro completo",
       "title": "L'Enfant Au Tambour",
       "artist": "Nana Mouskouri",
@@ -108,7 +379,7 @@
       "label": "Universal Music Division Mercury Records",
       "copyright": "℗ This Compilation 2000 Mercury Music Group © 2000 Mercury Music Group",
       "bpm": "134",
-      "key": "Mi mayor (E)",
+      "key": "Fa mayor (F)",
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 169.12,
@@ -144,13 +415,35 @@
           "srcHifi": "assets/audio/hifi/03-enfant-tambour/lead.flac?v=5",
           "defaultGain": 40
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 137.15,
+        "beat0": 0.232,
+        "beatSync": false,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.48,
+        "lufs": -14.5,
+        "gainDb": 0.5,
+        "audioStart": 0.141,
+        "audioEnd": 167.877,
+        "cueIn": 0.232,
+        "cueOutFull": 159.474,
+        "cueOutQuick": 103.477,
+        "chorus": [
+          38.2,
+          87.85,
+          137.8
+        ]
+      }
     },
     {
       "id": "04-je-veux",
       "order": 4,
       "block": 2,
-      "blockTitle": "Bloque 2 · Solos de Azamar (Chanson Française)",
+      "blockTitle": "Bloque 2 · Solos de Azamar",
       "role": "Solo Azamar",
       "title": "Je Veux",
       "artist": "Zaz; Isabelle Geffroy",
@@ -200,13 +493,35 @@
           "srcHifi": "assets/audio/hifi/04-je-veux/lead.flac?v=5",
           "defaultGain": 15
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 155.0,
+        "beat0": 0.552,
+        "beatSync": true,
+        "camelot": "7A",
+        "keyName": "Re menor (Dm)",
+        "energy": 0.742,
+        "lufs": -14.2,
+        "gainDb": 0.2,
+        "audioStart": 0.51,
+        "audioEnd": 214.708,
+        "cueIn": 0.552,
+        "cueOutFull": 201.842,
+        "cueOutQuick": 101.197,
+        "chorus": [
+          44.16,
+          102.93,
+          152.15
+        ]
+      }
     },
     {
       "id": "05-voila",
       "order": 5,
       "block": 2,
-      "blockTitle": "Bloque 2 · Solos de Azamar (Chanson Française)",
+      "blockTitle": "Bloque 2 · Solos de Azamar",
       "role": "Solo Azamar (Clímax)",
       "title": "Voilà (Live)",
       "artist": "André Rieu; The Johann Strauss Orchestra; Emma Kok",
@@ -216,7 +531,7 @@
       "label": "André Rieu Productions BV",
       "copyright": "℗© 2023: André Rieu Productions Holding BV.",
       "bpm": "Variable",
-      "key": "Re menor (Dm)",
+      "key": "Fa mayor (F)",
       "metronome": null,
       "sourceFormat": "48 kHz · 24-bit FLAC",
       "duration": 298.24,
@@ -252,7 +567,30 @@
           "srcHifi": "assets/audio/hifi/05-voila/lead.flac?v=5",
           "defaultGain": 15
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 68.86,
+        "beat0": 1.634,
+        "beatSync": true,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.461,
+        "lufs": -16.0,
+        "gainDb": 2.0,
+        "audioStart": 5.667,
+        "audioEnd": 297.617,
+        "cueIn": 8.605,
+        "cueOutFull": 290.917,
+        "cueOutQuick": 113.165,
+        "chorus": [
+          86.68,
+          160.43,
+          194.89,
+          232.28
+        ]
+      }
     },
     {
       "id": "06-la-vie-en-rose",
@@ -304,7 +642,28 @@
           "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/lead.flac?v=5",
           "defaultGain": 35
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 80.0,
+        "beat0": 2.719,
+        "beatSync": true,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.374,
+        "lufs": -14.5,
+        "gainDb": 0.5,
+        "audioStart": 0.233,
+        "audioEnd": 183.781,
+        "cueIn": 2.719,
+        "cueOutFull": 179.719,
+        "cueOutQuick": 104.719,
+        "chorus": [
+          51.66,
+          112.66
+        ]
+      }
     },
     {
       "id": "07-ces-mots-stupides",
@@ -320,7 +679,7 @@
       "label": "Prosadis",
       "copyright": "℗© Prosadis",
       "bpm": "103",
-      "key": "Mi mayor (E)",
+      "key": "Do mayor (C)",
       "metronome": {
         "bpm": 102.66,
         "offset": 0.915,
@@ -360,14 +719,35 @@
           "srcHifi": "assets/audio/hifi/07-ces-mots-stupides/lead.flac?v=5",
           "defaultGain": 35
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 102.66,
+        "beat0": 0.915,
+        "beatSync": true,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.611,
+        "lufs": -16.6,
+        "gainDb": 2.3,
+        "audioStart": 0.134,
+        "audioEnd": 154.701,
+        "cueIn": 0.915,
+        "cueOutFull": 152.873,
+        "cueOutQuick": 103.779,
+        "chorus": [
+          85.9,
+          123.25
+        ]
+      }
     },
     {
       "id": "08-de-noche",
       "order": 8,
       "block": 4,
-      "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
-      "role": "Baile de Botargas / Cortina Rifa",
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile de Botargas / Inicio Pista",
       "title": "De Noche En La Ciudad",
       "artist": "Aleks Syntek",
       "album": "De Noche En La Ciudad",
@@ -376,7 +756,7 @@
       "label": "EMI México",
       "copyright": "℗© 2003 EMI Music México, S.A. de C.V.",
       "bpm": "125",
-      "key": "Sib mayor (Bb)",
+      "key": "Fa mayor (F)",
       "metronome": {
         "bpm": 125.0,
         "offset": 0.173,
@@ -416,14 +796,37 @@
           "srcHifi": "assets/audio/hifi/08-de-noche/lead.flac?v=5",
           "defaultGain": 40
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 125.0,
+        "beat0": 0.173,
+        "beatSync": true,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.748,
+        "lufs": -16.5,
+        "gainDb": 2.5,
+        "audioStart": 0.164,
+        "audioEnd": 200.667,
+        "cueIn": 11.693,
+        "cueOutFull": 201.773,
+        "cueOutQuick": 88.493,
+        "chorus": [
+          26.75,
+          64.94,
+          102.73,
+          179.94
+        ]
+      }
     },
     {
       "id": "09-de-groovy",
       "order": 9,
       "block": 4,
-      "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
-      "role": "Bonus Botargas (Instrumental escolar)",
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Bonus Botargas (Instrumental)",
       "title": "De Groovy (Noche En La Ciudad)",
       "artist": "Aleks Syntek; Dani Flow",
       "album": "De Groovy (Noche En La Ciudad)",
@@ -432,7 +835,7 @@
       "label": "Universal Music Mexico",
       "copyright": "℗© 2026 Laboratory Music",
       "bpm": "122",
-      "key": "Sib mayor (Bb)",
+      "key": "Do mayor (C)",
       "metronome": {
         "bpm": 122.0,
         "offset": 0.524,
@@ -464,13 +867,435 @@
           "srcHifi": "assets/audio/hifi/09-de-groovy/lead.flac?v=5",
           "defaultGain": 0
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 122.0,
+        "beat0": 0.524,
+        "beatSync": true,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.625,
+        "lufs": -12.9,
+        "gainDb": -1.2,
+        "audioStart": 0.024,
+        "audioEnd": 155.395,
+        "cueIn": 0.524,
+        "cueOutFull": 148.065,
+        "cueOutQuick": 63.475,
+        "chorus": []
+      }
+    },
+    {
+      "id": "b4-sexo-pudor-lagrimas",
+      "kind": "song",
+      "order": 10,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "Sexo, Pudor Y Lágrimas",
+      "artist": "Los Ángeles Azules; Aleks Syntek",
+      "album": "Esto Sí Es Cumbia",
+      "year": "2018",
+      "date": "2018-06-08",
+      "label": "Seitrack",
+      "copyright": "℗© 2018 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "90",
+      "key": "Do mayor (C)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 239.88,
+      "accent": "#b24d20",
+      "cover": "assets/covers/b4-sexo-pudor-lagrimas.jpg",
+      "lrc": "data/lyrics/b4-sexo-pudor-lagrimas.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-sexo-pudor-lagrimas/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 89.71,
+        "beat0": 0.084,
+        "beatSync": true,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.885,
+        "lufs": -7.9,
+        "gainDb": -6.1,
+        "audioStart": 0.113,
+        "audioEnd": 237.474,
+        "cueIn": 5.435,
+        "cueOutFull": 235.509,
+        "cueOutQuick": 107.095,
+        "chorus": [
+          27.77,
+          73.33,
+          147.93,
+          197.09
+        ]
+      }
+    },
+    {
+      "id": "b4-17-anos",
+      "kind": "song",
+      "order": 11,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "17 Años",
+      "artist": "Los Ángeles Azules; Jay de la Cueva",
+      "album": "Cómo Te Voy A Olvidar",
+      "year": "2013",
+      "date": "2013-05-21",
+      "label": "Seitrack",
+      "copyright": "℗© 2013 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "91",
+      "key": "La menor (Am)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 181.99,
+      "accent": "#c02e30",
+      "cover": "assets/covers/b4-17-anos.jpg",
+      "lrc": "data/lyrics/b4-17-anos.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-17-anos/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 91.0,
+        "beat0": 0.879,
+        "beatSync": true,
+        "camelot": "8A",
+        "keyName": "La menor (Am)",
+        "energy": 0.817,
+        "lufs": -8.4,
+        "gainDb": -5.6,
+        "audioStart": 0.305,
+        "audioEnd": 178.517,
+        "cueIn": 0.879,
+        "cueOutFull": 159.121,
+        "cueOutQuick": 98.461,
+        "chorus": [
+          19.81,
+          67.26,
+          125.21,
+          150.94
+        ]
+      }
+    },
+    {
+      "id": "b4-mis-sentimientos",
+      "kind": "song",
+      "order": 12,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "Mis Sentimientos",
+      "artist": "Los Ángeles Azules; Ximena Sariñana",
+      "album": "Cómo Te Voy A Olvidar",
+      "year": "2013",
+      "date": "2013-05-21",
+      "label": "Seitrack",
+      "copyright": "℗© 2013 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "93",
+      "key": "Sol menor (Gm)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 216.99,
+      "accent": "#c02e30",
+      "cover": "assets/covers/b4-mis-sentimientos.jpg",
+      "lrc": "data/lyrics/b4-mis-sentimientos.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-mis-sentimientos/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 93.01,
+        "beat0": 0.188,
+        "beatSync": true,
+        "camelot": "6A",
+        "keyName": "Sol menor (Gm)",
+        "energy": 0.878,
+        "lufs": -7.7,
+        "gainDb": -6.3,
+        "audioStart": 0.251,
+        "audioEnd": 212.717,
+        "cueIn": 0.188,
+        "cueOutFull": 198.876,
+        "cueOutQuick": 85.34,
+        "chorus": [
+          0.21,
+          48.35,
+          147.62
+        ]
+      }
+    },
+    {
+      "id": "b4-entrega-de-amor",
+      "kind": "song",
+      "order": 13,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "Entrega de Amor",
+      "artist": "Los Ángeles Azules; Saúl Hernández",
+      "album": "Cómo Te Voy A Olvidar",
+      "year": "2013",
+      "date": "2013-05-21",
+      "label": "Seitrack",
+      "copyright": "℗© 2013 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "86",
+      "key": "Sol menor (Gm)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 174.99,
+      "accent": "#c02e30",
+      "cover": "assets/covers/b4-entrega-de-amor.jpg",
+      "lrc": "data/lyrics/b4-entrega-de-amor.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-entrega-de-amor/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 86.01,
+        "beat0": 2.006,
+        "beatSync": true,
+        "camelot": "6A",
+        "keyName": "Sol menor (Gm)",
+        "energy": 0.881,
+        "lufs": -6.9,
+        "gainDb": -7.1,
+        "audioStart": 0.663,
+        "audioEnd": 173.111,
+        "cueIn": 2.006,
+        "cueOutFull": 141.525,
+        "cueOutQuick": 94.088,
+        "chorus": [
+          18.79,
+          33.92,
+          90.33,
+          105.69
+        ]
+      }
+    },
+    {
+      "id": "b4-20-rosas",
+      "kind": "song",
+      "order": 14,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Cumbia Sinfónica",
+      "title": "20 Rosas",
+      "artist": "Los Ángeles Azules; Aleks Syntek",
+      "album": "De Plaza En Plaza (Deluxe) (Cumbia Sinfónica)",
+      "year": "2017",
+      "date": "2017-02-10",
+      "label": "Seitrack",
+      "copyright": "℗© 2017 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "86",
+      "key": "Sol mayor (G)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 195.93,
+      "accent": "#937f16",
+      "cover": "assets/covers/b4-20-rosas.jpg",
+      "lrc": "data/lyrics/b4-20-rosas.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-20-rosas/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 86.0,
+        "beat0": 2.5,
+        "beatSync": true,
+        "camelot": "9B",
+        "keyName": "Sol mayor (G)",
+        "energy": 0.909,
+        "lufs": -7.3,
+        "gainDb": -6.7,
+        "audioStart": 0.13,
+        "audioEnd": 191.842,
+        "cueIn": 16.453,
+        "cueOutFull": 167.151,
+        "cueOutQuick": 105.756,
+        "chorus": [
+          50.47,
+          132.18
+        ]
+      }
+    },
+    {
+      "id": "b4-como-te-voy-a-olvidar",
+      "kind": "song",
+      "order": 15,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "Cómo Te Voy A Olvidar",
+      "artist": "Los Ángeles Azules; Kinky",
+      "album": "Cómo Te Voy A Olvidar",
+      "year": "2013",
+      "date": "2013-05-21",
+      "label": "Seitrack",
+      "copyright": "℗© 2013 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "82",
+      "key": "Re mayor (D)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 304.99,
+      "accent": "#c02e30",
+      "cover": "assets/covers/b4-como-te-voy-a-olvidar.jpg",
+      "lrc": "data/lyrics/b4-como-te-voy-a-olvidar.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-como-te-voy-a-olvidar/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 82.0,
+        "beat0": 2.012,
+        "beatSync": true,
+        "camelot": "10B",
+        "keyName": "Re mayor (D)",
+        "energy": 0.89,
+        "lufs": -7.8,
+        "gainDb": -6.2,
+        "audioStart": 0.247,
+        "audioEnd": 301.701,
+        "cueIn": 34.207,
+        "cueOutFull": 297.622,
+        "cueOutQuick": 116.158,
+        "chorus": [
+          56.55,
+          82.28,
+          109.01,
+          179.38,
+          205.15,
+          230.7,
+          282.98
+        ]
+      }
+    },
+    {
+      "id": "b4-liston-de-tu-pelo",
+      "kind": "song",
+      "order": 16,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "El Listón de Tu Pelo",
+      "artist": "Los Ángeles Azules; Lila Downs",
+      "album": "Cómo Te Voy A Olvidar",
+      "year": "2013",
+      "date": "2013-05-21",
+      "label": "Seitrack",
+      "copyright": "℗© 2013 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "82",
+      "key": "Fa mayor (F)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 214.99,
+      "accent": "#c02e30",
+      "cover": "assets/covers/b4-liston-de-tu-pelo.jpg",
+      "lrc": "data/lyrics/b4-liston-de-tu-pelo.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-liston-de-tu-pelo/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 82.0,
+        "beat0": 2.744,
+        "beatSync": true,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.875,
+        "lufs": -7.3,
+        "gainDb": -6.7,
+        "audioStart": 0.217,
+        "audioEnd": 211.162,
+        "cueIn": 2.744,
+        "cueOutFull": 181.281,
+        "cueOutQuick": 105.183,
+        "chorus": [
+          89.04,
+          155.13
+        ]
+      }
     },
     {
       "id": "10-voyage-voyage",
-      "order": 10,
+      "order": 17,
       "block": 4,
-      "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Reto Público (Karaoke por boletos)",
       "title": "Voyage voyage",
       "artist": "Desireless",
@@ -480,7 +1305,7 @@
       "label": "Choice of Music",
       "copyright": "℗© Choice of Music",
       "bpm": "124",
-      "key": "Sol# menor (G#m)",
+      "key": "Fa menor (Fm)",
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 259.89,
@@ -508,13 +1333,615 @@
           "srcHifi": "assets/audio/hifi/10-voyage-voyage/lead.flac?v=5",
           "defaultGain": 45
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 123.81,
+        "beat0": 1.271,
+        "beatSync": true,
+        "camelot": "4A",
+        "keyName": "Fa menor (Fm)",
+        "energy": 0.658,
+        "lufs": -16.3,
+        "gainDb": 2.3,
+        "audioStart": 1.01,
+        "audioEnd": 258.236,
+        "cueIn": 1.271,
+        "cueOutFull": 259.085,
+        "cueOutQuick": 92.378,
+        "chorus": [
+          46.02,
+          58.4,
+          139.26,
+          201.37
+        ]
+      }
+    },
+    {
+      "id": "b4-perdon-perdon",
+      "kind": "song",
+      "order": 18,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "Perdón, Perdón",
+      "artist": "Los Ángeles Azules; HA-ASH",
+      "album": "Esto Sí Es Cumbia",
+      "year": "2018",
+      "date": "2018-06-08",
+      "label": "Seitrack",
+      "copyright": "℗© 2018 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "82",
+      "key": "Sol menor (Gm)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 181.48,
+      "accent": "#b24d20",
+      "cover": "assets/covers/b4-perdon-perdon.jpg",
+      "lrc": "data/lyrics/b4-perdon-perdon.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-perdon-perdon/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 82.0,
+        "beat0": 0.793,
+        "beatSync": true,
+        "camelot": "6A",
+        "keyName": "Sol menor (Gm)",
+        "energy": 0.909,
+        "lufs": -7.5,
+        "gainDb": -6.5,
+        "audioStart": 0.127,
+        "audioEnd": 178.571,
+        "cueIn": 0.793,
+        "cueOutFull": 173.476,
+        "cueOutQuick": 103.232,
+        "chorus": [
+          38.52,
+          108.95,
+          149.38
+        ]
+      }
+    },
+    {
+      "id": "b4-mi-cantar",
+      "kind": "song",
+      "order": 19,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Cumbia Sinfónica",
+      "title": "Mi Cantar",
+      "artist": "Los Ángeles Azules; Gloria Trevi",
+      "album": "De Plaza En Plaza (Deluxe) (Cumbia Sinfónica)",
+      "year": "2017",
+      "date": "2017-02-10",
+      "label": "Seitrack",
+      "copyright": "℗© 2017 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "85",
+      "key": "La menor (Am)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 242.87,
+      "accent": "#937f16",
+      "cover": "assets/covers/b4-mi-cantar.jpg",
+      "lrc": "data/lyrics/b4-mi-cantar.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-mi-cantar/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 85.0,
+        "beat0": 1.324,
+        "beatSync": true,
+        "camelot": "8A",
+        "keyName": "La menor (Am)",
+        "energy": 0.793,
+        "lufs": -8.1,
+        "gainDb": -5.9,
+        "audioStart": 0.323,
+        "audioEnd": 239.244,
+        "cueIn": 1.324,
+        "cueOutFull": 232.853,
+        "cueOutQuick": 83.206,
+        "chorus": [
+          6.26,
+          32.77,
+          72.94,
+          112.77,
+          138.39,
+          178.61
+        ]
+      }
+    },
+    {
+      "id": "b4-tu-y-tu",
+      "kind": "song",
+      "order": 20,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Cumbia Urbana",
+      "title": "Tú Y Tú",
+      "artist": "Los Ángeles Azules; Cazzu; Santa Fe Klan",
+      "album": "Tú Y Tú",
+      "year": "2023",
+      "date": "2023-03-10",
+      "label": "Seitrack",
+      "copyright": "℗© 2023 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "84",
+      "key": "Do mayor (C)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 217.0,
+      "accent": "#996116",
+      "cover": "assets/covers/b4-tu-y-tu.jpg",
+      "lrc": "data/lyrics/b4-tu-y-tu.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-tu-y-tu/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 84.01,
+        "beat0": 2.619,
+        "beatSync": true,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.852,
+        "lufs": -7.0,
+        "gainDb": -7.0,
+        "audioStart": 0.153,
+        "audioEnd": 215.222,
+        "cueIn": 2.619,
+        "cueOutFull": 194.025,
+        "cueOutQuick": 105.464,
+        "chorus": [
+          42.67,
+          88.34,
+          128.97,
+          146.0
+        ]
+      }
+    },
+    {
+      "id": "b4-mi-nina-mujer",
+      "kind": "song",
+      "order": 21,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Cumbia Sinfónica",
+      "title": "Mi Niña Mujer",
+      "artist": "Los Ángeles Azules; HA-ASH",
+      "album": "De Plaza En Plaza (Deluxe) (Cumbia Sinfónica)",
+      "year": "2017",
+      "date": "2017-02-10",
+      "label": "Seitrack",
+      "copyright": "℗© 2017 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "86",
+      "key": "Sol mayor (G)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 194.14,
+      "accent": "#937f16",
+      "cover": "assets/covers/b4-mi-nina-mujer.jpg",
+      "lrc": "data/lyrics/b4-mi-nina-mujer.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-mi-nina-mujer/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 85.99,
+        "beat0": 0.552,
+        "beatSync": true,
+        "camelot": "9B",
+        "keyName": "Sol mayor (G)",
+        "energy": 0.928,
+        "lufs": -7.2,
+        "gainDb": -6.8,
+        "audioStart": 0.119,
+        "audioEnd": 189.889,
+        "cueIn": 0.552,
+        "cueOutFull": 176.386,
+        "cueOutQuick": 87.074,
+        "chorus": [
+          22.76,
+          111.16
+        ]
+      }
+    },
+    {
+      "id": "b4-ay-amor",
+      "kind": "song",
+      "order": 22,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Cumbia Sinfónica",
+      "title": "Ay Amor",
+      "artist": "Los Ángeles Azules; Ana Torroja; MC Davo",
+      "album": "De Plaza En Plaza (Deluxe) (Cumbia Sinfónica)",
+      "year": "2017",
+      "date": "2017-02-10",
+      "label": "Seitrack",
+      "copyright": "℗© 2017 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "85",
+      "key": "Re mayor (D)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 222.71,
+      "accent": "#937f16",
+      "cover": "assets/covers/b4-ay-amor.jpg",
+      "lrc": "data/lyrics/b4-ay-amor.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-ay-amor/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 85.0,
+        "beat0": 2.176,
+        "beatSync": true,
+        "camelot": "10B",
+        "keyName": "Re mayor (D)",
+        "energy": 0.908,
+        "lufs": -8.5,
+        "gainDb": -5.5,
+        "audioStart": 0.129,
+        "audioEnd": 218.011,
+        "cueIn": 2.176,
+        "cueOutFull": 202.647,
+        "cueOutQuick": 89.705,
+        "chorus": [
+          47.14,
+          153.43
+        ]
+      }
+    },
+    {
+      "id": "b4-amor-de-mi-vida",
+      "kind": "song",
+      "order": 23,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Cumbia Pop",
+      "title": "El Amor De Mi Vida",
+      "artist": "Los Ángeles Azules; Maria Becerra",
+      "album": "Se Agradece",
+      "year": "2024",
+      "date": "2024-04-11",
+      "label": "Seitrack",
+      "copyright": "℗© 2024 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "88",
+      "key": "Re mayor (D)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 184.62,
+      "accent": "#a71957",
+      "cover": "assets/covers/b4-amor-de-mi-vida.jpg",
+      "lrc": "data/lyrics/b4-amor-de-mi-vida.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-amor-de-mi-vida/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 87.99,
+        "beat0": 0.142,
+        "beatSync": true,
+        "camelot": "10B",
+        "keyName": "Re mayor (D)",
+        "energy": 0.853,
+        "lufs": -7.3,
+        "gainDb": -6.7,
+        "audioStart": 0.115,
+        "audioEnd": 182.679,
+        "cueIn": 0.142,
+        "cueOutFull": 177.435,
+        "cueOutQuick": 98.335,
+        "chorus": [
+          4.23,
+          61.4,
+          83.23,
+          126.94,
+          148.71
+        ]
+      }
+    },
+    {
+      "id": "b4-cumbia-pa-gozar",
+      "kind": "song",
+      "order": 24,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "Cumbia Pa' Gozar",
+      "artist": "Los Ángeles Azules; Mexican Institute Of Sound; Toy Selectah",
+      "album": "Cómo Te Voy A Olvidar",
+      "year": "2013",
+      "date": "2013-05-21",
+      "label": "Seitrack",
+      "copyright": "℗© 2013 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "90",
+      "key": "Fa mayor (F)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 211.99,
+      "accent": "#c02e30",
+      "cover": "assets/covers/b4-cumbia-pa-gozar.jpg",
+      "lrc": "data/lyrics/b4-cumbia-pa-gozar.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-cumbia-pa-gozar/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 89.99,
+        "beat0": 0.194,
+        "beatSync": true,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.874,
+        "lufs": -7.8,
+        "gainDb": -6.2,
+        "audioStart": 0.265,
+        "audioEnd": 207.672,
+        "cueIn": 32.198,
+        "cueOutFull": 184.214,
+        "cueOutQuick": 106.873,
+        "chorus": [
+          63.9,
+          80.23,
+          171.59
+        ]
+      }
+    },
+    {
+      "id": "b4-cumbia-del-infinito",
+      "kind": "song",
+      "order": 25,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Cumbia Sinfónica",
+      "title": "La Cumbia Del Infinito",
+      "artist": "Los Ángeles Azules; Natalia Lafourcade; Rodrigo Y Gabriela",
+      "album": "De Plaza En Plaza (Deluxe) (Cumbia Sinfónica)",
+      "year": "2017",
+      "date": "2017-02-10",
+      "label": "Seitrack",
+      "copyright": "℗© 2017 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "93",
+      "key": "Do mayor (C)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 202.27,
+      "accent": "#937f16",
+      "cover": "assets/covers/b4-cumbia-del-infinito.jpg",
+      "lrc": "data/lyrics/b4-cumbia-del-infinito.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-cumbia-del-infinito/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 93.0,
+        "beat0": 0.108,
+        "beatSync": true,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.877,
+        "lufs": -7.9,
+        "gainDb": -6.1,
+        "audioStart": 0.548,
+        "audioEnd": 198.089,
+        "cueIn": 18.173,
+        "cueOutFull": 201.399,
+        "cueOutQuick": 121.398,
+        "chorus": [
+          39.2,
+          150.14
+        ]
+      }
+    },
+    {
+      "id": "b4-amor-despues-del-amor",
+      "kind": "song",
+      "order": 26,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "El Amor Después Del Amor",
+      "artist": "Los Ángeles Azules; Fito Páez",
+      "album": "Esto Sí Es Cumbia",
+      "year": "2018",
+      "date": "2018-06-08",
+      "label": "Seitrack",
+      "copyright": "℗© 2018 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "97",
+      "key": "Sol mayor (G)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 274.73,
+      "accent": "#b24d20",
+      "cover": "assets/covers/b4-amor-despues-del-amor.jpg",
+      "lrc": "data/lyrics/b4-amor-despues-del-amor.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-amor-despues-del-amor/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 97.0,
+        "beat0": 0.979,
+        "beatSync": true,
+        "camelot": "9B",
+        "keyName": "Sol mayor (G)",
+        "energy": 0.923,
+        "lufs": -7.3,
+        "gainDb": -6.7,
+        "audioStart": 0.122,
+        "audioEnd": 271.226,
+        "cueIn": 0.979,
+        "cueOutFull": 273.144,
+        "cueOutQuick": 80.154,
+        "chorus": [
+          5.32,
+          43.8,
+          103.73,
+          158.07,
+          177.51,
+          232.8
+        ]
+      }
+    },
+    {
+      "id": "b4-nunca-es-suficiente",
+      "kind": "song",
+      "order": 27,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
+      "role": "Baile Cumbia",
+      "title": "Nunca Es Suficiente",
+      "artist": "Los Ángeles Azules; Natalia Lafourcade",
+      "album": "Esto Sí Es Cumbia",
+      "year": "2018",
+      "date": "2018-06-08",
+      "label": "Seitrack",
+      "copyright": "℗© 2018 Promotodo México S.A. de C.V., Distributed by Virgin Music Group US Latin",
+      "bpm": "94",
+      "key": "Re menor (Dm)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 266.21,
+      "accent": "#b24d20",
+      "cover": "assets/covers/b4-nunca-es-suficiente.jpg",
+      "lrc": "data/lyrics/b4-nunca-es-suficiente.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b4-nunca-es-suficiente/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 94.0,
+        "beat0": 2.048,
+        "beatSync": true,
+        "camelot": "7A",
+        "keyName": "Re menor (Dm)",
+        "energy": 0.897,
+        "lufs": -8.9,
+        "gainDb": -5.1,
+        "audioStart": 0.554,
+        "audioEnd": 262.338,
+        "cueIn": 4.601,
+        "cueOutFull": 259.92,
+        "cueOutQuick": 91.41,
+        "chorus": [
+          25.77,
+          55.86,
+          95.88,
+          147.46,
+          187.59,
+          228.48
+        ]
+      }
     },
     {
       "id": "11-navidad-esquina",
-      "order": 11,
+      "order": 28,
       "block": 5,
-      "blockTitle": "Bloque 5 · Gran Final Navideño Latino",
+      "blockTitle": "Bloque 5 · Navidad Latina",
       "role": "Dúo Liam + Azamar + Coro",
       "title": "Navidad en Cada Esquina (It's Beginning To Look A Lot Like Christmas)",
       "artist": "Camilo, Evaluna Montaner",
@@ -524,7 +1951,7 @@
       "label": "Sony Music Latin - Hecho a Mano (HAMM)",
       "copyright": "(P) 2024 Sony Music Entertainment US Latin LLC",
       "bpm": "91",
-      "key": "Mi mayor (E)",
+      "key": "Do mayor (C)",
       "metronome": null,
       "sourceFormat": "48 kHz · 24-bit FLAC",
       "duration": 225.15,
@@ -625,14 +2052,36 @@
           "srcHifi": "assets/audio/hifi/11-navidad-esquina/lead.flac?v=5",
           "defaultGain": 40
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 121.34,
+        "beat0": 0.046,
+        "beatSync": true,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.756,
+        "lufs": -17.8,
+        "gainDb": 3.8,
+        "audioStart": 0.272,
+        "audioEnd": 223.883,
+        "cueIn": 15.869,
+        "cueOutFull": 209.705,
+        "cueOutQuick": 100.92,
+        "chorus": [
+          31.38,
+          52.48,
+          157.24
+        ]
+      }
     },
     {
       "id": "12-burrito-sabanero",
-      "order": 12,
+      "order": 29,
       "block": 5,
-      "blockTitle": "Bloque 5 · Gran Final Navideño Latino",
-      "role": "Gran Final Todos + Botargas",
+      "blockTitle": "Bloque 5 · Navidad Latina",
+      "role": "Cierre Navideño Todos",
       "title": "El Burrito Sabanero (Tuki-Tuki)",
       "artist": "Marco Pastor Estelles",
       "album": "El Burrito Sabanero",
@@ -681,7 +2130,325 @@
           "srcHifi": "assets/audio/hifi/12-burrito-sabanero/lead.flac?v=5",
           "defaultGain": 40
         }
-      ]
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 105.0,
+        "beat0": 0.483,
+        "beatSync": true,
+        "camelot": "9B",
+        "keyName": "Sol mayor (G)",
+        "energy": 0.636,
+        "lufs": -16.4,
+        "gainDb": 2.4,
+        "audioStart": 0.172,
+        "audioEnd": 213.773,
+        "cueIn": 0.483,
+        "cueOutFull": 213.054,
+        "cueOutQuick": 82.769,
+        "chorus": [
+          18.11,
+          36.39,
+          54.53,
+          92.25,
+          110.69,
+          129.01,
+          166.52,
+          184.75
+        ]
+      }
+    },
+    {
+      "id": "b6-el-sonidito",
+      "kind": "song",
+      "order": 30,
+      "block": 6,
+      "blockTitle": "Bloque 6 · Gran Cierre",
+      "role": "Calentamiento Cierre",
+      "title": "El Sonidito",
+      "artist": "Hechizeros Band",
+      "album": "El Sonidito",
+      "year": "2008",
+      "date": "2008-12-16",
+      "label": "Fonovisa",
+      "copyright": "℗© 2008 UMG Recordings, Inc.",
+      "bpm": "153",
+      "key": "Do mayor (C)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 199.89,
+      "accent": "#9b171c",
+      "cover": "assets/covers/b6-el-sonidito.jpg",
+      "lrc": "data/lyrics/b6-el-sonidito.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b6-el-sonidito/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 153.22,
+        "beat0": 1.546,
+        "beatSync": false,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.916,
+        "lufs": -9.3,
+        "gainDb": -4.7,
+        "audioStart": 0.066,
+        "audioEnd": 198.412,
+        "cueIn": 1.546,
+        "cueOutFull": 186.378,
+        "cueOutQuick": 93.962,
+        "chorus": [
+          125.04,
+          170.15
+        ]
+      }
+    },
+    {
+      "id": "b6-boda-huitlacoche",
+      "kind": "song",
+      "order": 31,
+      "block": 6,
+      "blockTitle": "Bloque 6 · Gran Cierre",
+      "role": "Zapateado",
+      "title": "La Boda del Huitlacoche (En Vivo)",
+      "artist": "Carín León; Los Honorables",
+      "album": "Borrachera Con Los Honorables (En Vivo)",
+      "year": "2020",
+      "date": "2020-03-19",
+      "label": "Tamarindo Rekordsz",
+      "copyright": "℗© Tamarindo Rekordsz",
+      "bpm": "140",
+      "key": "La mayor (A)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 188.43,
+      "accent": "#8c1715",
+      "cover": "assets/covers/b6-boda-huitlacoche.jpg",
+      "lrc": "data/lyrics/b6-boda-huitlacoche.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b6-boda-huitlacoche/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 139.72,
+        "beat0": 1.428,
+        "beatSync": false,
+        "camelot": "11B",
+        "keyName": "La mayor (A)",
+        "energy": 0.808,
+        "lufs": -13.0,
+        "gainDb": -1.1,
+        "audioStart": 1.212,
+        "audioEnd": 188.366,
+        "cueIn": 1.428,
+        "cueOutFull": 186.942,
+        "cueOutQuick": 68.419,
+        "chorus": [
+          22.56,
+          40.9,
+          91.72,
+          120.32,
+          143.89
+        ]
+      }
+    },
+    {
+      "id": "b6-payaso-de-rodeo",
+      "kind": "song",
+      "order": 32,
+      "block": 6,
+      "blockTitle": "Bloque 6 · Gran Cierre",
+      "role": "Coreografía Grupal",
+      "title": "Payaso de rodeo",
+      "artist": "Caballo Dorado",
+      "album": "Payaso de rodeo",
+      "year": "1997",
+      "date": "1997-06-03",
+      "label": "WM Mexico",
+      "copyright": "℗© 1997 Metro Casa Musical, S.A. de C.V.",
+      "bpm": "116",
+      "key": "La menor (Am)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 254.67,
+      "accent": "#91821f",
+      "cover": "assets/covers/b6-payaso-de-rodeo.jpg",
+      "lrc": "data/lyrics/b6-payaso-de-rodeo.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b6-payaso-de-rodeo/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 115.98,
+        "beat0": 1.552,
+        "beatSync": true,
+        "camelot": "8A",
+        "keyName": "La menor (Am)",
+        "energy": 0.781,
+        "lufs": -11.7,
+        "gainDb": -3.1,
+        "audioStart": 0.112,
+        "audioEnd": 250.911,
+        "cueIn": 26.384,
+        "cueOutFull": 129.85,
+        "cueOutQuick": 117.434,
+        "chorus": [
+          60.62,
+          101.78
+        ]
+      }
+    },
+    {
+      "id": "b6-no-rompas-mas",
+      "kind": "song",
+      "order": 33,
+      "block": 6,
+      "blockTitle": "Bloque 6 · Gran Cierre",
+      "role": "Coreografía Grupal",
+      "title": "No rompas mi corazón (Achy Breaky Heart)",
+      "artist": "Caballo Dorado",
+      "album": "Trayectoria",
+      "year": "2001",
+      "date": "2001-09-10",
+      "label": "MCM Mexico/WMI",
+      "copyright": "℗© 2001 Metro Casa Musical, S.A. de C.V.",
+      "bpm": "126",
+      "key": "Fa mayor (F)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 220.96,
+      "accent": "#167e96",
+      "cover": "assets/covers/b6-no-rompas-mas.jpg",
+      "lrc": "data/lyrics/b6-no-rompas-mas.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b6-no-rompas-mas/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 125.99,
+        "beat0": 1.161,
+        "beatSync": true,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.714,
+        "lufs": -11.4,
+        "gainDb": -2.6,
+        "audioStart": 0.267,
+        "audioEnd": 216.794,
+        "cueIn": 1.161,
+        "cueOutFull": 184.033,
+        "cueOutQuick": 73.548,
+        "chorus": [
+          7.93,
+          38.09,
+          60.9,
+          114.21,
+          152.52,
+          167.75
+        ]
+      }
+    },
+    {
+      "id": "b6-la-chona",
+      "kind": "song",
+      "order": 34,
+      "block": 6,
+      "blockTitle": "Bloque 6 · Gran Cierre",
+      "role": "Gran Final Acelerado",
+      "title": "La Chona",
+      "artist": "Los Tucanes De Tijuana",
+      "album": "Para Tucancillos y Tucancillas",
+      "year": "2017",
+      "date": "2017-09-13",
+      "label": "Master Q Music",
+      "copyright": "℗© 2017 Master Q Music - Los Tucanes de Tijuana",
+      "bpm": "145",
+      "key": "Re menor (Dm)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 199.08,
+      "accent": "#c27b1d",
+      "cover": "assets/covers/b6-la-chona.jpg",
+      "lrc": "data/lyrics/b6-la-chona.lrc",
+      "hasPhonetics": false,
+      "hasHifi": false,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b6-la-chona/mix.mp3?v=8",
+          "defaultGain": 100
+        }
+      ],
+      "analysis": {
+        "bpm": 145.06,
+        "beat0": 0.279,
+        "beatSync": true,
+        "camelot": "7A",
+        "keyName": "Re menor (Dm)",
+        "energy": 0.915,
+        "lufs": -9.4,
+        "gainDb": -4.6,
+        "audioStart": 0.542,
+        "audioEnd": 196.658,
+        "cueIn": 1.933,
+        "cueOutFull": 197.163,
+        "cueOutQuick": 83.003,
+        "chorus": [
+          27.43,
+          60.04,
+          103.55,
+          136.12,
+          180.08
+        ],
+        "rampStart": 59.841
+      }
     }
   ]
 }
