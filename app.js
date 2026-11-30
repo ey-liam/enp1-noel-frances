@@ -4,9 +4,12 @@
   const STORAGE_MIX_KEY = "enp1_noel_mix_v2";
   const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
   const STORAGE_BANNER_KEY = "enp1_noel_ios_banner_dismissed";
+  const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
+  const STORAGE_SNOW_KEY = "enp1_noel_snow_v1";
 
   const state = {
     catalog: null,
+    phonetics: {},
     filteredBlock: "all",
     currentIndex: 0,
     audioCtx: null,
@@ -30,15 +33,27 @@
     lyrics: [],
     activeLyricIdx: -1,
     manualScrollUntil: 0,
+    showPhonetics: loadSimpleStorage(STORAGE_PHONETICS_KEY) === "1",
+    snowEnabled: loadSimpleStorage(STORAGE_SNOW_KEY) !== "0",
     mixBySong: loadJsonStorage(STORAGE_MIX_KEY, {}),
     offsetBySong: loadJsonStorage(STORAGE_OFFSET_KEY, {}),
   };
 
+  function loadSimpleStorage(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
   // DOM refs
   const el = {
     ambientBg: document.querySelector(".ambient-bg"),
+    snowCanvas: document.getElementById("snow-canvas"),
     eventSubtitle: document.getElementById("event-subtitle"),
     iosBanner: document.getElementById("ios-install-banner"),
+    btnSnow: document.getElementById("btn-snow"),
     btnIosTip: document.getElementById("btn-ios-tip"),
     btnCloseBanner: document.getElementById("btn-close-banner"),
     btnMeta: document.getElementById("btn-meta"),
@@ -86,6 +101,7 @@
     stemChannels: document.getElementById("stem-channels"),
     lyricsSub: document.getElementById("lyrics-sub"),
     lyricsContainer: document.getElementById("lyrics-container"),
+    btnPhonetics: document.getElementById("btn-phonetics"),
     btnLrcMinus: document.getElementById("btn-lrc-minus"),
     btnLrcPlus: document.getElementById("btn-lrc-plus"),
     lrcOffsetVal: document.getElementById("lrc-offset-val"),
@@ -373,28 +389,32 @@
     updateLoopUI();
     loadLyricsForSong(song);
 
-    // Prepare audio loading
+    // Prepare audio loading (parallel streaming download + decode + next-track cache prefetch)
     state.isLoading = true;
     el.audioLoadBar.classList.remove("hidden");
     el.audioLoadFill.style.width = "4%";
     el.audioStatusText.textContent = `Cargando ${song.stems.length} ${song.stems.length === 1 ? "pista" : "pistas"} sincronizadas...`;
 
     const ctx = ensureAudioContext(autoPlay);
-    let completed = 0;
+    const stemProgress = new Array(song.stems.length).fill(0);
+    const updateAggregateProgress = () => {
+      if (myLoadGen !== state.loadGen) return;
+      const avg = stemProgress.reduce((a, b) => a + b, 0) / song.stems.length;
+      const pct = Math.max(4, Math.min(100, Math.round(avg * 100)));
+      el.audioLoadFill.style.width = `${pct}%`;
+    };
 
     try {
       const decodedPairs = await Promise.all(
-        song.stems.map(async (st) => {
-          const resp = await fetch(`./${st.src}`, { signal });
-          if (!resp.ok) throw new Error(`HTTP ${resp.status} al cargar ${st.src}`);
-          const arrBuf = await resp.arrayBuffer();
+        song.stems.map(async (st, idx) => {
+          const arrBuf = await fetchArrayBufferWithProgress(`./${st.src}`, signal, (frac) => {
+            stemProgress[idx] = frac * 0.8;
+            updateAggregateProgress();
+          });
           if (signal.aborted || myLoadGen !== state.loadGen) return null;
           const audioBuf = await decodeAudioCompat(ctx, arrBuf);
-          completed += 1;
-          if (myLoadGen === state.loadGen) {
-            const pct = Math.round((completed / song.stems.length) * 100);
-            el.audioLoadFill.style.width = `${pct}%`;
-          }
+          stemProgress[idx] = 1.0;
+          updateAggregateProgress();
           return [st.key, audioBuf];
         })
       );
@@ -411,6 +431,7 @@
       el.audioStatusText.textContent = `${song.stems.length} ${song.stems.length === 1 ? "pista lista" : "pistas sincronizadas"} · 0 ms desfase`;
 
       updateMediaSessionMetadata(song);
+      prefetchNextTrack(index);
       if (autoPlay) {
         startPlayback(0);
       }
@@ -418,9 +439,56 @@
       if (err.name === "AbortError") return;
       state.isLoading = false;
       el.audioLoadBar.classList.add("hidden");
-      el.audioStatusText.textContent = "Error al cargar el audio. Toca Play para reintentar.";
-      console.error(err);
+      if (!navigator.onLine) {
+        el.audioStatusText.textContent = "Sin conexión · Modo lectura de letra y fonética disponible";
+      } else {
+        el.audioStatusText.textContent = "Audio no disponible ahora · Puedes seguir leyendo la letra";
+        console.error(err);
+      }
     }
+  }
+
+  async function fetchArrayBufferWithProgress(url, signal, onProgress) {
+    const resp = await fetch(url, { signal });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status} al cargar ${url}`);
+    const total = parseInt(resp.headers.get("Content-Length") || "0", 10);
+    if (!resp.body || !resp.body.getReader || !total) {
+      const ab = await resp.arrayBuffer();
+      onProgress(1);
+      return ab;
+    }
+    const reader = resp.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      loaded += value.byteLength;
+      onProgress(Math.min(1, loaded / total));
+    }
+    const out = new Uint8Array(loaded);
+    let pos = 0;
+    for (const c of chunks) {
+      out.set(c, pos);
+      pos += c.byteLength;
+    }
+    return out.buffer;
+  }
+
+  function prefetchNextTrack(currentIdx) {
+    try {
+      if (!navigator.onLine || navigator.connection?.saveData) return;
+      const tracks = state.catalog?.tracks;
+      if (!tracks || tracks.length < 2) return;
+      const next = tracks[(currentIdx + 1) % tracks.length];
+      setTimeout(() => {
+        if (currentSong()?.id !== tracks[currentIdx]?.id) return;
+        next.stems.forEach((st) => {
+          fetch(`./${st.src}`).catch(() => {});
+        });
+      }, 600);
+    } catch {}
   }
 
   function decodeAudioCompat(ctx, arrayBuffer) {
@@ -435,11 +503,18 @@
   async function loadLyricsForSong(song) {
     state.lyrics = [];
     state.activeLyricIdx = -1;
+    state.manualScrollUntil = 0;
+    el.btnSyncFollow.classList.add("hidden");
     const offset = state.offsetBySong[song.id] || 0;
     el.lrcOffsetVal.textContent = `${offset >= 0 ? "+" : ""}${offset.toFixed(1)}s`;
 
+    const hasPhon = Boolean(song.hasPhonetics || (state.phonetics && state.phonetics[song.id]));
+    el.btnPhonetics.classList.toggle("hidden", !hasPhon);
+    el.btnPhonetics.setAttribute("aria-pressed", state.showPhonetics ? "true" : "false");
+
     if (!song.lrc) {
       el.lyricsSub.textContent = "Sin letra vocal";
+      el.lyricsContainer.classList.add("reading-mode");
       el.lyricsContainer.innerHTML = `
         <div class="lyrics-empty">
           <p><strong>${escapeHtml(song.title)}</strong></p>
@@ -448,7 +523,7 @@
       return;
     }
 
-    el.lyricsSub.textContent = "Toca cualquier verso para saltar";
+    el.lyricsSub.textContent = "Toca un verso para ir al instante · Lectura offline lista";
     el.lyricsContainer.innerHTML = `<div class="lyrics-empty">Cargando letra sincronizada...</div>`;
 
     try {
@@ -488,6 +563,8 @@
       el.lyricsContainer.innerHTML = `<div class="lyrics-empty">No hay líneas sincronizadas disponibles.</div>`;
       return;
     }
+    const song = currentSong();
+    const phonMap = song && state.showPhonetics ? state.phonetics?.[song.id] || null : null;
     const frag = document.createDocumentFragment();
     state.lyrics.forEach((item, idx) => {
       if (!item.text) {
@@ -501,19 +578,40 @@
         btn.type = "button";
         btn.className = "lyric-line";
         btn.dataset.idx = String(idx);
-        btn.textContent = item.text;
+        const origSpan = document.createElement("span");
+        origSpan.className = "lyric-orig";
+        origSpan.textContent = item.text;
+        btn.appendChild(origSpan);
+
+        const phonText = phonMap ? phonMap[item.text] : null;
+        if (phonText) {
+          const phonSpan = document.createElement("span");
+          phonSpan.className = "lyric-phonetic";
+          phonSpan.textContent = phonText;
+          btn.appendChild(phonSpan);
+        }
+
         btn.addEventListener("click", () => {
           ensureAudioContext(true);
-          const song = currentSong();
-          const offset = song ? (state.offsetBySong[song.id] || 0) : 0;
+          const curSong = currentSong();
+          const offset = curSong ? (state.offsetBySong[curSong.id] || 0) : 0;
           const target = Math.max(0, item.time - offset);
-          seekTo(target, true);
+          state.manualScrollUntil = 0;
+          el.btnSyncFollow.classList.add("hidden");
+          if (curSong && Object.keys(state.buffers).length === curSong.stems.length) {
+            seekTo(target, true);
+          } else {
+            state.pausedOffset = target;
+            renderTimeline(target);
+            updateActiveLyric(target, true);
+          }
         });
         frag.appendChild(btn);
       }
     });
     el.lyricsContainer.innerHTML = "";
     el.lyricsContainer.appendChild(frag);
+    state.activeLyricIdx = -1;
     updateActiveLyric(currentPlaybackPosition(), true);
   }
 
@@ -528,6 +626,10 @@
       if (state.lyrics[i].time <= adj + 0.08) idx = i;
       else break;
     }
+
+    const isReading = !state.isPlaying && idx < 0;
+    el.lyricsContainer.classList.toggle("reading-mode", isReading);
+
     if (idx === state.activeLyricIdx && !forceScroll) return;
 
     state.activeLyricIdx = idx;
@@ -543,8 +645,13 @@
     if (idx >= 0 && nodes[idx] && (forceScroll || Date.now() > state.manualScrollUntil)) {
       const targetNode = nodes[idx];
       const container = el.lyricsContainer;
-      const top = targetNode.offsetTop - container.clientHeight * 0.36;
-      container.scrollTo({ top: Math.max(0, top), behavior: forceScroll ? "auto" : "smooth" });
+      if (container.clientHeight > 0) {
+        const cRect = container.getBoundingClientRect();
+        const tRect = targetNode.getBoundingClientRect();
+        const delta = (tRect.top - cRect.top) - (container.clientHeight * 0.38) + (tRect.height * 0.5);
+        const dest = Math.max(0, container.scrollTop + delta);
+        container.scrollTo({ top: dest, behavior: forceScroll ? "auto" : "smooth" });
+      }
     }
   }
 
@@ -596,15 +703,17 @@
 
       for (const t of items) {
         const globalIdx = state.catalog.tracks.findIndex((x) => x.id === t.id);
+        const isCurrent = globalIdx === state.currentIndex;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `track-row${globalIdx === state.currentIndex ? " active" : ""}`;
+        btn.className = `track-row${isCurrent ? " active" : ""}`;
         btn.innerHTML = `
           <img class="track-thumb" src="./${escapeHtml(t.cover)}" alt="" loading="lazy" />
           <div class="track-info">
             <div class="track-title-line">
               <span class="track-num">#${t.order}</span>
               <span class="track-name">${escapeHtml(t.title)}</span>
+              ${isCurrent && state.isPlaying ? '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>' : ""}
             </div>
             <div class="track-sub">${escapeHtml(t.artist)} · ${escapeHtml(t.role)}</div>
           </div>
@@ -615,8 +724,8 @@
         `;
         btn.addEventListener("click", () => {
           ensureAudioContext(true);
-          selectSong(globalIdx, true);
-          if (window.innerWidth <= 880) switchTab("player");
+          selectSong(globalIdx, navigator.onLine);
+          if (window.innerWidth <= 880) switchTab(navigator.onLine ? "player" : "lyrics");
         });
         group.appendChild(btn);
       }
@@ -731,6 +840,8 @@
     el.iconPause.classList.toggle("hidden", !state.isPlaying);
     el.miniIconPlay.classList.toggle("hidden", state.isPlaying);
     el.miniIconPause.classList.toggle("hidden", !state.isPlaying);
+    el.btnPlay.classList.toggle("is-playing", state.isPlaying);
+    renderPlaylist();
   }
 
   function renderTimeline(pos) {
@@ -826,6 +937,9 @@
     const showMini = tabName !== "player";
     el.miniPlayer.classList.toggle("visible-on-mobile", showMini);
     el.miniPlayer.classList.toggle("hidden", !showMini);
+    if (tabName === "lyrics") {
+      requestAnimationFrame(() => updateActiveLyric(currentPlaybackPosition(), true));
+    }
   }
 
   function updateMediaSessionMetadata(song) {
@@ -1010,10 +1124,29 @@
       renderPlaylist();
     });
 
-    el.lyricsContainer.addEventListener("scroll", () => {
-      state.manualScrollUntil = Date.now() + 4000;
+    const markManualScroll = () => {
+      state.manualScrollUntil = Date.now() + 4500;
       el.btnSyncFollow.classList.remove("hidden");
-    }, { passive: true });
+    };
+    el.lyricsContainer.addEventListener("wheel", markManualScroll, { passive: true });
+    el.lyricsContainer.addEventListener("touchstart", markManualScroll, { passive: true });
+    el.lyricsContainer.addEventListener("pointerdown", markManualScroll, { passive: true });
+
+    el.btnPhonetics.addEventListener("click", () => {
+      state.showPhonetics = !state.showPhonetics;
+      saveSimpleStorage(STORAGE_PHONETICS_KEY, state.showPhonetics ? "1" : "0");
+      el.btnPhonetics.setAttribute("aria-pressed", state.showPhonetics ? "true" : "false");
+      renderLyricsList();
+      showToast(state.showPhonetics ? "Fonética activada" : "Letra original");
+    });
+
+    el.btnSnow.setAttribute("aria-pressed", state.snowEnabled ? "true" : "false");
+    el.btnSnow.addEventListener("click", () => {
+      state.snowEnabled = !state.snowEnabled;
+      saveSimpleStorage(STORAGE_SNOW_KEY, state.snowEnabled ? "1" : "0");
+      el.btnSnow.setAttribute("aria-pressed", state.snowEnabled ? "true" : "false");
+      showToast(state.snowEnabled ? "Nieve navideña activada" : "Nieve pausada");
+    });
 
     el.btnSyncFollow.addEventListener("click", () => {
       state.manualScrollUntil = 0;
@@ -1070,16 +1203,116 @@
     setupScrubber();
   }
 
+  function saveSimpleStorage(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch {}
+  }
+
+  function initSnowCanvas() {
+    const canvas = el.snowCanvas;
+    if (!canvas) return;
+    const ctx2d = canvas.getContext("2d");
+    if (!ctx2d) return;
+
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      state.snowEnabled = false;
+      el.btnSnow.setAttribute("aria-pressed", "false");
+    }
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let flakes = [];
+
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const targetCount = width <= 880 ? 38 : 58;
+      while (flakes.length < targetCount) {
+        flakes.push(makeFlake(true));
+      }
+      if (flakes.length > targetCount) flakes.length = targetCount;
+    }
+
+    function makeFlake(randomY = false) {
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -10,
+        r: 1.1 + Math.random() * 2.1,
+        vy: 14 + Math.random() * 24,
+        drift: 8 + Math.random() * 14,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.25 + Math.random() * 0.45,
+        gold: Math.random() < 0.2,
+      };
+    }
+
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      if (!state.snowEnabled || document.hidden) {
+        ctx2d.clearRect(0, 0, width, height);
+        requestAnimationFrame(frame);
+        return;
+      }
+
+      const song = currentSong();
+      const bpmNum = parseFloat(song?.bpm) || 95;
+      const playBoost = state.isPlaying ? 1.0 + Math.min(0.85, bpmNum / 170) : 0.72;
+      const beatPulse = state.isPlaying ? 0.5 + 0.5 * Math.sin((ts / 1000) * (bpmNum / 60) * Math.PI) : 0;
+
+      ctx2d.clearRect(0, 0, width, height);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.vy * playBoost * dt;
+        f.phase += dt * 0.9;
+        const xDraw = f.x + Math.sin(f.phase) * f.drift;
+        if (f.y > height + 8) {
+          flakes[i] = makeFlake(false);
+          continue;
+        }
+        const a = Math.min(0.85, f.alpha + (f.gold && state.isPlaying ? beatPulse * 0.2 : 0));
+        ctx2d.fillStyle = f.gold
+          ? `rgba(246, 213, 122, ${a.toFixed(2)})`
+          : `rgba(232, 240, 255, ${a.toFixed(2)})`;
+        ctx2d.beginPath();
+        ctx2d.arc(xDraw, f.y, f.r, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+    requestAnimationFrame(frame);
+  }
+
   async function init() {
     wireEvents();
+    initSnowCanvas();
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
     try {
-      const resp = await fetch("./data/catalog.json");
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      state.catalog = await resp.json();
+      const [catResp, phonResp] = await Promise.all([
+        fetch("./data/catalog.json"),
+        fetch("./data/phonetics.json").catch(() => null),
+      ]);
+      if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
+      state.catalog = await catResp.json();
+      if (phonResp && phonResp.ok) {
+        state.phonetics = await phonResp.json();
+      }
       if (state.catalog.eventDate) {
         el.eventSubtitle.textContent = `${state.catalog.eventDate} · Ensayos multipista`;
       }
@@ -1088,7 +1321,7 @@
       requestAnimationFrame(tickLoop);
     } catch (err) {
       console.error(err);
-      el.audioStatusText.textContent = "Error al cargar catalog.json. Abre la app desde HTTPS o servidor local.";
+      el.audioStatusText.textContent = "Error al cargar el catálogo. Abre la app desde HTTPS o servidor local.";
     }
   }
 

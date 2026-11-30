@@ -19,6 +19,7 @@
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
+  <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
     <!-- Top Header -->
@@ -32,6 +33,7 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="btn-snow" class="icon-pill" type="button" aria-pressed="true" title="Nieve navideña">❄️</button>
         <button id="btn-ios-tip" class="icon-pill" type="button" title="Instalar como app en iPhone" aria-label="Instalar en iPhone">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
           <span class="hide-xs">App iOS</span>
@@ -47,7 +49,7 @@
     <div id="ios-install-banner" class="ios-banner hidden" role="region" aria-label="Instalar en iPhone">
       <p>
         <strong>Tip iPhone:</strong> en Safari toca
-        <span class="inline-badge">Compartir</span> → <strong>Agregar a pantalla de inicio</strong> para usarlo como app (y funciona sin señal después de cargar cada canción).
+        <span class="inline-badge">Compartir</span> → <strong>Agregar a pantalla de inicio</strong> para usarlo como app y leer todas las letras y fonética sin conexión.
       </p>
       <button id="btn-close-banner" class="banner-close" type="button" aria-label="Cerrar aviso">✕</button>
     </div>
@@ -179,6 +181,7 @@
             <p id="lyrics-sub" class="panel-sub">Toca cualquier verso para saltar</p>
           </div>
           <div class="lyrics-actions">
+            <button id="btn-phonetics" class="tool-chip hidden" type="button" aria-pressed="false" title="Mostrar pronunciación fonética">Fonética</button>
             <div class="offset-stepper" title="Ajuste de sincronía de letra">
               <button id="btn-lrc-minus" type="button" aria-label="Adelantar letra 0.5 segundos">−0.5s</button>
               <span id="lrc-offset-val">0.0s</span>
@@ -191,6 +194,15 @@
         <div id="lyrics-container" class="lyrics-scroll"></div>
       </section>
     </main>
+
+    <footer class="app-footer">
+      <p class="footer-main">
+        Hecho por <strong>Liam Durán</strong> · Grupo <strong>508</strong> · <strong>Escuela Nacional Preparatoria No. 1 "Gabino Barreda" · UNAM</strong>
+      </p>
+      <p class="footer-sub">
+        Asignatura de <strong>Francés</strong> con la profesora <strong>Corina Morales</strong> · Evento Navideño (9 de diciembre · 12:00 pm)
+      </p>
+    </footer>
 
     <!-- Mobile Persistent Mini-Player (shown on Lyrics / Playlist tabs) -->
     <div id="mini-player" class="mini-player hidden" role="region" aria-label="Mini reproductor">

@@ -22,6 +22,7 @@
       "accent": "#8c1715",
       "cover": "assets/covers/01-nutcracker.jpg",
       "lrc": "data/lyrics/01-nutcracker.lrc",
+      "hasPhonetics": false,
       "credits": [],
       "defaultPreset": {
         "inst": 100
@@ -55,6 +56,7 @@
       "accent": "#941616",
       "cover": "assets/covers/02-vive-le-vent.jpg",
       "lrc": "data/lyrics/02-vive-le-vent.lrc",
+      "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -102,6 +104,7 @@
       "accent": "#1872a1",
       "cover": "assets/covers/03-enfant-tambour.jpg",
       "lrc": "data/lyrics/03-enfant-tambour.lrc",
+      "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -149,6 +152,7 @@
       "accent": "#168995",
       "cover": "assets/covers/04-je-veux.jpg",
       "lrc": "data/lyrics/04-je-veux.lrc",
+      "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -196,6 +200,7 @@
       "accent": "#972417",
       "cover": "assets/covers/05-voila.jpg",
       "lrc": "data/lyrics/05-voila.lrc",
+      "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -243,6 +248,7 @@
       "accent": "#901833",
       "cover": "assets/covers/06-la-vie-en-rose.jpg",
       "lrc": "data/lyrics/06-la-vie-en-rose.lrc",
+      "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -290,6 +296,7 @@
       "accent": "#ae403a",
       "cover": "assets/covers/07-ces-mots-stupides.jpg",
       "lrc": "data/lyrics/07-ces-mots-stupides.lrc",
+      "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -337,6 +344,7 @@
       "accent": "#167e94",
       "cover": "assets/covers/08-de-noche.jpg",
       "lrc": "data/lyrics/08-de-noche.lrc",
+      "hasPhonetics": false,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -384,6 +392,7 @@
       "accent": "#8c4d3f",
       "cover": "assets/covers/09-de-groovy.jpg",
       "lrc": null,
+      "hasPhonetics": false,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -424,6 +433,7 @@
       "accent": "#923615",
       "cover": "assets/covers/10-voyage-voyage.jpg",
       "lrc": "data/lyrics/10-voyage-voyage.lrc",
+      "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
         "inst": 100,
@@ -464,6 +474,7 @@
       "accent": "#905f4a",
       "cover": "assets/covers/11-navidad-esquina.jpg",
       "lrc": "data/lyrics/11-navidad-esquina.lrc",
+      "hasPhonetics": true,
       "credits": [
         {
           "role": "Producción",
@@ -576,6 +587,7 @@
       "accent": "#15798f",
       "cover": "assets/covers/12-burrito-sabanero.jpg",
       "lrc": "data/lyrics/12-burrito-sabanero.lrc",
+      "hasPhonetics": false,
       "credits": [],
       "defaultPreset": {
         "inst": 100,

@@ -55,6 +55,7 @@ SONGS = [
             ("lead", "Voz Principal", os.path.join(REPO_DIR, "Vive le vent A-Lead.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "Vive le vent.lrc"),
+        "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 40},
     },
     {
@@ -73,6 +74,8 @@ SONGS = [
             ("lead", "Voz Principal", os.path.join(REPO_DIR, "L'enfant au tambour A-Lead.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "L'Enfant Au Tambour.lrc"),
+        "lrc_mode": "fix_tambour",
+        "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 40},
     },
     {
@@ -91,6 +94,7 @@ SONGS = [
             ("lead", "Voz Principal", os.path.join(REPO_DIR, "Je Veux A-Lead.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "Je Veux.lrc"),
+        "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 15},
     },
     {
@@ -110,6 +114,7 @@ SONGS = [
         ],
         "lrc": os.path.join(REPO_DIR, "Voilà (Live).lrc"),
         "lrc_mode": "fix_voila",
+        "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 15},
     },
     {
@@ -128,6 +133,7 @@ SONGS = [
             ("lead", "Voz Principal", os.path.join(REPO_DIR, "La Vie En Rose A-Lead.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "Édith Piaf - La vie en rose.lrc"),
+        "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 35},
     },
     {
@@ -146,6 +152,7 @@ SONGS = [
             ("lead", "Voz Principal", os.path.join(REPO_DIR, "Ces Mots Stupides A-Lead.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "Joanna Shimkus - Ces mots stupides.lrc"),
+        "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 35},
     },
     {
@@ -198,6 +205,7 @@ SONGS = [
             ("lead", "Voces / Acapella", os.path.join(REPO_DIR, "Voyage Voyage Acapella.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "Voyage voyage.lrc"),
+        "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "lead": 45},
     },
     {
@@ -216,6 +224,7 @@ SONGS = [
             ("lead", "Voz Principal", os.path.join(REPO_DIR, "Navidad en Cada Esquina (It's Beginning To Look A Lot Like Christmas) A-Lead.flac")),
         ],
         "lrc": os.path.join(REPO_DIR, "Navidad en Cada Esquina (It's Beginning To Look A Lot Like Christmas).lrc"),
+        "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 40},
     },
     {
@@ -469,6 +478,36 @@ def prepare_lyrics(song):
                 fixed.append(ln)
         lines = fixed
 
+    elif mode == "fix_tambour":
+        lines = [
+            "[00:05.10] Tarampapampam rapapampam",
+            "[00:12.60] Sur la route parapapampam",
+            "[00:20.25] Petit tambour s'en va parapapampam",
+            "[00:27.35] Il sent son coeur qui bat parapapampam",
+            "[00:34.55] Au rythme de ses pas parapapampam",
+            "[00:38.20] Rapapampam rapapampam",
+            "[00:44.65] Ô petit enfant parapapampam",
+            "[00:51.65] Où vas-tu tarampapampam",
+            "[00:57.85] Rapapampam",
+            "[01:02.25] Hier mon père parapapampam",
+            "[01:09.85] A suivi le tambour parapapampam",
+            "[01:16.75] Le tambour des soldats parapapampam",
+            "[01:23.75] Alors je vais au ciel parapapampam",
+            "[01:27.85] Rapapampam rapapampam",
+            "[01:33.75] Là je veux donner pour son retour",
+            "[01:40.75] Mon tambour tarampapampam",
+            "[01:47.00] Rapapampam",
+            "[01:51.75] Tous les anges parapapampam",
+            "[01:59.25] Ont pris leur beau tambour parapapampam",
+            "[02:06.25] Et ont dit à l'enfant parapapampam",
+            "[02:13.25] Ton père est de retour parapapampam",
+            "[02:17.80] Rapapampam rapapampam",
+            "[02:22.80] ",
+            "[02:26.95] Et l'enfant s'éveille parapapampam",
+            "[02:34.25] Sur son tambour",
+            "[02:38.50] ",
+        ]
+
     with open(out_lrc, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines).rstrip() + "\n")
     return f"data/lyrics/{song['id']}.lrc"
@@ -527,7 +566,7 @@ def main():
         encoded_durs = []
         for skey, slabel, spath in song["stems"]:
             out_m4a = os.path.join(song_audio_dir, f"{skey}.m4a")
-            bitrate = "128k" if skey == "inst" else "96k"
+            bitrate = {"inst": "96k", "lead": "64k", "back": "48k"}.get(skey, "64k")
             af = f"atrim=start=0:end={trim_end_s:.3f},asetpts=PTS-STARTPTS,volume={gain_db:.3f}dB,aresample=44100:filter_size=64:phase_shift=10:cutoff=0.97"
             cmd = [
                 FFMPEG, "-y", "-v", "error",
@@ -598,6 +637,7 @@ def main():
             "accent": accent,
             "cover": f"assets/covers/{sid}.jpg",
             "lrc": lrc_rel,
+            "hasPhonetics": bool(song.get("hasPhonetics", False)),
             "credits": credits,
             "defaultPreset": song["defaultPreset"],
             "stems": stem_entries,
