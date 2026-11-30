@@ -172,11 +172,11 @@
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 282.13,
-      "accent": "#a9572f",
+      "accent": "#aa572f",
       "cover": "assets/covers/int-dioses-ocultos.jpg",
-      "lrc": null,
+      "lrc": "data/lyrics/int-dioses-ocultos.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -186,7 +186,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/int-dioses-ocultos/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/int-dioses-ocultos/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -195,15 +196,19 @@
         "beatSync": true,
         "camelot": "9B",
         "keyName": "Sol mayor (G)",
-        "energy": 0.609,
+        "energy": 0.626,
         "lufs": -14.8,
         "gainDb": 0.5,
         "audioStart": 0.337,
         "audioEnd": 280.628,
-        "cueIn": 0.279,
-        "cueOutFull": 278.562,
-        "cueOutQuick": 60.448,
-        "chorus": []
+        "cueIn": 0.38,
+        "cueOutFull": 274.801,
+        "cueOutQuick": 116.857,
+        "chorus": [
+          91.61,
+          155.81,
+          246.04
+        ]
       }
     }
   ],
@@ -906,11 +911,11 @@
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 239.88,
-      "accent": "#b24d20",
+      "accent": "#b14d20",
       "cover": "assets/covers/b4-sexo-pudor-lagrimas.jpg",
       "lrc": "data/lyrics/b4-sexo-pudor-lagrimas.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -920,7 +925,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-sexo-pudor-lagrimas/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-sexo-pudor-lagrimas/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -929,7 +935,7 @@
         "beatSync": true,
         "camelot": "8B",
         "keyName": "Do mayor (C)",
-        "energy": 0.885,
+        "energy": 0.887,
         "lufs": -7.9,
         "gainDb": -6.1,
         "audioStart": 0.113,
@@ -968,7 +974,7 @@
       "cover": "assets/covers/b4-17-anos.jpg",
       "lrc": "data/lyrics/b4-17-anos.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -978,7 +984,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-17-anos/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-17-anos/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -987,11 +994,11 @@
         "beatSync": true,
         "camelot": "8A",
         "keyName": "La menor (Am)",
-        "energy": 0.817,
-        "lufs": -8.4,
-        "gainDb": -5.6,
+        "energy": 0.815,
+        "lufs": -8.3,
+        "gainDb": -5.7,
         "audioStart": 0.305,
-        "audioEnd": 178.517,
+        "audioEnd": 178.514,
         "cueIn": 0.879,
         "cueOutFull": 159.121,
         "cueOutQuick": 98.461,
@@ -1026,7 +1033,7 @@
       "cover": "assets/covers/b4-mis-sentimientos.jpg",
       "lrc": "data/lyrics/b4-mis-sentimientos.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1036,7 +1043,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-mis-sentimientos/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-mis-sentimientos/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1046,8 +1054,8 @@
         "camelot": "6A",
         "keyName": "Sol menor (Gm)",
         "energy": 0.878,
-        "lufs": -7.7,
-        "gainDb": -6.3,
+        "lufs": -7.6,
+        "gainDb": -6.4,
         "audioStart": 0.251,
         "audioEnd": 212.717,
         "cueIn": 0.188,
@@ -1083,7 +1091,7 @@
       "cover": "assets/covers/b4-entrega-de-amor.jpg",
       "lrc": "data/lyrics/b4-entrega-de-amor.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1093,7 +1101,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-entrega-de-amor/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-entrega-de-amor/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1102,7 +1111,7 @@
         "beatSync": true,
         "camelot": "6A",
         "keyName": "Sol menor (Gm)",
-        "energy": 0.881,
+        "energy": 0.883,
         "lufs": -6.9,
         "gainDb": -7.1,
         "audioStart": 0.663,
@@ -1141,7 +1150,7 @@
       "cover": "assets/covers/b4-20-rosas.jpg",
       "lrc": "data/lyrics/b4-20-rosas.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1151,7 +1160,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-20-rosas/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-20-rosas/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1160,7 +1170,7 @@
         "beatSync": true,
         "camelot": "9B",
         "keyName": "Sol mayor (G)",
-        "energy": 0.909,
+        "energy": 0.906,
         "lufs": -7.3,
         "gainDb": -6.7,
         "audioStart": 0.13,
@@ -1197,7 +1207,7 @@
       "cover": "assets/covers/b4-como-te-voy-a-olvidar.jpg",
       "lrc": "data/lyrics/b4-como-te-voy-a-olvidar.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1207,7 +1217,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-como-te-voy-a-olvidar/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-como-te-voy-a-olvidar/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1219,7 +1230,7 @@
         "energy": 0.89,
         "lufs": -7.8,
         "gainDb": -6.2,
-        "audioStart": 0.247,
+        "audioStart": 0.248,
         "audioEnd": 301.701,
         "cueIn": 34.207,
         "cueOutFull": 297.622,
@@ -1258,7 +1269,7 @@
       "cover": "assets/covers/b4-liston-de-tu-pelo.jpg",
       "lrc": "data/lyrics/b4-liston-de-tu-pelo.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1268,7 +1279,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-liston-de-tu-pelo/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-liston-de-tu-pelo/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1377,11 +1389,11 @@
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 181.48,
-      "accent": "#b24d20",
+      "accent": "#b14d20",
       "cover": "assets/covers/b4-perdon-perdon.jpg",
       "lrc": "data/lyrics/b4-perdon-perdon.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1391,7 +1403,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-perdon-perdon/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-perdon-perdon/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1400,7 +1413,7 @@
         "beatSync": true,
         "camelot": "6A",
         "keyName": "Sol menor (Gm)",
-        "energy": 0.909,
+        "energy": 0.908,
         "lufs": -7.5,
         "gainDb": -6.5,
         "audioStart": 0.127,
@@ -1438,7 +1451,7 @@
       "cover": "assets/covers/b4-mi-cantar.jpg",
       "lrc": "data/lyrics/b4-mi-cantar.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1448,7 +1461,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-mi-cantar/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-mi-cantar/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1457,7 +1471,7 @@
         "beatSync": true,
         "camelot": "8A",
         "keyName": "La menor (Am)",
-        "energy": 0.793,
+        "energy": 0.788,
         "lufs": -8.1,
         "gainDb": -5.9,
         "audioStart": 0.323,
@@ -1498,7 +1512,7 @@
       "cover": "assets/covers/b4-tu-y-tu.jpg",
       "lrc": "data/lyrics/b4-tu-y-tu.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1508,7 +1522,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-tu-y-tu/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-tu-y-tu/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1517,7 +1532,7 @@
         "beatSync": true,
         "camelot": "8B",
         "keyName": "Do mayor (C)",
-        "energy": 0.852,
+        "energy": 0.849,
         "lufs": -7.0,
         "gainDb": -7.0,
         "audioStart": 0.153,
@@ -1556,7 +1571,7 @@
       "cover": "assets/covers/b4-mi-nina-mujer.jpg",
       "lrc": "data/lyrics/b4-mi-nina-mujer.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1566,7 +1581,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-mi-nina-mujer/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-mi-nina-mujer/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1575,7 +1591,7 @@
         "beatSync": true,
         "camelot": "9B",
         "keyName": "Sol mayor (G)",
-        "energy": 0.928,
+        "energy": 0.924,
         "lufs": -7.2,
         "gainDb": -6.8,
         "audioStart": 0.119,
@@ -1612,7 +1628,7 @@
       "cover": "assets/covers/b4-ay-amor.jpg",
       "lrc": "data/lyrics/b4-ay-amor.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1622,7 +1638,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-ay-amor/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-ay-amor/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1631,11 +1648,11 @@
         "beatSync": true,
         "camelot": "10B",
         "keyName": "Re mayor (D)",
-        "energy": 0.908,
+        "energy": 0.906,
         "lufs": -8.5,
         "gainDb": -5.5,
         "audioStart": 0.129,
-        "audioEnd": 218.011,
+        "audioEnd": 218.009,
         "cueIn": 2.176,
         "cueOutFull": 202.647,
         "cueOutQuick": 89.705,
@@ -1668,7 +1685,7 @@
       "cover": "assets/covers/b4-amor-de-mi-vida.jpg",
       "lrc": "data/lyrics/b4-amor-de-mi-vida.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1678,7 +1695,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-amor-de-mi-vida/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-amor-de-mi-vida/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1687,10 +1705,10 @@
         "beatSync": true,
         "camelot": "10B",
         "keyName": "Re mayor (D)",
-        "energy": 0.853,
+        "energy": 0.852,
         "lufs": -7.3,
         "gainDb": -6.7,
-        "audioStart": 0.115,
+        "audioStart": 0.121,
         "audioEnd": 182.679,
         "cueIn": 0.142,
         "cueOutFull": 177.435,
@@ -1727,7 +1745,7 @@
       "cover": "assets/covers/b4-cumbia-pa-gozar.jpg",
       "lrc": "data/lyrics/b4-cumbia-pa-gozar.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1737,7 +1755,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-cumbia-pa-gozar/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-cumbia-pa-gozar/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1746,7 +1765,7 @@
         "beatSync": true,
         "camelot": "7B",
         "keyName": "Fa mayor (F)",
-        "energy": 0.874,
+        "energy": 0.875,
         "lufs": -7.8,
         "gainDb": -6.2,
         "audioStart": 0.265,
@@ -1784,7 +1803,7 @@
       "cover": "assets/covers/b4-cumbia-del-infinito.jpg",
       "lrc": "data/lyrics/b4-cumbia-del-infinito.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1794,7 +1813,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-cumbia-del-infinito/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-cumbia-del-infinito/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1803,7 +1823,7 @@
         "beatSync": true,
         "camelot": "8B",
         "keyName": "Do mayor (C)",
-        "energy": 0.877,
+        "energy": 0.873,
         "lufs": -7.9,
         "gainDb": -6.1,
         "audioStart": 0.548,
@@ -1836,11 +1856,11 @@
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 274.73,
-      "accent": "#b24d20",
+      "accent": "#b14d20",
       "cover": "assets/covers/b4-amor-despues-del-amor.jpg",
       "lrc": "data/lyrics/b4-amor-despues-del-amor.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1850,7 +1870,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-amor-despues-del-amor/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-amor-despues-del-amor/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -1859,7 +1880,7 @@
         "beatSync": true,
         "camelot": "9B",
         "keyName": "Sol mayor (G)",
-        "energy": 0.923,
+        "energy": 0.922,
         "lufs": -7.3,
         "gainDb": -6.7,
         "audioStart": 0.122,
@@ -1896,11 +1917,11 @@
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 266.21,
-      "accent": "#b24d20",
+      "accent": "#b14d20",
       "cover": "assets/covers/b4-nunca-es-suficiente.jpg",
       "lrc": "data/lyrics/b4-nunca-es-suficiente.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -1910,23 +1931,24 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b4-nunca-es-suficiente/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b4-nunca-es-suficiente/mix.flac?v=8"
         }
       ],
       "analysis": {
         "bpm": 94.0,
-        "beat0": 2.048,
+        "beat0": 0.771,
         "beatSync": true,
         "camelot": "7A",
         "keyName": "Re menor (Dm)",
-        "energy": 0.897,
+        "energy": 0.904,
         "lufs": -8.9,
         "gainDb": -5.1,
         "audioStart": 0.554,
         "audioEnd": 262.338,
-        "cueIn": 4.601,
-        "cueOutFull": 259.92,
-        "cueOutQuick": 91.41,
+        "cueIn": 5.877,
+        "cueOutFull": 261.197,
+        "cueOutQuick": 92.686,
         "chorus": [
           25.77,
           55.86,
@@ -2182,7 +2204,7 @@
       "cover": "assets/covers/b6-el-sonidito.jpg",
       "lrc": "data/lyrics/b6-el-sonidito.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -2192,7 +2214,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b6-el-sonidito/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b6-el-sonidito/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -2201,7 +2224,7 @@
         "beatSync": false,
         "camelot": "8B",
         "keyName": "Do mayor (C)",
-        "energy": 0.916,
+        "energy": 0.912,
         "lufs": -9.3,
         "gainDb": -4.7,
         "audioStart": 0.066,
@@ -2238,7 +2261,7 @@
       "cover": "assets/covers/b6-boda-huitlacoche.jpg",
       "lrc": "data/lyrics/b6-boda-huitlacoche.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -2248,7 +2271,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b6-boda-huitlacoche/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b6-boda-huitlacoche/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -2257,8 +2281,8 @@
         "beatSync": false,
         "camelot": "11B",
         "keyName": "La mayor (A)",
-        "energy": 0.808,
-        "lufs": -13.0,
+        "energy": 0.806,
+        "lufs": -13.1,
         "gainDb": -1.1,
         "audioStart": 1.212,
         "audioEnd": 188.366,
@@ -2293,11 +2317,11 @@
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 254.67,
-      "accent": "#91821f",
+      "accent": "#91821e",
       "cover": "assets/covers/b6-payaso-de-rodeo.jpg",
       "lrc": "data/lyrics/b6-payaso-de-rodeo.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -2307,7 +2331,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b6-payaso-de-rodeo/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b6-payaso-de-rodeo/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -2316,9 +2341,9 @@
         "beatSync": true,
         "camelot": "8A",
         "keyName": "La menor (Am)",
-        "energy": 0.781,
+        "energy": 0.779,
         "lufs": -11.7,
-        "gainDb": -3.1,
+        "gainDb": -3.2,
         "audioStart": 0.112,
         "audioEnd": 250.911,
         "cueIn": 26.384,
@@ -2353,7 +2378,7 @@
       "cover": "assets/covers/b6-no-rompas-mas.jpg",
       "lrc": "data/lyrics/b6-no-rompas-mas.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -2363,7 +2388,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b6-no-rompas-mas/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b6-no-rompas-mas/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -2372,7 +2398,7 @@
         "beatSync": true,
         "camelot": "7B",
         "keyName": "Fa mayor (F)",
-        "energy": 0.714,
+        "energy": 0.709,
         "lufs": -11.4,
         "gainDb": -2.6,
         "audioStart": 0.267,
@@ -2413,7 +2439,7 @@
       "cover": "assets/covers/b6-la-chona.jpg",
       "lrc": "data/lyrics/b6-la-chona.lrc",
       "hasPhonetics": false,
-      "hasHifi": false,
+      "hasHifi": true,
       "credits": [],
       "defaultPreset": {
         "mix": 100
@@ -2423,7 +2449,8 @@
           "key": "mix",
           "label": "Pista completa",
           "src": "assets/audio/mp3/b6-la-chona/mix.mp3?v=8",
-          "defaultGain": 100
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b6-la-chona/mix.flac?v=8"
         }
       ],
       "analysis": {
@@ -2432,7 +2459,7 @@
         "beatSync": true,
         "camelot": "7A",
         "keyName": "Re menor (Dm)",
-        "energy": 0.915,
+        "energy": 0.916,
         "lufs": -9.4,
         "gainDb": -4.6,
         "audioStart": 0.542,

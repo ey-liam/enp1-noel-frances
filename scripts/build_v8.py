@@ -1,3 +1,5 @@
+import colorsys
+import io
 import json
 import math
 import os
@@ -7,6 +9,7 @@ import sys
 import tempfile
 import unicodedata
 import numpy as np
+from PIL import Image, ImageOps
 
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPTS_DIR)
@@ -27,6 +30,12 @@ DATA_OUT = os.path.join(PROJECT_DIR, "data")
 LYRICS_OUT = os.path.join(DATA_OUT, "lyrics")
 CATALOG_PATH = os.path.join(DATA_OUT, "catalog.json")
 OVERRIDES_PATH = os.path.join(DATA_OUT, "mix_overrides.json")
+
+HIFI_REPO_DIR = os.path.join(os.path.dirname(PROJECT_DIR), "enp1-noel-frances-hifi")
+HIFI_EXT_AUDIO_DIR = os.path.join(HIFI_REPO_DIR, "assets", "audio", "hifi")
+HIFI_BASE_URL = "https://ey-liam.github.io/enp1-noel-frances-hifi"
+REENCODE_MP3 = "--reencode-mp3" in sys.argv
+REBUILD_COVERS = "--rebuild-covers" in sys.argv
 
 SR = 22050
 N_FFT = 2048
@@ -244,19 +253,64 @@ def build_repo_stem_index():
 
 
 def encode_mp3(src, dst):
-    if os.path.isfile(dst) and os.path.getsize(dst) > 4096:
+    if not REENCODE_MP3 and os.path.isfile(dst) and os.path.getsize(dst) > 4096:
         return False
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     cmd = [
         pa.FFMPEG, "-y", "-v", "error",
         "-i", src,
         "-vn", "-map_metadata", "-1",
-        "-ar", "44100", "-ac", "2",
-        "-c:a", "libmp3lame", "-b:a", "320k",
+        "-ac", "2",
+        "-c:a", "libmp3lame", "-b:a", "320k", "-q:a", "0",
         dst,
     ]
     subprocess.run(cmd, check=True)
     return True
+
+
+def encode_hifi_flac(src, dst, bps=16):
+    if os.path.isfile(dst) and os.path.getsize(dst) > 4096:
+        return False
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    sfmt = ["-sample_fmt", "s16"] if bps <= 16 else []
+    cmd = [
+        pa.FFMPEG, "-y", "-v", "error",
+        "-i", src,
+        "-vn", "-map_metadata", "-1",
+        *sfmt,
+        "-ac", "2",
+        "-c:a", "flac", "-compression_level", "8",
+        dst,
+    ]
+    subprocess.run(cmd, check=True)
+    return True
+
+
+def extract_cover_hq(pic_bytes, out_path):
+    if not pic_bytes:
+        return "#598cd9"
+    img = Image.open(io.BytesIO(pic_bytes)).convert("RGB")
+    side = min(1000, min(img.size))
+    cover = ImageOps.fit(img, (side, side), method=Image.Resampling.LANCZOS)
+    if REBUILD_COVERS or not os.path.isfile(out_path):
+        cover.save(out_path, "JPEG", quality=92, subsampling=0, optimize=True, progressive=True)
+
+    small = cover.resize((48, 48), Image.Resampling.BILINEAR)
+    arr = np.asarray(small, dtype=np.float32).reshape(-1, 3) / 255.0
+    best_score = -1.0
+    best_rgb = (0.35, 0.55, 0.85)
+    for px in arr[::3]:
+        h, s, v = colorsys.rgb_to_hsv(float(px[0]), float(px[1]), float(px[2]))
+        if 0.18 < v < 0.92 and s > 0.15:
+            score = s * (1.0 - abs(v - 0.58))
+            if score > best_score:
+                best_score = score
+                best_rgb = (float(px[0]), float(px[1]), float(px[2]))
+    h, s, v = colorsys.rgb_to_hsv(*best_rgb)
+    s = max(0.48, min(0.85, s))
+    v = max(0.55, min(0.84, v))
+    r, g, b = colorsys.hsv_to_rgb(h, s, v)
+    return f"#{int(r*255):02x}{int(g*255):02x}{int(b*255):02x}"
 
 
 def prepare_new_lrc(src_lrc, dst_lrc):
@@ -758,7 +812,7 @@ def build_new_track(sid, src_flac, role, block_id, block_title, stem_index, is_i
 
     info, tags, pic_bytes = pa.parse_flac_metadata(src_flac)
     cover_path = os.path.join(COVERS_OUT, f"{sid}.jpg")
-    accent = pa.extract_cover_and_accent(pic_bytes, cover_path)
+    accent = extract_cover_hq(pic_bytes, cover_path)
 
     title = ", ".join(tags.get("TITLE", [sid]))
     artist = ", ".join(tags.get("ARTIST", [""]))
@@ -782,6 +836,7 @@ def build_new_track(sid, src_flac, role, block_id, block_title, stem_index, is_i
     stem_match = stem_index.get(title_norm)
     mp3_dir = os.path.join(AUDIO_MP3_DIR, sid)
     os.makedirs(mp3_dir, exist_ok=True)
+    hifi_enabled = os.path.isdir(HIFI_REPO_DIR)
 
     stems = []
     mixdown_paths = []
@@ -793,12 +848,18 @@ def build_new_track(sid, src_flac, role, block_id, block_title, stem_index, is_i
             out_mp3 = os.path.join(mp3_dir, f"{k}.mp3")
             encode_mp3(stem_match[k], out_mp3)
             mixdown_paths.append(out_mp3)
-            stems.append({
+            st_obj = {
                 "key": k,
                 "label": lbl,
                 "src": f"assets/audio/mp3/{sid}/{k}.mp3?v=8",
                 "defaultGain": 100 if k != "lead" else 40,
-            })
+            }
+            if hifi_enabled:
+                s_info, _, _ = pa.parse_flac_metadata(stem_match[k])
+                out_hifi = os.path.join(HIFI_EXT_AUDIO_DIR, sid, f"{k}.flac")
+                encode_hifi_flac(stem_match[k], out_hifi, bps=s_info.get("bps", 16))
+                st_obj["srcHifi"] = f"{HIFI_BASE_URL}/assets/audio/hifi/{sid}/{k}.flac?v=8"
+            stems.append(st_obj)
         stale_mix = os.path.join(mp3_dir, "mix.mp3")
         if os.path.isfile(stale_mix):
             os.remove(stale_mix)
@@ -809,22 +870,30 @@ def build_new_track(sid, src_flac, role, block_id, block_title, stem_index, is_i
         encode_mp3(src_flac, out_mp3)
         mixdown_paths = [out_mp3]
         rhythm_path = out_mp3
-        stems = [{
+        st_obj = {
             "key": "mix",
             "label": "Pista completa",
             "src": f"assets/audio/mp3/{sid}/mix.mp3?v=8",
             "defaultGain": 100,
-        }]
+        }
+        if hifi_enabled:
+            out_hifi = os.path.join(HIFI_EXT_AUDIO_DIR, sid, "mix.flac")
+            encode_hifi_flac(src_flac, out_hifi, bps=info.get("bps", 16))
+            st_obj["srcHifi"] = f"{HIFI_BASE_URL}/assets/audio/hifi/{sid}/mix.flac?v=8"
+        stems = [st_obj]
         default_preset = {"mix": 100}
 
     src_lrc = os.path.splitext(src_flac)[0] + ".lrc"
+    dst_lrc = os.path.join(LYRICS_OUT, f"{sid}.lrc")
     lrc_rel = None
     lrc_lines = []
     if os.path.isfile(src_lrc):
-        dst_lrc = os.path.join(LYRICS_OUT, f"{sid}.lrc")
         n_src, n_dst = prepare_new_lrc(src_lrc, dst_lrc)
         if n_src != n_dst:
             raise RuntimeError(f"LRC line count mismatch for {sid}: {n_src} != {n_dst}")
+        lrc_rel = f"data/lyrics/{sid}.lrc"
+        lrc_lines = parse_lrc_lines(dst_lrc)
+    elif os.path.isfile(dst_lrc):
         lrc_rel = f"data/lyrics/{sid}.lrc"
         lrc_lines = parse_lrc_lines(dst_lrc)
 
@@ -854,7 +923,7 @@ def build_new_track(sid, src_flac, role, block_id, block_title, stem_index, is_i
         "cover": f"assets/covers/{sid}.jpg",
         "lrc": lrc_rel,
         "hasPhonetics": False,
-        "hasHifi": False,
+        "hasHifi": hifi_enabled,
         "credits": credits,
         "defaultPreset": default_preset,
         "stems": stems,
@@ -1014,13 +1083,25 @@ def main():
         for tid in blk["trackIds"]:
             assert tid in all_ids, f"Missing trackId {tid}"
 
+    hifi_enabled = os.path.isdir(HIFI_REPO_DIR)
     for t in ordered_tracks + interludes:
         assert os.path.isfile(os.path.join(PROJECT_DIR, t["cover"])), f"Missing cover {t['cover']}"
         if t.get("lrc"):
             assert os.path.isfile(os.path.join(PROJECT_DIR, t["lrc"])), f"Missing lrc {t['lrc']}"
+        if hifi_enabled:
+            assert t.get("hasHifi") is True, f"Expected hasHifi=True for {t['id']}"
         for st in t["stems"]:
             p_mp3 = os.path.join(PROJECT_DIR, st["src"].split("?")[0])
             assert os.path.isfile(p_mp3), f"Missing stem {p_mp3}"
+            if hifi_enabled and st.get("srcHifi"):
+                raw_hifi = st["srcHifi"].split("?")[0]
+                if raw_hifi.startswith(HIFI_BASE_URL + "/"):
+                    p_hifi = os.path.join(HIFI_REPO_DIR, raw_hifi[len(HIFI_BASE_URL) + 1:].replace("/", os.sep))
+                else:
+                    p_hifi = os.path.join(PROJECT_DIR, raw_hifi.replace("/", os.sep))
+                assert os.path.isfile(p_hifi), f"Missing Hi-Fi stem {p_hifi}"
+                sz_mb = os.path.getsize(p_hifi) / (1024 * 1024)
+                assert sz_mb < 95.0, f"Hi-Fi file too large ({sz_mb:.2f} MB): {p_hifi}"
 
     tree_bytes = 0
     for dp, dn, fn in os.walk(PROJECT_DIR):
@@ -1029,6 +1110,16 @@ def main():
         for f_name in fn:
             tree_bytes += os.path.getsize(os.path.join(dp, f_name))
     tree_mb = tree_bytes / (1024 * 1024)
+
+    hifi_tree_mb = 0.0
+    if hifi_enabled:
+        hifi_bytes = 0
+        for dp, dn, fn in os.walk(HIFI_REPO_DIR):
+            if ".git" in dn:
+                dn.remove(".git")
+            for f_name in fn:
+                hifi_bytes += os.path.getsize(os.path.join(dp, f_name))
+        hifi_tree_mb = hifi_bytes / (1024 * 1024)
 
     # Print summary table
     print("\n=== ANALYSIS TABLE ===")
@@ -1045,9 +1136,11 @@ def main():
             f"{an['gainDb']:+5.2f}  {an['cueIn']:6.2f} {an['cueOutFull']:6.2f} {an['cueOutQuick']:6.2f} {seg:5.1f}"
         )
 
-    print(f"\nTracks: {len(ordered_tracks)} | Interludes: {len(interludes)} | Total tree size (no .git): {tree_mb:.2f} MB")
+    print(f"\nTracks: {len(ordered_tracks)} | Interludes: {len(interludes)} | Main tree: {tree_mb:.2f} MB | Hi-Fi tree: {hifi_tree_mb:.2f} MB")
     if tree_mb >= 950.0:
         raise RuntimeError(f"Repo tree exceeds 950 MB limit: {tree_mb:.2f} MB")
+    if hifi_enabled and hifi_tree_mb >= 950.0:
+        raise RuntimeError(f"Hi-Fi repo tree exceeds 950 MB limit: {hifi_tree_mb:.2f} MB")
 
 
 if __name__ == "__main__":
