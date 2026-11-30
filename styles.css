@@ -1129,6 +1129,57 @@ button {
   transition: opacity 0.16s ease;
 }
 
+.stem-row-back {
+  row-gap: 6px;
+}
+
+.stem-norm-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(130, 178, 218, 0.28);
+}
+
+.norm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 27px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.norm-led {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 999px;
+  background: rgba(80, 108, 137, 0.34);
+  transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.norm-btn[aria-pressed="true"] {
+  background: rgba(40, 107, 166, 0.14);
+  border-color: rgba(40, 107, 166, 0.45);
+  color: var(--navy-mid);
+  box-shadow: 0 2px 9px rgba(40, 107, 166, 0.13);
+}
+
+.norm-btn[aria-pressed="true"] .norm-led {
+  background: var(--ice-blue);
+  transform: scale(1.22);
+  box-shadow: 0 0 6px rgba(240, 248, 255, 0.95);
+}
+
+.norm-btn.is-suggested:not([aria-pressed="true"]) {
+  border-color: rgba(40, 107, 166, 0.44);
+  background: rgba(235, 246, 255, 0.9);
+  color: var(--navy-mid);
+  box-shadow: 0 0 0 2px rgba(173, 214, 246, 0.32);
+}
+
 .stem-row.is-off {
   opacity: 0.45;
 }
@@ -1626,6 +1677,9 @@ button {
   left: 50%;
   bottom: calc(24px + var(--safe-bottom));
   transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   z-index: 60;
   background: #14283e;
   border: 1px solid rgba(236, 246, 255, 0.35);
@@ -1636,7 +1690,12 @@ button {
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 10px 26px rgba(14, 29, 48, 0.24);
-  animation: floatPop 0.2s ease both;
+  animation: toastPop 0.2s ease both;
+}
+
+@keyframes toastPop {
+  from { opacity: 0; transform: translate(-50%, 8px) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 /* Footer */

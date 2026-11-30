@@ -6,7 +6,9 @@
   const STORAGE_BANNER_KEY = "enp1_noel_ios_banner_dismissed";
   const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
   const STORAGE_QUALITY_KEY = "enp1_noel_quality_v1";
+  const STORAGE_BACK_NORM_KEY = "enp1_noel_back_norm_v1";
 
+  const BACK_NORM_FRAME_SEC = 0.025;
   const SPEED_STEPS = [0.5, 0.65, 0.75, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.25, 1.5];
   const STEM_SHORT_LABEL = {
     inst: "Instrumental",
@@ -43,6 +45,15 @@
     pausedOffset: 0,
     playbackRate: 1.0,
     audioQuality: savedQuality === "hifi" ? "hifi" : "mp3",
+    backNormalize: loadSimpleStorage(STORAGE_BACK_NORM_KEY) === "1",
+    masterSafetyShaper: null,
+    backSafetyShaper: null,
+    backNormGain: null,
+    backNormCurve: null,
+    backNormTimerId: null,
+    backNormMinCtxTime: 0,
+    lastNormFrameIdx: -1,
+    lastBackSoloState: null,
     metronomeEnabled: false,
     metroTimerId: null,
     metroFlashTimers: [],
@@ -194,10 +205,16 @@
     return state.catalog?.tracks?.[state.currentIndex] || null;
   }
 
+  function updateBackNormAttr() {
+    if (!el.panelPlayer) return;
+    el.panelPlayer.dataset.backNorm = state.backNormalize ? "1" : "0";
+  }
+
   function setAudioStateAttrs(ready) {
     if (!el.panelPlayer) return;
     el.panelPlayer.dataset.audioReady = ready ? "1" : "0";
     el.panelPlayer.dataset.audioQuality = state.audioQuality;
+    updateBackNormAttr();
   }
 
   function getSongMix(song) {
@@ -225,6 +242,344 @@
     return st.enabled ? st.gainPct / 100 : 0;
   }
 
+  function createSoftLimiterShaper(ctx, knee, ceiling) {
+    if (!ctx || typeof ctx.createWaveShaper !== "function") return null;
+    try {
+      const shaper = ctx.createWaveShaper();
+      const n = 8193;
+      const half = (n - 1) >> 1;
+      const curve = new Float32Array(n);
+      const span = ceiling - knee;
+      const drive = (1.0 - knee) / span;
+      for (let i = 0; i < n; i++) {
+        const x = (i - half) / half;
+        const ax = Math.abs(x);
+        if (ax <= knee) {
+          curve[i] = x;
+        } else {
+          const over = (ax - knee) / (1.0 - knee);
+          const y = knee + span * Math.tanh(over * drive);
+          curve[i] = x >= 0 ? y : -y;
+        }
+      }
+      curve[half] = 0.0;
+      shaper.curve = curve;
+      shaper.oversample = "none";
+      return shaper;
+    } catch {
+      return null;
+    }
+  }
+
+  function hasBackStem(song) {
+    return Boolean(song?.stems?.some((st) => st.key === "back"));
+  }
+
+  function isBackSoloed(song) {
+    if (!song || !hasBackStem(song)) return false;
+    const mix = getSongMix(song);
+    const back = mix.back;
+    if (!back || !back.enabled || back.gainPct <= 0) return false;
+    return song.stems.every((st) => {
+      if (st.key === "back") return true;
+      const m = mix[st.key];
+      return !m || !m.enabled || m.gainPct <= 0;
+    });
+  }
+
+  function getBackNormScale(song) {
+    return isBackSoloed(song) ? 1.0 : 0.75;
+  }
+
+  function computeBackNormCurve(audioBuffer) {
+    if (!audioBuffer) return null;
+    const sr = audioBuffer.sampleRate || 44100;
+    const nSamples = audioBuffer.length;
+    if (!nSamples) return null;
+
+    const step = Math.max(1, Math.round(sr * BACK_NORM_FRAME_SEC));
+    const frameSec = step / sr;
+    const nFrames = Math.ceil(nSamples / step);
+    const chCount = Math.min(2, audioBuffer.numberOfChannels || 1);
+    const ch0 = audioBuffer.getChannelData(0);
+    const ch1 = chCount > 1 ? audioBuffer.getChannelData(1) : null;
+
+    const rmsSq = new Float64Array(nFrames);
+    const peak = new Float32Array(nFrames);
+
+    for (let i = 0; i < nFrames; i++) {
+      const s0 = i * step;
+      const s1 = Math.min(nSamples, s0 + step);
+      let sumSq = 0;
+      let maxAbs = 0;
+      if (ch1) {
+        for (let s = s0; s < s1; s++) {
+          const a = ch0[s];
+          const b = ch1[s];
+          sumSq += a * a + b * b;
+          const ax = a >= 0 ? a : -a;
+          const bx = b >= 0 ? b : -b;
+          if (ax > maxAbs) maxAbs = ax;
+          if (bx > maxAbs) maxAbs = bx;
+        }
+        rmsSq[i] = sumSq / (2 * (s1 - s0));
+      } else {
+        for (let s = s0; s < s1; s++) {
+          const a = ch0[s];
+          sumSq += a * a;
+          const ax = a >= 0 ? a : -a;
+          if (ax > maxAbs) maxAbs = ax;
+        }
+        rmsSq[i] = sumSq / (s1 - s0);
+      }
+      peak[i] = maxAbs;
+    }
+
+    const csum = new Float64Array(nFrames + 1);
+    for (let i = 0; i < nFrames; i++) {
+      csum[i + 1] = csum[i] + rmsSq[i];
+    }
+
+    const halfWin = Math.round(0.45 / frameSec);
+    const pkWin = Math.round(0.075 / frameSec);
+
+    const TARGET_DB = -17.0;
+    const MAX_GAIN_DB = 26.0;
+    const GATE_LOW_DB = -60.0;
+    const GATE_HIGH_DB = -48.0;
+    const CEILING_LIN = 0.82;
+    const LOG10_INV20 = 20.0 / Math.LN10;
+
+    const localPkDbCap = new Float32Array(nFrames);
+    const gainDb = new Float32Array(nFrames);
+
+    for (let i = 0; i < nFrames; i++) {
+      const lo = Math.max(0, i - halfWin);
+      const hi = Math.min(nFrames, i + halfWin + 1);
+      const meanPower = (csum[hi] - csum[lo]) / Math.max(1, hi - lo);
+      const envRms = Math.sqrt(Math.max(meanPower, 1e-18));
+      const eDb = Math.log(envRms) * LOG10_INV20;
+
+      let desiredDb = 0.0;
+      if (eDb > GATE_LOW_DB) {
+        const t = Math.min(1.0, Math.max(0.0, (eDb - GATE_LOW_DB) / (GATE_HIGH_DB - GATE_LOW_DB)));
+        const gateW = t * t * (3.0 - 2.0 * t);
+        const rawBoost = Math.max(0.0, Math.min(MAX_GAIN_DB, TARGET_DB - eDb));
+        desiredDb = rawBoost * gateW;
+      }
+
+      const pLo = Math.max(0, i - pkWin);
+      const pHi = Math.min(nFrames, i + pkWin + 1);
+      let pkVal = 1e-7;
+      for (let j = pLo; j < pHi; j++) {
+        if (peak[j] > pkVal) pkVal = peak[j];
+      }
+      const maxPkDb = Math.log(CEILING_LIN / pkVal) * LOG10_INV20;
+      localPkDbCap[i] = maxPkDb;
+      gainDb[i] = Math.min(desiredDb, maxPkDb);
+    }
+
+    const maxDrop = 90.0 * frameSec;
+    for (let i = nFrames - 2; i >= 0; i--) {
+      if (gainDb[i] > gainDb[i + 1] + maxDrop) {
+        gainDb[i] = gainDb[i + 1] + maxDrop;
+      }
+    }
+
+    const maxRise = 16.0 * frameSec;
+    for (let i = 1; i < nFrames; i++) {
+      if (gainDb[i] > gainDb[i - 1] + maxRise) {
+        gainDb[i] = gainDb[i - 1] + maxRise;
+      }
+    }
+
+    const curve = new Float32Array(nFrames);
+    for (let i = 0; i < nFrames; i++) {
+      const clampedDb = Math.min(gainDb[i], localPkDbCap[i]);
+      curve[i] = Math.pow(10, clampedDb / 20.0);
+    }
+
+    return { curve, frameSec, nFrames, duration: audioBuffer.duration };
+  }
+
+  function ensureBackNormCurve() {
+    if (state.backNormCurve) return state.backNormCurve;
+    if (!state.buffers.back) return null;
+    state.backNormCurve = computeBackNormCurve(state.buffers.back);
+    return state.backNormCurve;
+  }
+
+  function sampleBackNormGain(songSec, song) {
+    if (!state.backNormalize) return 1.0;
+    const curveObj = ensureBackNormCurve();
+    if (!curveObj || !curveObj.nFrames) return 1.0;
+    const fIdx = Math.max(0, Math.min(curveObj.nFrames - 1, songSec / curveObj.frameSec));
+    const i0 = Math.floor(fIdx);
+    const i1 = Math.min(curveObj.nFrames - 1, i0 + 1);
+    const frac = fIdx - i0;
+    const baseGain = curveObj.curve[i0] * (1.0 - frac) + curveObj.curve[i1] * frac;
+    return baseGain * getBackNormScale(song);
+  }
+
+  function clearBackNormTimer() {
+    if (state.backNormTimerId !== null) {
+      clearInterval(state.backNormTimerId);
+      state.backNormTimerId = null;
+    }
+    state.lastNormFrameIdx = -1;
+    state.backNormMinCtxTime = 0;
+  }
+
+  function scheduleBackNormTicks() {
+    if (!state.backNormalize || !state.isPlaying || !state.audioCtx || !state.backNormGain) return;
+    const song = currentSong();
+    const curveObj = state.backNormCurve;
+    if (!song || !curveObj) return;
+
+    const ctx = state.audioCtx;
+    const param = state.backNormGain.gain;
+    const rate = state.playbackRate || 1.0;
+    const frameSec = curveObj.frameSec;
+    const dur = getSongDuration(song);
+    const curPos = currentPlaybackPosition();
+    const lookaheadEnd = Math.min(dur, curPos + 0.30 * rate);
+
+    const scale = getBackNormScale(song);
+    const maxK = Math.min(curveObj.nFrames - 1, Math.floor(lookaheadEnd / frameSec));
+    const minK = Math.max(0, state.lastNormFrameIdx + 1);
+    const floorTime = Math.max(ctx.currentTime, state.backNormMinCtxTime || 0) + 0.001;
+
+    for (let k = minK; k <= maxK; k++) {
+      const frameSongPos = k * frameSec;
+      const whenCtx = state.playStartCtxTime + (frameSongPos - state.playStartOffset) / rate;
+      if (whenCtx <= floorTime) {
+        state.lastNormFrameIdx = k;
+        continue;
+      }
+      param.linearRampToValueAtTime(curveObj.curve[k] * scale, whenCtx);
+      state.lastNormFrameIdx = k;
+    }
+  }
+
+  function startBackNormScheduler(fromSongPos, anchorCtxTime, isLiveToggle = false) {
+    clearBackNormTimer();
+    const song = currentSong();
+    const ctx = state.audioCtx;
+    const gNode = state.backNormGain;
+    if (!ctx || !gNode || !song || !hasBackStem(song)) return;
+
+    const param = gNode.gain;
+    const now = ctx.currentTime;
+
+    if (!state.backNormalize) {
+      if (isLiveToggle) {
+        const curVal = param.value;
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(curVal, now);
+        param.linearRampToValueAtTime(1.0, now + 0.03);
+      } else {
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(1.0, now);
+      }
+      return;
+    }
+
+    if (!state.isPlaying) return;
+    const curveObj = ensureBackNormCurve();
+    if (!curveObj) return;
+
+    const rate = state.playbackRate || 1.0;
+    const dur = getSongDuration(song);
+    state.lastBackSoloState = isBackSoloed(song);
+
+    if (isLiveToggle) {
+      const curVal = param.value;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(curVal, now);
+      const rampEndCtx = now + 0.03;
+      const rampEndSongPos = Math.min(
+        dur,
+        state.playStartOffset + Math.max(0, rampEndCtx - state.playStartCtxTime) * rate
+      );
+      const targetGain = sampleBackNormGain(rampEndSongPos, song);
+      param.linearRampToValueAtTime(targetGain, rampEndCtx);
+      state.backNormMinCtxTime = rampEndCtx;
+      state.lastNormFrameIdx = Math.floor(rampEndSongPos / curveObj.frameSec);
+    } else {
+      const t0 = Math.max(now, anchorCtxTime || now);
+      const curVal = param.value;
+      param.cancelScheduledValues(now);
+      const initGain = sampleBackNormGain(fromSongPos, song);
+      if (t0 > now + 0.002) {
+        param.setValueAtTime(curVal, now);
+        param.setValueAtTime(initGain, t0);
+      } else {
+        param.setValueAtTime(initGain, now);
+      }
+      state.backNormMinCtxTime = t0;
+      state.lastNormFrameIdx = Math.floor(fromSongPos / curveObj.frameSec);
+    }
+
+    scheduleBackNormTicks();
+    state.backNormTimerId = setInterval(scheduleBackNormTicks, 40);
+  }
+
+  function updateBackNormUI(song = currentSong()) {
+    const btn = document.getElementById("btn-norm-back");
+    if (!btn) return;
+    const isPressed = Boolean(state.backNormalize);
+    btn.setAttribute("aria-pressed", isPressed ? "true" : "false");
+    const soloSuggest = Boolean(song && isBackSoloed(song) && !isPressed);
+    btn.classList.toggle("is-suggested", soloSuggest);
+  }
+
+  function setBackNormalize(enabled, opts = {}) {
+    const next = Boolean(enabled);
+    state.backNormalize = next;
+    saveSimpleStorage(STORAGE_BACK_NORM_KEY, next ? "1" : "0");
+    updateBackNormAttr();
+
+    const song = currentSong();
+    let mixChanged = false;
+    if (next && song && hasBackStem(song)) {
+      const cur = getSongMix(song);
+      if (!cur.back.enabled || cur.back.gainPct === 0) {
+        cur.back.enabled = true;
+        if (cur.back.gainPct === 0) cur.back.gainPct = 100;
+        saveSongMix(song, cur);
+        applyAllStemGains(song);
+        mixChanged = true;
+      }
+      if (state.buffers.back) {
+        ensureBackNormCurve();
+      }
+    }
+
+    if (state.isPlaying && state.audioCtx) {
+      startBackNormScheduler(currentPlaybackPosition(), state.audioCtx.currentTime, true);
+    }
+
+    if (mixChanged && song) {
+      renderMixer(song);
+    } else {
+      updateBackNormUI(song);
+    }
+
+    if (!opts.silent) {
+      showToast(next ? "Voces de fondo normalizadas" : "Volumen original en fondo");
+    }
+  }
+
+  function syncBackNormOnMixChange(song) {
+    updateBackNormUI(song);
+    if (state.isPlaying && state.backNormalize && state.audioCtx) {
+      const soloNow = isBackSoloed(song);
+      if (soloNow !== state.lastBackSoloState) {
+        startBackNormScheduler(currentPlaybackPosition(), state.audioCtx.currentTime, true);
+      }
+    }
+  }
+
   function ensureAudioContext(fromUserGesture = false) {
     if (fromUserGesture) {
       try {
@@ -239,7 +594,14 @@
       state.audioCtx = new Ctx();
       state.masterGain = state.audioCtx.createGain();
       state.masterGain.gain.value = 1.0;
-      state.masterGain.connect(state.audioCtx.destination);
+      state.masterSafetyShaper = createSoftLimiterShaper(state.audioCtx, 0.90, 0.985);
+      state.backSafetyShaper = createSoftLimiterShaper(state.audioCtx, 0.88, 0.958);
+      if (state.masterSafetyShaper) {
+        state.masterGain.connect(state.masterSafetyShaper);
+        state.masterSafetyShaper.connect(state.audioCtx.destination);
+      } else {
+        state.masterGain.connect(state.audioCtx.destination);
+      }
     }
 
     if (fromUserGesture && state.audioCtx.state === "suspended") {
@@ -376,6 +738,7 @@
   function stopSourcesOnly() {
     state.playGen += 1;
     clearMetroTimers();
+    clearBackNormTimer();
     for (const src of state.activeSources) {
       try {
         src.onended = null;
@@ -417,7 +780,32 @@
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = state.playbackRate;
-      src.connect(gNode);
+      if (st.key === "back") {
+        if (!state.backNormGain) {
+          state.backNormGain = ctx.createGain();
+          state.backNormGain.gain.value = 1.0;
+          if (state.backSafetyShaper) {
+            state.backNormGain.connect(state.backSafetyShaper);
+            state.backSafetyShaper.connect(gNode);
+          } else {
+            state.backNormGain.connect(gNode);
+          }
+        } else if (state.backSafetyShaper) {
+          try {
+            state.backSafetyShaper.connect(gNode);
+          } catch {}
+        } else {
+          try {
+            state.backNormGain.connect(gNode);
+          } catch {}
+        }
+        if (state.backNormalize) {
+          ensureBackNormCurve();
+        }
+        src.connect(state.backNormGain);
+      } else {
+        src.connect(gNode);
+      }
       if (idx === 0) {
         src.onended = () => {
           if (gen !== state.playGen || !state.isPlaying) return;
@@ -429,6 +817,7 @@
             selectSong(state.currentIndex + 1, { autoPlay: true });
           } else {
             clearMetroTimers();
+            clearBackNormTimer();
             state.isPlaying = false;
             state.pausedOffset = 0;
             updatePlayIcons();
@@ -441,6 +830,7 @@
     });
 
     startMetronomeScheduler(offset);
+    startBackNormScheduler(offset, when, false);
     updatePlayIcons();
     updateMediaSessionState();
   }
@@ -497,6 +887,9 @@
       }
       if (state.metronomeEnabled && currentSong()?.metronome) {
         startMetronomeScheduler(posAtAnchor);
+      }
+      if (state.backNormalize && hasBackStem(currentSong())) {
+        startBackNormScheduler(posAtAnchor, anchor, anchor <= state.audioCtx.currentTime + 0.002);
       }
     } else {
       state.playbackRate = clamped;
@@ -573,6 +966,15 @@
       state.loopB = null;
     }
     state.buffers = {};
+    state.backNormCurve = null;
+    state.lastBackSoloState = null;
+    if (state.backNormGain) {
+      try { state.backNormGain.disconnect(); } catch {}
+      state.backNormGain = null;
+    }
+    if (state.backSafetyShaper) {
+      try { state.backSafetyShaper.disconnect(); } catch {}
+    }
     for (const g of Object.values(state.gainNodes)) {
       try { g.disconnect(); } catch {}
     }
@@ -621,6 +1023,9 @@
 
       for (const pair of decodedPairs) {
         if (pair) state.buffers[pair[0]] = pair[1];
+      }
+      if (state.backNormalize && state.buffers.back) {
+        ensureBackNormCurve();
       }
       state.isLoading = false;
       el.audioLoadBar.classList.add("hidden");
@@ -948,10 +1353,12 @@
     saveSongMix(song, cur);
     applyAllStemGains(song);
     renderMixer(song);
+    syncBackNormOnMixChange(song);
   }
 
   function renderMixer(song) {
     const mix = getSongMix(song);
+    const soloSuggest = Boolean(isBackSoloed(song) && !state.backNormalize);
 
     el.presetChips.innerHTML = "";
     song.stems.forEach((st) => {
@@ -974,8 +1381,9 @@
       const m = mix[st.key];
       const isOn = m.enabled && m.gainPct > 0;
       const shortName = STEM_SHORT_LABEL[st.key] || st.label;
+      const isBack = st.key === "back";
       const row = document.createElement("div");
-      row.className = `stem-row${isOn ? "" : " is-off"}`;
+      row.className = `stem-row${isBack ? " stem-row-back" : ""}${isOn ? "" : " is-off"}`;
       row.innerHTML = `
         <div class="stem-label-wrap">
           <span class="stem-dot ${escapeHtml(st.key)}"></span>
@@ -983,11 +1391,34 @@
         </div>
         <input class="stem-slider" type="range" min="0" max="100" step="1" value="${m.gainPct}" aria-label="Volumen ${escapeHtml(st.label)}" />
         <span class="stem-pct">${m.gainPct}%</span>
+        ${
+          isBack
+            ? `<div class="stem-norm-row">
+                <button id="btn-norm-back" class="tool-chip norm-btn${soloSuggest ? " is-suggested" : ""}" type="button" aria-pressed="${state.backNormalize ? "true" : "false"}" title="Nivela automáticamente las voces de fondo sin saturar las partes fuertes">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 14v4M9 9v9M14 5v13M19 11v7" />
+                  </svg>
+                  <span class="norm-led" aria-hidden="true"></span>
+                  <span>Normalizar fondo</span>
+                </button>
+              </div>`
+            : ""
+        }
       `;
 
       const pctLabel = row.querySelector(".stem-pct");
       const slider = row.querySelector(".stem-slider");
       const toggleBtn = el.presetChips.querySelector(`.stem-toggle-btn[data-stem="${st.key}"]`);
+
+      if (isBack) {
+        const normBtn = row.querySelector("#btn-norm-back");
+        if (normBtn) {
+          normBtn.addEventListener("click", () => {
+            ensureAudioContext(true);
+            setBackNormalize(!state.backNormalize);
+          });
+        }
+      }
 
       slider.addEventListener("input", () => {
         const val = parseInt(slider.value, 10);
@@ -1005,6 +1436,7 @@
           toggleBtn.setAttribute("aria-pressed", activeNow ? "true" : "false");
         }
         applyAllStemGains(song);
+        syncBackNormOnMixChange(song);
       });
 
       el.stemChannels.appendChild(row);
@@ -1360,6 +1792,7 @@
       delete state.mixBySong[song.id];
       saveJsonStorage(STORAGE_MIX_KEY, state.mixBySong);
       applyAllStemGains(song);
+      setBackNormalize(false, { silent: true });
       renderMixer(song);
       showToast("Todas al 100%");
     });
@@ -1590,8 +2023,8 @@
     if (!("serviceWorker" in navigator)) return;
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !sessionStorage.getItem("enp1_reloaded_v6")) {
-        sessionStorage.setItem("enp1_reloaded_v6", "1");
+      if (hadController && !sessionStorage.getItem("enp1_reloaded_v7")) {
+        sessionStorage.setItem("enp1_reloaded_v7", "1");
         window.location.reload();
       }
     });
@@ -1610,6 +2043,7 @@
     wireEvents();
     updateSpeedUI();
     updateQualityUI();
+    updateBackNormAttr();
     initSnowCanvas();
     setupServiceWorker();
 
