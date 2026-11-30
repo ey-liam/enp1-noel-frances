@@ -1,0 +1,600 @@
+{
+  "eventTitle": "Festival Navideño de Francés · ENP 1",
+  "eventDate": "Miércoles 9 de diciembre · 12:00 pm",
+  "tracks": [
+    {
+      "id": "01-nutcracker",
+      "order": 1,
+      "block": 1,
+      "blockTitle": "Bloque 1 · Apertura y Coro Navideño Francés",
+      "role": "Entrada desde las jardineras",
+      "title": "The Nutcracker, Op. 71a: III. March",
+      "artist": "Pyotr Ilyich Tchaikovsky; Heribert Beissel; Bonn Classical Philharmonic",
+      "album": "El Cascanueces",
+      "year": "2013",
+      "date": "2013-10-01",
+      "label": "Warner Music Group - X5 Music Group",
+      "copyright": "℗© 2013 Warner Music Group - X5 Music Group",
+      "bpm": "138",
+      "key": "Sol mayor (G)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 147.13,
+      "accent": "#8c1715",
+      "cover": "assets/covers/01-nutcracker.jpg",
+      "lrc": "data/lyrics/01-nutcracker.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental (Orquesta)",
+          "src": "assets/audio/01-nutcracker/inst.m4a",
+          "defaultGain": 100
+        }
+      ]
+    },
+    {
+      "id": "02-vive-le-vent",
+      "order": 2,
+      "block": 1,
+      "blockTitle": "Bloque 1 · Apertura y Coro Navideño Francés",
+      "role": "Coro completo",
+      "title": "Vive le vent",
+      "artist": "Les Enfants De Noël",
+      "album": "Merry Christmas In France (30 Songs and Instrumental)",
+      "year": "1970",
+      "date": "1970-01-01",
+      "label": "Musiques & Solutions",
+      "copyright": "℗ Decidement musique, Musiques & Solutions © Musiques & Solutions",
+      "bpm": "98",
+      "key": "Do mayor (C)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 179.74,
+      "accent": "#941616",
+      "cover": "assets/covers/02-vive-le-vent.jpg",
+      "lrc": "data/lyrics/02-vive-le-vent.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 40
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/02-vive-le-vent/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/02-vive-le-vent/back.m4a",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/02-vive-le-vent/lead.m4a",
+          "defaultGain": 40
+        }
+      ]
+    },
+    {
+      "id": "03-enfant-tambour",
+      "order": 3,
+      "block": 1,
+      "blockTitle": "Bloque 1 · Apertura y Coro Navideño Francés",
+      "role": "Coro completo",
+      "title": "L'Enfant Au Tambour",
+      "artist": "Nana Mouskouri",
+      "album": "Les Plus Beaux Noels Du Monde",
+      "year": "2000",
+      "date": "2000-01-01",
+      "label": "Universal Music Division Mercury Records",
+      "copyright": "℗ This Compilation 2000 Mercury Music Group © 2000 Mercury Music Group",
+      "bpm": "134",
+      "key": "Mi mayor (E)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 169.12,
+      "accent": "#1872a1",
+      "cover": "assets/covers/03-enfant-tambour.jpg",
+      "lrc": "data/lyrics/03-enfant-tambour.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 40
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/03-enfant-tambour/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/03-enfant-tambour/back.m4a",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/03-enfant-tambour/lead.m4a",
+          "defaultGain": 40
+        }
+      ]
+    },
+    {
+      "id": "04-je-veux",
+      "order": 4,
+      "block": 2,
+      "blockTitle": "Bloque 2 · Solos de Azamar (Chanson Française)",
+      "role": "Solo Azamar",
+      "title": "Je Veux",
+      "artist": "Zaz; Isabelle Geffroy",
+      "album": "Zaz",
+      "year": "2010",
+      "date": "2010-05-10",
+      "label": "Parlophone (France)",
+      "copyright": "℗© 2010 Play On / Warner Music France, a Warner Music Group Company",
+      "bpm": "155",
+      "key": "Re menor (Dm)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 216.02,
+      "accent": "#168995",
+      "cover": "assets/covers/04-je-veux.jpg",
+      "lrc": "data/lyrics/04-je-veux.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 15
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/04-je-veux/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/04-je-veux/back.m4a",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/04-je-veux/lead.m4a",
+          "defaultGain": 15
+        }
+      ]
+    },
+    {
+      "id": "05-voila",
+      "order": 5,
+      "block": 2,
+      "blockTitle": "Bloque 2 · Solos de Azamar (Chanson Française)",
+      "role": "Solo Azamar (Clímax)",
+      "title": "Voilà (Live)",
+      "artist": "André Rieu; The Johann Strauss Orchestra; Emma Kok",
+      "album": "Voilà (Live)",
+      "year": "2023",
+      "date": "2023-08-11",
+      "label": "André Rieu Productions BV",
+      "copyright": "℗© 2023: André Rieu Productions Holding BV.",
+      "bpm": "Variable",
+      "key": "Re menor (Dm)",
+      "sourceFormat": "48 kHz · 24-bit FLAC",
+      "duration": 298.24,
+      "accent": "#972417",
+      "cover": "assets/covers/05-voila.jpg",
+      "lrc": "data/lyrics/05-voila.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 15
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/05-voila/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/05-voila/back.m4a",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/05-voila/lead.m4a",
+          "defaultGain": 15
+        }
+      ]
+    },
+    {
+      "id": "06-la-vie-en-rose",
+      "order": 6,
+      "block": 3,
+      "blockTitle": "Bloque 3 · Dúos Clásicos Franceses",
+      "role": "Dúo clásico",
+      "title": "La vie en rose",
+      "artist": "Andrea Bocelli; Édith Piaf",
+      "album": "Passione",
+      "year": "2013",
+      "date": "2013-01-29",
+      "label": "Sugar s.r.l. under exclusive licence to Universal International Music B.V.",
+      "copyright": "℗© 2013 Sugar s.r.l., under exclusive licence to Universal International Music BV",
+      "bpm": "80",
+      "key": "Do mayor (C)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 185.25,
+      "accent": "#901833",
+      "cover": "assets/covers/06-la-vie-en-rose.jpg",
+      "lrc": "data/lyrics/06-la-vie-en-rose.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 35
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/06-la-vie-en-rose/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/06-la-vie-en-rose/back.m4a",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/06-la-vie-en-rose/lead.m4a",
+          "defaultGain": 35
+        }
+      ]
+    },
+    {
+      "id": "07-ces-mots-stupides",
+      "order": 7,
+      "block": 3,
+      "blockTitle": "Bloque 3 · Dúos Clásicos Franceses",
+      "role": "Dúo clásico",
+      "title": "Ces mots stupides",
+      "artist": "Sacha Distel; Joanna Shimkus",
+      "album": "Sacha Distel: Crooner",
+      "year": "2014",
+      "date": "2014-11-15",
+      "label": "Prosadis",
+      "copyright": "℗© Prosadis",
+      "bpm": "103",
+      "key": "Mi mayor (E)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 155.98,
+      "accent": "#ae403a",
+      "cover": "assets/covers/07-ces-mots-stupides.jpg",
+      "lrc": "data/lyrics/07-ces-mots-stupides.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 35
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/07-ces-mots-stupides/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/07-ces-mots-stupides/back.m4a",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/07-ces-mots-stupides/lead.m4a",
+          "defaultGain": 35
+        }
+      ]
+    },
+    {
+      "id": "08-de-noche",
+      "order": 8,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
+      "role": "Baile de Botargas / Cortina Rifa",
+      "title": "De Noche En La Ciudad",
+      "artist": "Aleks Syntek",
+      "album": "De Noche En La Ciudad",
+      "year": "2003",
+      "date": "2003-01-01",
+      "label": "EMI México",
+      "copyright": "℗© 2003 EMI Music México, S.A. de C.V.",
+      "bpm": "125",
+      "key": "Si♭ mayor (B♭)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 201.87,
+      "accent": "#167e94",
+      "cover": "assets/covers/08-de-noche.jpg",
+      "lrc": "data/lyrics/08-de-noche.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 40
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/08-de-noche/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/08-de-noche/back.m4a",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/08-de-noche/lead.m4a",
+          "defaultGain": 40
+        }
+      ]
+    },
+    {
+      "id": "09-de-groovy",
+      "order": 9,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
+      "role": "Bonus Botargas (Instrumental escolar)",
+      "title": "De Groovy (Noche En La Ciudad)",
+      "artist": "Aleks Syntek; Dani Flow",
+      "album": "De Groovy (Noche En La Ciudad)",
+      "year": "2026",
+      "date": "2026-11-20",
+      "label": "Universal Music Mexico",
+      "copyright": "℗© 2026 Laboratory Music",
+      "bpm": "122",
+      "key": "Si♭ mayor (B♭)",
+      "sourceFormat": "44.1 kHz · 24-bit FLAC",
+      "duration": 156.81,
+      "accent": "#8c4d3f",
+      "cover": "assets/covers/09-de-groovy.jpg",
+      "lrc": null,
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "lead": 0
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/09-de-groovy/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "lead",
+          "label": "Voces / Acapella",
+          "src": "assets/audio/09-de-groovy/lead.m4a",
+          "defaultGain": 0
+        }
+      ]
+    },
+    {
+      "id": "10-voyage-voyage",
+      "order": 10,
+      "block": 4,
+      "blockTitle": "Bloque 4 · Botargas, Reto Público y Rifa",
+      "role": "Reto Público (Karaoke por boletos)",
+      "title": "Voyage voyage",
+      "artist": "Desireless",
+      "album": "François",
+      "year": "1989",
+      "date": "1989-01-01",
+      "label": "Choice of Music",
+      "copyright": "℗© Choice of Music",
+      "bpm": "124",
+      "key": "Sol♯ menor (G♯m)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 259.89,
+      "accent": "#923615",
+      "cover": "assets/covers/10-voyage-voyage.jpg",
+      "lrc": "data/lyrics/10-voyage-voyage.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "lead": 45
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/10-voyage-voyage/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "lead",
+          "label": "Voces / Acapella",
+          "src": "assets/audio/10-voyage-voyage/lead.m4a",
+          "defaultGain": 45
+        }
+      ]
+    },
+    {
+      "id": "11-navidad-esquina",
+      "order": 11,
+      "block": 5,
+      "blockTitle": "Bloque 5 · Gran Final Navideño Latino",
+      "role": "Dúo Liam + Azamar + Coro",
+      "title": "Navidad en Cada Esquina (It's Beginning To Look A Lot Like Christmas)",
+      "artist": "Camilo, Evaluna Montaner",
+      "album": "Navidad en Cada Esquina (It's Beginning To Look A Lot Like Christmas)",
+      "year": "2024",
+      "date": "2024-11-12",
+      "label": "Sony Music Latin - Hecho a Mano (HAMM)",
+      "copyright": "(P) 2024 Sony Music Entertainment US Latin LLC",
+      "bpm": "91",
+      "key": "Mi mayor (E)",
+      "sourceFormat": "48 kHz · 24-bit FLAC",
+      "duration": 225.15,
+      "accent": "#905f4a",
+      "cover": "assets/covers/11-navidad-esquina.jpg",
+      "lrc": "data/lyrics/11-navidad-esquina.lrc",
+      "credits": [
+        {
+          "role": "Producción",
+          "name": "Camilo, Nicolas Ramírez"
+        },
+        {
+          "role": "Composición",
+          "name": "Meredith Wilson"
+        },
+        {
+          "role": "Letra",
+          "name": "Meredith Wilson"
+        },
+        {
+          "role": "Arreglo",
+          "name": "Camilo, Nicolas Ramírez"
+        },
+        {
+          "role": "Traducción",
+          "name": "Camilo"
+        },
+        {
+          "role": "Mezcla",
+          "name": "Nicolas Ramírez"
+        },
+        {
+          "role": "Masterización",
+          "name": "Adam Ayan"
+        },
+        {
+          "role": "Ingeniería vocal",
+          "name": "Natalia Ramírez"
+        },
+        {
+          "role": "Piano",
+          "name": "Nico González"
+        },
+        {
+          "role": "Bajo",
+          "name": "Oscar Convers"
+        },
+        {
+          "role": "Trombón",
+          "name": "Edwar Montoya"
+        },
+        {
+          "role": "Trompeta",
+          "name": "Yurisbel Hernández Iglesias"
+        },
+        {
+          "role": "Congas",
+          "name": "Orlando Pajan"
+        },
+        {
+          "role": "Bongós",
+          "name": "Frank Fuentes"
+        },
+        {
+          "role": "Timbales",
+          "name": "Reinaldo Gonzalez"
+        },
+        {
+          "role": "Coros",
+          "name": "Frank Fuentes, Yurisbel Hernández Iglesias"
+        }
+      ],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 40
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/11-navidad-esquina/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/11-navidad-esquina/back.m4a",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/11-navidad-esquina/lead.m4a",
+          "defaultGain": 40
+        }
+      ]
+    },
+    {
+      "id": "12-burrito-sabanero",
+      "order": 12,
+      "block": 5,
+      "blockTitle": "Bloque 5 · Gran Final Navideño Latino",
+      "role": "Gran Final Todos + Botargas",
+      "title": "El Burrito Sabanero (Tuki-Tuki)",
+      "artist": "Marco Pastor Estelles",
+      "album": "El Burrito Sabanero",
+      "year": "2016",
+      "date": "2016-02-15",
+      "label": "Contrasena Records S.L",
+      "copyright": "(C) 2016 Contraseña Records",
+      "bpm": "105",
+      "key": "Sol mayor (G)",
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 215.25,
+      "accent": "#15798f",
+      "cover": "assets/covers/12-burrito-sabanero.jpg",
+      "lrc": "data/lyrics/12-burrito-sabanero.lrc",
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "lead": 40
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/12-burrito-sabanero/inst.m4a",
+          "defaultGain": 100
+        },
+        {
+          "key": "lead",
+          "label": "Voces / Acapella",
+          "src": "assets/audio/12-burrito-sabanero/lead.m4a",
+          "defaultGain": 40
+        }
+      ]
+    }
+  ]
+}
