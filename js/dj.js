@@ -180,7 +180,7 @@ export class DJController {
       segStart,
       inSegment: targetNext ? this.getEffectiveSegment(targetNext, nextBlk.transition) : "full",
     });
-    return plan.Ts;
+    return plan.rampStart ?? plan.Ts;
   }
 
   getTransitionPlanPreview(track, cfg, nextTrack = null) {
@@ -965,8 +965,8 @@ export class DJController {
       this.preloadNext(nextTrack);
     }
 
-    // Schedule transition once nextDeck is decoded and within 12s of Ts
-    if (timeToTs <= 12 && this.transitionScheduledKey !== nextTrack.id) {
+    // Schedule transition once nextDeck is decoded and within 14s of Ts
+    if (timeToTs <= 14 && this.transitionScheduledKey !== nextTrack.id) {
       const targetBlk =
         this.activeInterludeTargetBlockId != null
           ? this.getBlock(this.activeInterludeTargetBlockId)

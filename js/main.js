@@ -259,8 +259,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v9")) {
-        sessionStorage.setItem("enp1_reloaded_v9", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v10")) {
+        sessionStorage.setItem("enp1_reloaded_v10", "1");
         window.location.reload();
       }
     });
@@ -305,6 +305,19 @@ class NoelApp {
         this.voteUI?.render();
       },
       deckCount: () => this.engine.decks.size,
+      transitionInfo: () => {
+        const t = this.engine.transition;
+        return t
+          ? {
+              method: t.method,
+              bpmSync: t.bpmSync,
+              rateOutTarget: t.rateOutTarget,
+              rateIn: t.rateIn,
+              outRate: t.outDeck?.currentRate(),
+              inRate: t.inDeck?.currentRate(),
+            }
+          : null;
+      },
       state: () => ({
         mode: this.dj.mode,
         activeTrackId: this.dj.currentTrack?.id || null,
