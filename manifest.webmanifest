@@ -1,23 +1,23 @@
 {
   "name": "Noël ENP 1 · Liam Durán 508",
   "short_name": "Noël ENP 1",
-  "description": "Reproductor sincronizado con pistas independientes (Instrumental, Fondo y Voz) y letras LRC para el Evento Navideño de Francés ENP 1.",
+  "description": "Reproductor navideño con pistas sincronizadas (Instrumental, Fondo y Voz) en 320 kbps y Hi-Fi FLAC, metrónomo y letras LRC para Francés ENP 1.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#090c14",
-  "theme_color": "#090c14",
+  "background_color": "#d6ecff",
+  "theme_color": "#d6ecff",
   "orientation": "portrait-primary",
   "lang": "es-MX",
   "icons": [
     {
-      "src": "./assets/icons/icon-192.png",
+      "src": "./assets/icons/icon-192.png?v=5",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./assets/icons/icon-512.png",
+      "src": "./assets/icons/icon-512.png?v=5",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

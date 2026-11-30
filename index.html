@@ -3,68 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090c14" />
+  <meta name="theme-color" content="#d6ecff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Noël ENP 1" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="description" content="Reproductor con pistas sincronizadas y letras LRC · Noël ENP 1 · Liam Durán 508." />
+  <meta name="description" content="Reproductor navideño con pistas sincronizadas en 320 kbps y Hi-Fi FLAC, metrónomo y letras LRC · Noël ENP 1 · Liam Durán 508." />
 
   <title>Noël ENP 1 · Liam Durán 508</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=5" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="frost-ribbon" aria-hidden="true"></div>
   <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png" alt="" width="34" height="34" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=5" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
-          <h1>Noël ENP 1</h1>
+          <div class="brand-title-row">
+            <h1 class="brand-shimmer">Noël ENP 1</h1>
+            <svg class="brand-sparkle s1" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+              <path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z" />
+            </svg>
+            <svg class="brand-sparkle s2" viewBox="0 0 24 24" width="9" height="9" fill="currentColor" aria-hidden="true">
+              <path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z" />
+            </svg>
+          </div>
           <p id="event-subtitle">Liam Durán 508</p>
         </div>
       </div>
 
       <div class="topbar-actions">
         <button id="btn-snow" class="icon-circle" type="button" aria-pressed="true" title="Nieve navideña" aria-label="Activar o pausar nieve">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2v20M4.93 7l14.14 10M19.07 7 4.93 17" />
             <path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5" />
             <path d="M4.2 10.2 7 9.5 6.3 6.7M19.8 13.8 17 14.5l.7 2.8" />
             <path d="M19.8 10.2 17 9.5l.7-2.8M4.2 13.8 7 14.5l-.7 2.8" />
           </svg>
         </button>
-        <button id="btn-ios-tip" class="icon-circle" type="button" title="Instalar en iPhone" aria-label="Instalar como app en iPhone">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button id="btn-ios-tip" class="icon-pill hidden" type="button" title="Instalar en iPhone" aria-label="Instalar como app en iPhone">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12" />
             <path d="m8 7 4-4 4 4" />
             <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
           </svg>
-        </button>
-        <button id="btn-meta" class="icon-circle accent-outline" type="button" title="Metadatos y créditos" aria-label="Ver metadatos y créditos">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 16v-4" />
-            <path d="M12 8h.01" />
-          </svg>
+          <span>App iOS</span>
         </button>
       </div>
     </header>
 
-    <!-- iOS Install Banner (dismissible) -->
+    <!-- iOS Install Banner (shown only on iOS Safari) -->
     <div id="ios-install-banner" class="ios-banner hidden" role="region" aria-label="Instalar en iPhone">
       <p>
-        <strong>En iPhone:</strong> toca <span class="inline-badge">Compartir</span> y elige <strong>Agregar a pantalla de inicio</strong> para leer letras y fonética sin conexión.
+        <strong>En iPhone:</strong> toca <span class="inline-badge">Compartir</span> y elige <strong>Agregar a pantalla de inicio</strong> para abrirlo como app y leer letras sin conexión.
       </p>
       <button id="btn-close-banner" class="banner-close" type="button" aria-label="Cerrar aviso">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
       </button>
@@ -99,12 +102,12 @@
 
       <!-- Column 2: Reproductor + Mezclador -->
       <section id="panel-player" class="panel panel-player" aria-label="Reproductor y mezcla">
-        <!-- Compact Now Playing Bar (tap for metadata) -->
-        <button id="btn-np-info" class="now-playing-card" type="button" title="Ver metadatos y créditos">
-          <div class="cover-wrap">
-            <img id="np-cover" src="./assets/icons/icon-512.png" alt="Portada del álbum" />
+        <!-- Now Playing Bar with prominent Info button beside artwork -->
+        <div class="now-playing-card">
+          <button id="btn-cover-info" class="cover-wrap" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
+            <img id="np-cover" src="./assets/icons/icon-512.png?v=5" alt="Portada del álbum" />
             <span id="np-order-badge" class="order-badge">#1</span>
-          </div>
+          </button>
 
           <div class="np-details">
             <h2 id="np-title">Cargando repertorio...</h2>
@@ -112,16 +115,17 @@
             <p id="np-subline" class="np-subline">—</p>
           </div>
 
-          <span class="np-chevron" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button id="btn-meta" class="np-info-btn" type="button" title="Ver información y créditos" aria-label="Ver información y créditos de la canción">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
               <path d="M12 16v-4" />
               <path d="M12 8h.01" />
             </svg>
-          </span>
-        </button>
+            <span>Info</span>
+          </button>
+        </div>
 
-        <!-- Scrubber, Transport, Speed & Loop -->
+        <!-- Scrubber, Transport, Speed, Metronome & Loop -->
         <div class="player-core">
           <div class="status-strip">
             <div id="audio-status-text" class="status-text">Selecciona una canción para empezar</div>
@@ -152,8 +156,8 @@
               <span>10</span>
             </button>
             <button id="btn-play" class="play-btn" type="button" title="Reproducir o pausar" aria-label="Reproducir o pausar">
-              <svg id="icon-play" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-              <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+              <svg id="icon-play" viewBox="0 0 24 24" width="27" height="27" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+              <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" width="27" height="27" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
             </button>
             <button id="btn-fwd10" class="ctrl-btn skip-btn" type="button" title="Adelantar 10 segundos" aria-label="Adelantar 10 segundos">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -171,6 +175,15 @@
               <button id="btn-speed-up" type="button" title="Más rápido" aria-label="Aumentar velocidad">+</button>
             </div>
 
+            <button id="btn-metronome" class="tool-chip metro-btn hidden" type="button" aria-pressed="false" title="Metrónomo sincronizado con el tempo">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 20 10.5 4h3L18 20Z" />
+                <path d="M12 16 17 7" />
+              </svg>
+              <span id="metro-led" class="metro-led" aria-hidden="true"></span>
+              <span>Metrónomo</span>
+            </button>
+
             <div class="loop-controls">
               <button id="btn-loop-a" class="tool-chip" type="button" title="Marcar inicio de bucle">A</button>
               <button id="btn-loop-b" class="tool-chip" type="button" title="Marcar fin de bucle">B</button>
@@ -183,11 +196,17 @@
           </div>
         </div>
 
-        <!-- Minimalist Stem Mixer (3 toggle buttons + slim sliders) -->
+        <!-- Stem Mixer + Quality Switcher (320k MP3 / Hi-Fi FLAC) -->
         <div id="mixer-section" class="mixer-section">
           <div class="mixer-header">
             <h3>Pistas</h3>
-            <button id="btn-reset-mix" class="tool-chip subtle" type="button" title="Restablecer todas las pistas al 100%">100%</button>
+            <div class="mixer-actions">
+              <div class="quality-switch" role="group" aria-label="Calidad de audio">
+                <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true" title="MP3 320 kbps">320k</button>
+                <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false" title="FLAC Hi-Fi sin pérdida">Hi-Fi</button>
+              </div>
+              <button id="btn-reset-mix" class="tool-chip subtle" type="button" title="Restablecer todas las pistas al 100%">100%</button>
+            </div>
           </div>
 
           <div id="preset-chips" class="stem-toggle-row" role="group" aria-label="Activar o desactivar pistas"></div>
@@ -200,7 +219,7 @@
         <div class="panel-header lyrics-header">
           <div class="lyrics-title-wrap">
             <h2>Letra</h2>
-            <span id="lyrics-sub" class="lyrics-status-dot hidden"></span>
+            <span id="lyrics-sub" class="lyrics-status-badge hidden"></span>
           </div>
           <div class="lyrics-actions">
             <button id="btn-phonetics" class="tool-chip hidden" type="button" aria-pressed="false" title="Mostrar pronunciación fonética">Fonética</button>
@@ -237,7 +256,7 @@
     <!-- Mobile Persistent Mini-Player (shown on Repertorio tab) -->
     <div id="mini-player" class="mini-player hidden" role="region" aria-label="Mini reproductor">
       <button id="mini-open-player" class="mini-info" type="button">
-        <img id="mini-cover" src="./assets/icons/icon-192.png" alt="" />
+        <img id="mini-cover" src="./assets/icons/icon-192.png?v=5" alt="" />
         <div class="mini-text">
           <strong id="mini-title">—</strong>
           <span id="mini-artist">—</span>
@@ -245,11 +264,11 @@
       </button>
       <div class="mini-actions">
         <button id="mini-play" class="mini-play-btn" type="button" aria-label="Reproducir o pausar">
-          <svg id="mini-icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-          <svg id="mini-icon-pause" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          <svg id="mini-icon-play" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          <svg id="mini-icon-pause" class="hidden" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
         </button>
         <button id="mini-next" class="mini-next-btn" type="button" aria-label="Siguiente canción">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
         </button>
       </div>
     </div>
@@ -260,8 +279,8 @@
     <div class="modal-sheet">
       <div class="modal-handle" aria-hidden="true"></div>
       <div class="modal-header">
-        <h3>Metadatos y Créditos</h3>
-        <button id="btn-close-meta" class="modal-close" type="button" aria-label="Cerrar metadatos">
+        <h3>Información y Créditos</h3>
+        <button id="btn-close-meta" class="modal-close" type="button" aria-label="Cerrar información">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
@@ -270,7 +289,7 @@
 
       <div class="modal-body">
         <div class="modal-hero">
-          <img id="modal-cover" src="./assets/icons/icon-512.png" alt="Portada del álbum" />
+          <img id="modal-cover" src="./assets/icons/icon-512.png?v=5" alt="Portada del álbum" />
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
             <h4 id="modal-song-title">—</h4>
@@ -291,6 +310,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

@@ -1,16 +1,16 @@
-const CACHE_NAME = "noel-enp1-v4";
+const CACHE_NAME = "noel-enp1-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=4",
-  "./app.js?v=4",
+  "./styles.css?v=5",
+  "./app.js?v=5",
   "./manifest.webmanifest",
   "./data/catalog.json",
   "./data/phonetics.json",
-  "./assets/icons/apple-touch-icon.png",
-  "./assets/icons/icon-192.png",
-  "./assets/icons/icon-512.png",
-  "./assets/icons/favicon.png",
+  "./assets/icons/apple-touch-icon.png?v=5",
+  "./assets/icons/icon-192.png?v=5",
+  "./assets/icons/icon-512.png?v=5",
+  "./assets/icons/favicon.png?v=5",
   "./assets/covers/01-nutcracker.jpg",
   "./assets/covers/02-vive-le-vent.jpg",
   "./assets/covers/03-enfant-tambour.jpg",
@@ -40,9 +40,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(
-        APP_SHELL.map((u) =>
-          cache.add(new Request(u, { cache: "reload" }))
-        )
+        APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
       )
     )
   );
@@ -63,13 +61,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const isStaticMedia =
-    url.pathname.includes("/assets/audio/") ||
-    url.pathname.includes("/assets/covers/") ||
-    url.pathname.includes("/assets/icons/");
+  // Heavy MP3/FLAC stems bypass SW CacheStorage to avoid iOS quota eviction (browser HTTP cache handles them)
+  if (url.pathname.includes("/assets/audio/")) {
+    return;
+  }
 
-  // Cache-first for heavy audio stems, covers, and app icons
-  if (isStaticMedia) {
+  // Cache-first for lightweight covers and app icons
+  if (url.pathname.includes("/assets/covers/") || url.pathname.includes("/assets/icons/")) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
@@ -85,7 +83,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first (bypassing HTTP cache) for HTML, CSS, JS, JSON, and LRC so reloads always get updates
+  // Network-first (bypassing HTTP disk cache) for HTML, CSS, JS, JSON, and LRC
   event.respondWith(
     fetch(event.request, { cache: "no-cache" })
       .then((resp) => {

@@ -17,6 +17,7 @@
       "copyright": "℗© 2013 Warner Music Group - X5 Music Group",
       "bpm": "138",
       "key": "Sol mayor (G)",
+      "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 147.13,
       "accent": "#8c1715",
@@ -31,7 +32,8 @@
         {
           "key": "inst",
           "label": "Instrumental (Orquesta)",
-          "src": "assets/audio/01-nutcracker/inst.m4a?v=4",
+          "src": "assets/audio/mp3/01-nutcracker/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/01-nutcracker/inst.flac?v=5",
           "defaultGain": 100
         }
       ]
@@ -51,6 +53,11 @@
       "copyright": "℗ Decidement musique, Musiques & Solutions © Musiques & Solutions",
       "bpm": "98",
       "key": "Do mayor (C)",
+      "metronome": {
+        "bpm": 98.0,
+        "offset": 0.315,
+        "beatsPerBar": 4
+      },
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 179.74,
       "accent": "#941616",
@@ -67,19 +74,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/02-vive-le-vent/inst.m4a?v=4",
+          "src": "assets/audio/mp3/02-vive-le-vent/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/02-vive-le-vent/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/02-vive-le-vent/back.m4a?v=4",
+          "src": "assets/audio/mp3/02-vive-le-vent/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/02-vive-le-vent/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/02-vive-le-vent/lead.m4a?v=4",
+          "src": "assets/audio/mp3/02-vive-le-vent/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/02-vive-le-vent/lead.flac?v=5",
           "defaultGain": 40
         }
       ]
@@ -99,6 +109,7 @@
       "copyright": "℗ This Compilation 2000 Mercury Music Group © 2000 Mercury Music Group",
       "bpm": "134",
       "key": "Mi mayor (E)",
+      "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 169.12,
       "accent": "#1872a1",
@@ -115,19 +126,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/03-enfant-tambour/inst.m4a?v=4",
+          "src": "assets/audio/mp3/03-enfant-tambour/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/03-enfant-tambour/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/03-enfant-tambour/back.m4a?v=4",
+          "src": "assets/audio/mp3/03-enfant-tambour/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/03-enfant-tambour/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/03-enfant-tambour/lead.m4a?v=4",
+          "src": "assets/audio/mp3/03-enfant-tambour/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/03-enfant-tambour/lead.flac?v=5",
           "defaultGain": 40
         }
       ]
@@ -147,6 +161,11 @@
       "copyright": "℗© 2010 Play On / Warner Music France, a Warner Music Group Company",
       "bpm": "155",
       "key": "Re menor (Dm)",
+      "metronome": {
+        "bpm": 155.0,
+        "offset": 0.552,
+        "beatsPerBar": 4
+      },
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 216.02,
       "accent": "#168995",
@@ -163,19 +182,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/04-je-veux/inst.m4a?v=4",
+          "src": "assets/audio/mp3/04-je-veux/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/04-je-veux/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/04-je-veux/back.m4a?v=4",
+          "src": "assets/audio/mp3/04-je-veux/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/04-je-veux/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/04-je-veux/lead.m4a?v=4",
+          "src": "assets/audio/mp3/04-je-veux/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/04-je-veux/lead.flac?v=5",
           "defaultGain": 15
         }
       ]
@@ -195,6 +217,7 @@
       "copyright": "℗© 2023: André Rieu Productions Holding BV.",
       "bpm": "Variable",
       "key": "Re menor (Dm)",
+      "metronome": null,
       "sourceFormat": "48 kHz · 24-bit FLAC",
       "duration": 298.24,
       "accent": "#972417",
@@ -211,19 +234,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/05-voila/inst.m4a?v=4",
+          "src": "assets/audio/mp3/05-voila/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/05-voila/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/05-voila/back.m4a?v=4",
+          "src": "assets/audio/mp3/05-voila/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/05-voila/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/05-voila/lead.m4a?v=4",
+          "src": "assets/audio/mp3/05-voila/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/05-voila/lead.flac?v=5",
           "defaultGain": 15
         }
       ]
@@ -243,6 +269,7 @@
       "copyright": "℗© 2013 Sugar s.r.l., under exclusive licence to Universal International Music BV",
       "bpm": "80",
       "key": "Do mayor (C)",
+      "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 185.25,
       "accent": "#901833",
@@ -259,19 +286,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/06-la-vie-en-rose/inst.m4a?v=4",
+          "src": "assets/audio/mp3/06-la-vie-en-rose/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/06-la-vie-en-rose/back.m4a?v=4",
+          "src": "assets/audio/mp3/06-la-vie-en-rose/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/06-la-vie-en-rose/lead.m4a?v=4",
+          "src": "assets/audio/mp3/06-la-vie-en-rose/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/lead.flac?v=5",
           "defaultGain": 35
         }
       ]
@@ -291,6 +321,11 @@
       "copyright": "℗© Prosadis",
       "bpm": "103",
       "key": "Mi mayor (E)",
+      "metronome": {
+        "bpm": 102.66,
+        "offset": 0.915,
+        "beatsPerBar": 4
+      },
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 155.98,
       "accent": "#ae403a",
@@ -307,19 +342,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/07-ces-mots-stupides/inst.m4a?v=4",
+          "src": "assets/audio/mp3/07-ces-mots-stupides/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/07-ces-mots-stupides/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/07-ces-mots-stupides/back.m4a?v=4",
+          "src": "assets/audio/mp3/07-ces-mots-stupides/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/07-ces-mots-stupides/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/07-ces-mots-stupides/lead.m4a?v=4",
+          "src": "assets/audio/mp3/07-ces-mots-stupides/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/07-ces-mots-stupides/lead.flac?v=5",
           "defaultGain": 35
         }
       ]
@@ -339,6 +377,11 @@
       "copyright": "℗© 2003 EMI Music México, S.A. de C.V.",
       "bpm": "125",
       "key": "Sib mayor (Bb)",
+      "metronome": {
+        "bpm": 125.0,
+        "offset": 0.173,
+        "beatsPerBar": 4
+      },
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 201.87,
       "accent": "#167e94",
@@ -355,19 +398,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/08-de-noche/inst.m4a?v=4",
+          "src": "assets/audio/mp3/08-de-noche/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/08-de-noche/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/08-de-noche/back.m4a?v=4",
+          "src": "assets/audio/mp3/08-de-noche/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/08-de-noche/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/08-de-noche/lead.m4a?v=4",
+          "src": "assets/audio/mp3/08-de-noche/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/08-de-noche/lead.flac?v=5",
           "defaultGain": 40
         }
       ]
@@ -387,6 +433,11 @@
       "copyright": "℗© 2026 Laboratory Music",
       "bpm": "122",
       "key": "Sib mayor (Bb)",
+      "metronome": {
+        "bpm": 122.0,
+        "offset": 0.524,
+        "beatsPerBar": 4
+      },
       "sourceFormat": "44.1 kHz · 24-bit FLAC",
       "duration": 156.81,
       "accent": "#8c4d3f",
@@ -402,13 +453,15 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/09-de-groovy/inst.m4a?v=4",
+          "src": "assets/audio/mp3/09-de-groovy/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/09-de-groovy/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "lead",
           "label": "Voces / Acapella",
-          "src": "assets/audio/09-de-groovy/lead.m4a?v=4",
+          "src": "assets/audio/mp3/09-de-groovy/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/09-de-groovy/lead.flac?v=5",
           "defaultGain": 0
         }
       ]
@@ -428,6 +481,7 @@
       "copyright": "℗© Choice of Music",
       "bpm": "124",
       "key": "Sol# menor (G#m)",
+      "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 259.89,
       "accent": "#923615",
@@ -443,13 +497,15 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/10-voyage-voyage/inst.m4a?v=4",
+          "src": "assets/audio/mp3/10-voyage-voyage/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/10-voyage-voyage/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "lead",
           "label": "Voces / Acapella",
-          "src": "assets/audio/10-voyage-voyage/lead.m4a?v=4",
+          "src": "assets/audio/mp3/10-voyage-voyage/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/10-voyage-voyage/lead.flac?v=5",
           "defaultGain": 45
         }
       ]
@@ -469,6 +525,7 @@
       "copyright": "(P) 2024 Sony Music Entertainment US Latin LLC",
       "bpm": "91",
       "key": "Mi mayor (E)",
+      "metronome": null,
       "sourceFormat": "48 kHz · 24-bit FLAC",
       "duration": 225.15,
       "accent": "#905f4a",
@@ -550,19 +607,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/11-navidad-esquina/inst.m4a?v=4",
+          "src": "assets/audio/mp3/11-navidad-esquina/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/11-navidad-esquina/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/11-navidad-esquina/back.m4a?v=4",
+          "src": "assets/audio/mp3/11-navidad-esquina/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/11-navidad-esquina/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/11-navidad-esquina/lead.m4a?v=4",
+          "src": "assets/audio/mp3/11-navidad-esquina/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/11-navidad-esquina/lead.flac?v=5",
           "defaultGain": 40
         }
       ]
@@ -582,6 +642,11 @@
       "copyright": "(C) 2016 Contraseña Records",
       "bpm": "105",
       "key": "Sol mayor (G)",
+      "metronome": {
+        "bpm": 105.0,
+        "offset": 0.483,
+        "beatsPerBar": 4
+      },
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
       "duration": 215.12,
       "accent": "#15798f",
@@ -598,19 +663,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/12-burrito-sabanero/inst.m4a?v=4",
+          "src": "assets/audio/mp3/12-burrito-sabanero/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/12-burrito-sabanero/inst.flac?v=5",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/12-burrito-sabanero/back.m4a?v=4",
+          "src": "assets/audio/mp3/12-burrito-sabanero/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/12-burrito-sabanero/back.flac?v=5",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/12-burrito-sabanero/lead.m4a?v=4",
+          "src": "assets/audio/mp3/12-burrito-sabanero/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/12-burrito-sabanero/lead.flac?v=5",
           "defaultGain": 40
         }
       ]

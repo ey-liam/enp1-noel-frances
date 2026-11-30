@@ -1,12 +1,14 @@
 import colorsys
 import io
 import json
+import math
 import os
 import re
+import shutil
 import struct
 import subprocess
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 import imageio_ffmpeg
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
@@ -40,6 +42,7 @@ SONGS = [
         "role": "Entrada desde las jardineras",
         "bpm": "138",
         "key": "Sol mayor (G)",
+        "metronome": None,
         "root": os.path.join(MUSIC_DIR, "The Nutcracker March.flac"),
         "target_lufs": -14.5,
         "stems": [
@@ -56,6 +59,7 @@ SONGS = [
         "role": "Coro completo",
         "bpm": "98",
         "key": "Do mayor (C)",
+        "metronome": {"bpm": 98.0, "offset": 0.315, "beatsPerBar": 4},
         "root": os.path.join(MUSIC_DIR, "Vive le vent.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -75,6 +79,7 @@ SONGS = [
         "role": "Coro completo",
         "bpm": "134",
         "key": "Mi mayor (E)",
+        "metronome": None,
         "root": os.path.join(MUSIC_DIR, "L'Enfant Au Tambour.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -95,6 +100,7 @@ SONGS = [
         "role": "Solo Azamar",
         "bpm": "155",
         "key": "Re menor (Dm)",
+        "metronome": {"bpm": 155.0, "offset": 0.552, "beatsPerBar": 4},
         "root": os.path.join(MUSIC_DIR, "Je Veux.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -114,6 +120,7 @@ SONGS = [
         "role": "Solo Azamar (Clímax)",
         "bpm": "Variable",
         "key": "Re menor (Dm)",
+        "metronome": None,
         "root": os.path.join(MUSIC_DIR, "Voilà (Live).flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -134,6 +141,7 @@ SONGS = [
         "role": "Dúo clásico",
         "bpm": "80",
         "key": "Do mayor (C)",
+        "metronome": None,
         "root": os.path.join(MUSIC_DIR, "Édith Piaf - La vie en rose.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -153,6 +161,7 @@ SONGS = [
         "role": "Dúo clásico",
         "bpm": "103",
         "key": "Mi mayor (E)",
+        "metronome": {"bpm": 102.66, "offset": 0.915, "beatsPerBar": 4},
         "root": os.path.join(MUSIC_DIR, "Joanna Shimkus - Ces mots stupides.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -173,6 +182,7 @@ SONGS = [
         "role": "Baile de Botargas / Cortina Rifa",
         "bpm": "125",
         "key": "Sib mayor (Bb)",
+        "metronome": {"bpm": 125.0, "offset": 0.173, "beatsPerBar": 4},
         "root": os.path.join(MUSIC_DIR, "De Noche En La Ciudad.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -191,6 +201,7 @@ SONGS = [
         "role": "Bonus Botargas (Instrumental escolar)",
         "bpm": "122",
         "key": "Sib mayor (Bb)",
+        "metronome": {"bpm": 122.0, "offset": 0.524, "beatsPerBar": 4},
         "root": os.path.join(MUSIC_DIR, "De Groovy (Noche En La Ciudad).flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -208,6 +219,7 @@ SONGS = [
         "role": "Reto Público (Karaoke por boletos)",
         "bpm": "124",
         "key": "Sol# menor (G#m)",
+        "metronome": None,
         "root": os.path.join(MUSIC_DIR, "Voyage voyage.flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -226,6 +238,7 @@ SONGS = [
         "role": "Dúo Liam + Azamar + Coro",
         "bpm": "91",
         "key": "Mi mayor (E)",
+        "metronome": None,
         "root": os.path.join(MUSIC_DIR, "Navidad en Cada Esquina (It's Beginning To Look A Lot Like Christmas).flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -245,6 +258,7 @@ SONGS = [
         "role": "Gran Final Todos + Botargas",
         "bpm": "105",
         "key": "Sol mayor (G)",
+        "metronome": {"bpm": 105.0, "offset": 0.483, "beatsPerBar": 4},
         "root": os.path.join(MUSIC_DIR, "Marco Pastor Estelles - El Burrito Sabanero (Tuki-Tuki).flac"),
         "target_lufs": -14.0,
         "stems": [
@@ -351,68 +365,136 @@ def extract_cover_and_accent(pic_bytes, out_path):
     return f"#{int(r*255):02x}{int(g*255):02x}{int(b*255):02x}"
 
 
+def draw_snowflake_layer(size):
+    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    cx = cy = size * 0.5
+
+    def line_cap(p0, p1, w, col):
+        d.line([p0, p1], fill=col, width=w)
+        r = w * 0.5
+        for px, py in (p0, p1):
+            d.ellipse([px - r, py - r, px + r, py + r], fill=col)
+
+    white = (255, 255, 255, 252)
+    ice = (228, 244, 255, 240)
+
+    # Secondary diagonal crystal spokes (30 deg offsets)
+    for k in range(6):
+        ang = math.radians(k * 60.0 + 30.0)
+        ux, uy = math.cos(ang), math.sin(ang)
+        end = (cx + ux * 172, cy + uy * 172)
+        line_cap((cx, cy), end, 14, ice)
+        # Small crystal diamond at tip
+        px, py = ux, uy
+        nx, ny = -uy, ux
+        tip = (
+            (cx + px * 194, cy + py * 194),
+            (cx + px * 170 + nx * 16, cy + py * 170 + ny * 16),
+            (cx + px * 146, cy + py * 146),
+            (cx + px * 170 - nx * 16, cy + py * 170 - ny * 16),
+        )
+        d.polygon(tip, fill=ice)
+
+    # Primary 6 snowflake arms with symmetrical chevron branches
+    for k in range(6):
+        a = math.radians(k * 60.0 - 90.0)
+        ux, uy = math.cos(a), math.sin(a)
+        p_end = (cx + ux * 356, cy + uy * 356)
+        line_cap((cx, cy), p_end, 26, white)
+
+        # Two pairs of chevron branches + outer fine ticks
+        for dist, blen, bw in ((170, 114, 19), (264, 78, 16), (324, 42, 12)):
+            bx, by = cx + ux * dist, cy + uy * dist
+            for side in (-1.0, 1.0):
+                ba = a + side * math.radians(52.0)
+                ex = bx + math.cos(ba) * blen
+                ey = by + math.sin(ba) * blen
+                line_cap((bx, by), (ex, ey), bw, white)
+
+        # Diamond crystal spearhead at tip
+        nx, ny = -uy, ux
+        spear = (
+            (cx + ux * 388, cy + uy * 388),
+            (cx + ux * 354 + nx * 20, cy + uy * 354 + ny * 20),
+            (cx + ux * 324, cy + uy * 324),
+            (cx + ux * 354 - nx * 20, cy + uy * 354 - ny * 20),
+        )
+        d.polygon(spear, fill=white)
+
+    return layer
+
+
 def generate_pwa_icons():
     os.makedirs(ICONS_OUT, exist_ok=True)
-    size = 512
-    img = Image.new("RGB", (size, size), (10, 15, 29))
-    draw = ImageDraw.Draw(img)
+    S = 1024
 
-    # Subtle radial glow background
-    yy, xx = np.mgrid[0:size, 0:size]
-    cx, cy = size * 0.5, size * 0.44
-    dist = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / (size * 0.68)
-    glow = np.clip(1.0 - dist, 0.0, 1.0) ** 1.8
-    bg = np.zeros((size, size, 3), dtype=np.uint8)
-    bg[:, :, 0] = np.clip(10 + glow * 34, 0, 255).astype(np.uint8)
-    bg[:, :, 1] = np.clip(15 + glow * 44, 0, 255).astype(np.uint8)
-    bg[:, :, 2] = np.clip(29 + glow * 72, 0, 255).astype(np.uint8)
-    img = Image.fromarray(bg, "RGB")
-    draw = ImageDraw.Draw(img)
+    # Luminous sky-blue winter radial gradient
+    yy, xx = np.mgrid[0:S, 0:S]
+    cx = cy = S * 0.5
+    dist = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / (S * 0.707)
+    t = np.clip(dist, 0.0, 1.0) ** 1.18
+    c_in = np.array([234.0, 247.0, 255.0])   # soft snow-sky center
+    c_mid = np.array([138.0, 200.0, 244.0])  # clear pale celeste
+    c_out = np.array([46.0, 118.0, 186.0])   # crisp winter sky edge
+    bg = np.zeros((S, S, 3), dtype=np.uint8)
+    for ch in range(3):
+        vals = np.where(
+            t < 0.52,
+            c_in[ch] + (c_mid[ch] - c_in[ch]) * (t / 0.52),
+            c_mid[ch] + (c_out[ch] - c_mid[ch]) * ((t - 0.52) / 0.48),
+        )
+        bg[:, :, ch] = np.clip(vals, 0, 255).astype(np.uint8)
 
-    # Outer golden ring
-    pad = 46
-    draw.ellipse([pad, pad, size - pad, size - pad], outline=(236, 193, 98), width=10)
-    draw.ellipse([pad + 20, pad + 20, size - pad - 20, size - pad - 20], outline=(82, 128, 200), width=3)
+    base = Image.fromarray(bg, "RGB").convert("RGBA")
 
-    # 8-point subtle star / audio bars motif in center
-    bars = [0.34, 0.62, 0.92, 0.54, 0.80, 0.45, 0.68]
-    bar_w = 18
-    gap = 14
-    total_w = len(bars) * bar_w + (len(bars) - 1) * gap
-    start_x = (size - total_w) // 2
-    base_y = 290
-    for idx, bh in enumerate(bars):
-        h_px = int(bh * 135)
-        x0 = start_x + idx * (bar_w + gap)
-        y0 = base_y - h_px
-        col = (242, 201, 108) if idx in (2, 4) else (245, 247, 252)
-        draw.rounded_rectangle([x0, y0, x0 + bar_w, base_y], radius=9, fill=col)
+    # Outer frosted white & champagne-gold perimeter rings
+    ring_layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(ring_layer)
+    rd.ellipse([54, 54, S - 54, S - 54], outline=(255, 255, 255, 190), width=10)
+    rd.ellipse([76, 76, S - 76, S - 76], outline=(222, 184, 92, 180), width=5)
+    base = Image.alpha_composite(base, ring_layer)
 
-    # Four-point North Star top-right
-    sx, sy = 368, 134
-    r_big, r_sm = 32, 8
-    pts = [
-        (sx, sy - r_big), (sx + r_sm, sy - r_sm),
-        (sx + r_big, sy), (sx + r_sm, sy + r_sm),
-        (sx, sy + r_big), (sx - r_sm, sy + r_sm),
-        (sx - r_big, sy), (sx - r_sm, sy - r_sm),
-    ]
-    draw.polygon(pts, fill=(246, 211, 118))
+    # Snowflake + soft icy drop shadow
+    flake = draw_snowflake_layer(S)
+    shadow_alpha = flake.getchannel("A")
+    shadow = Image.new("RGBA", (S, S), (18, 66, 118, 0))
+    shadow.putalpha(shadow_alpha.point(lambda a: int(a * 0.30)))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=14))
+    shadow_off = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    shadow_off.paste(shadow, (0, 10))
+    base = Image.alpha_composite(base, shadow_off)
+    base = Image.alpha_composite(base, flake)
 
-    # Label text "NOËL · ENP 1"
-    try:
-        font = ImageFont.truetype(r"C:\Windows\Fonts\segoeuib.ttf", 44)
-    except Exception:
+    # Central frosted medallion + bold crimson serif "1" (Prepa 1)
+    med = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    md = ImageDraw.Draw(med)
+    mr = 132
+    md.ellipse([cx - mr - 4, cy - mr + 6, cx + mr + 4, cy + mr + 14], fill=(16, 60, 108, 70))
+    med = med.filter(ImageFilter.GaussianBlur(radius=10))
+    md = ImageDraw.Draw(med)
+    md.ellipse([cx - mr, cy - mr, cx + mr, cy + mr], fill=(252, 254, 255, 252), outline=(216, 172, 74, 255), width=10)
+    md.ellipse([cx - mr + 14, cy - mr + 14, cx + mr - 14, cy + mr - 14], outline=(168, 212, 246, 180), width=3)
+
+    font = None
+    for fpath in (r"C:\Windows\Fonts\georgiab.ttf", r"C:\Windows\Fonts\timesbd.ttf", r"C:\Windows\Fonts\segoeuib.ttf"):
+        if os.path.isfile(fpath):
+            font = ImageFont.truetype(fpath, 184)
+            break
+    if font is None:
         font = ImageFont.load_default()
-    txt = "NOËL · ENP 1"
-    bbox = draw.textbbox((0, 0), txt, font=font)
-    tw = bbox[2] - bbox[0]
-    draw.text(((size - tw) // 2, 336), txt, font=font, fill=(244, 247, 252))
 
-    img.save(os.path.join(ICONS_OUT, "icon-512.png"), "PNG", optimize=True)
-    img.resize((192, 192), Image.Resampling.LANCZOS).save(os.path.join(ICONS_OUT, "icon-192.png"), "PNG", optimize=True)
-    img.resize((180, 180), Image.Resampling.LANCZOS).save(os.path.join(ICONS_OUT, "apple-touch-icon.png"), "PNG", optimize=True)
-    img.resize((64, 64), Image.Resampling.LANCZOS).save(os.path.join(ICONS_OUT, "favicon.png"), "PNG", optimize=True)
+    txt = "1"
+    bb = md.textbbox((0, 0), txt, font=font)
+    tx = cx - (bb[0] + bb[2]) * 0.5
+    ty = cy - (bb[1] + bb[3]) * 0.5 - 2
+    md.text((tx, ty), txt, font=font, fill=(184, 26, 48, 255))
+
+    base = Image.alpha_composite(base, med).convert("RGB")
+    base.resize((512, 512), Image.Resampling.LANCZOS).save(os.path.join(ICONS_OUT, "icon-512.png"), "PNG", optimize=True)
+    base.resize((192, 192), Image.Resampling.LANCZOS).save(os.path.join(ICONS_OUT, "icon-192.png"), "PNG", optimize=True)
+    base.resize((180, 180), Image.Resampling.LANCZOS).save(os.path.join(ICONS_OUT, "apple-touch-icon.png"), "PNG", optimize=True)
+    base.resize((64, 64), Image.Resampling.LANCZOS).save(os.path.join(ICONS_OUT, "favicon.png"), "PNG", optimize=True)
 
 
 def measure_lufs_and_peak(path):
@@ -580,11 +662,18 @@ def main():
     for d in (AUDIO_OUT, COVERS_OUT, ICONS_OUT, LYRICS_OUT):
         os.makedirs(d, exist_ok=True)
 
+    # Remove legacy M4A folders so only mp3 (320k) and hifi (FLAC) remain
+    for entry in os.listdir(AUDIO_OUT):
+        full = os.path.join(AUDIO_OUT, entry)
+        if os.path.isdir(full) and entry not in ("mp3", "hifi"):
+            shutil.rmtree(full)
+
     print("Generating PWA icons...")
     generate_pwa_icons()
 
     catalog = []
-    audio_bytes_total = 0
+    mp3_bytes_total = 0
+    hifi_bytes_total = 0
     max_file_mb = 0.0
 
     for song in SONGS:
@@ -605,7 +694,10 @@ def main():
         stem_ends = []
         stem_peaks = []
         stem_raw_durs = []
+        stem_bps = []
         for _, _, sp in song["stems"]:
+            s_info, _, _ = parse_flac_metadata(sp)
+            stem_bps.append(s_info.get("bps", 16))
             end_s, pk_db, raw_dur = measure_active_end_and_peak(sp)
             stem_ends.append(end_s)
             stem_peaks.append(pk_db)
@@ -622,43 +714,67 @@ def main():
 
         print(f"  root_lufs={root_lufs:.2f}, max_stem_peak={max(stem_peaks):.2f} dB -> gain={gain_db:+.2f} dB, trim_end={trim_end_s:.2f}s (from {max_raw_dur:.2f}s)")
 
-        song_audio_dir = os.path.join(AUDIO_OUT, sid)
-        os.makedirs(song_audio_dir, exist_ok=True)
+        mp3_dir = os.path.join(AUDIO_OUT, "mp3", sid)
+        hifi_dir = os.path.join(AUDIO_OUT, "hifi", sid)
+        os.makedirs(mp3_dir, exist_ok=True)
+        os.makedirs(hifi_dir, exist_ok=True)
 
         stem_entries = []
-        encoded_durs = []
-        for skey, slabel, spath in song["stems"]:
-            out_m4a = os.path.join(song_audio_dir, f"{skey}.m4a")
-            bitrate = {"inst": "96k", "lead": "64k", "back": "48k"}.get(skey, "64k")
-            af = f"atrim=start=0:end={trim_end_s:.3f},asetpts=PTS-STARTPTS,volume={gain_db:.3f}dB,aresample=44100:filter_size=64:phase_shift=10:cutoff=0.97"
-            cmd = [
+        mp3_durs = []
+        hifi_durs = []
+        for idx_s, (skey, slabel, spath) in enumerate(song["stems"]):
+            out_mp3 = os.path.join(mp3_dir, f"{skey}.mp3")
+            out_flac = os.path.join(hifi_dir, f"{skey}.flac")
+            af = f"atrim=start=0:end={trim_end_s:.3f},asetpts=PTS-STARTPTS,volume={gain_db:.3f}dB"
+
+            cmd_mp3 = [
                 FFMPEG, "-y", "-v", "error",
                 "-i", spath,
                 "-vn",
                 "-af", af,
-                "-c:a", "aac", "-b:a", bitrate, "-ar", "44100", "-ac", "2",
-                "-movflags", "+faststart",
-                out_m4a,
+                "-c:a", "libmp3lame", "-b:a", "320k", "-q:a", "0", "-ac", "2",
+                out_mp3,
             ]
-            subprocess.run(cmd, check=True)
-            fsize = os.path.getsize(out_m4a)
-            fsize_mb = fsize / (1024 * 1024)
-            audio_bytes_total += fsize
-            max_file_mb = max(max_file_mb, fsize_mb)
-            edur = probe_duration(out_m4a)
-            encoded_durs.append(edur)
-            print(f"    {skey}.m4a | {fsize_mb:.2f} MB | dur={edur:.3f}s | {bitrate}")
+            subprocess.run(cmd_mp3, check=True)
+
+            sfmt = ["-sample_fmt", "s16"] if stem_bps[idx_s] <= 16 else []
+            cmd_flac = [
+                FFMPEG, "-y", "-v", "error",
+                "-i", spath,
+                "-vn",
+                "-af", af,
+                *sfmt,
+                "-c:a", "flac", "-compression_level", "8", "-ac", "2",
+                out_flac,
+            ]
+            subprocess.run(cmd_flac, check=True)
+
+            sz_mp3 = os.path.getsize(out_mp3)
+            sz_flac = os.path.getsize(out_flac)
+            mp3_mb = sz_mp3 / (1024 * 1024)
+            flac_mb = sz_flac / (1024 * 1024)
+            mp3_bytes_total += sz_mp3
+            hifi_bytes_total += sz_flac
+            max_file_mb = max(max_file_mb, mp3_mb, flac_mb)
+
+            d_mp3 = probe_duration(out_mp3)
+            d_flac = probe_duration(out_flac)
+            mp3_durs.append(d_mp3)
+            hifi_durs.append(d_flac)
+            print(f"    {skey} | MP3 320k: {mp3_mb:.2f} MB ({d_mp3:.3f}s) | Hi-Fi FLAC: {flac_mb:.2f} MB ({d_flac:.3f}s)")
             stem_entries.append({
                 "key": skey,
                 "label": slabel,
-                "src": f"assets/audio/{sid}/{skey}.m4a?v=4",
+                "src": f"assets/audio/mp3/{sid}/{skey}.mp3?v=5",
+                "srcHifi": f"assets/audio/hifi/{sid}/{skey}.flac?v=5",
                 "defaultGain": song["defaultPreset"][skey],
             })
 
-        dur_spread = max(encoded_durs) - min(encoded_durs)
-        print(f"  Sync duration spread: {dur_spread:.4f}s")
-        if dur_spread > 0.08:
-            raise RuntimeError(f"Sync spread too large for {sid}: {dur_spread:.4f}s")
+        spread_mp3 = max(mp3_durs) - min(mp3_durs)
+        spread_hifi = max(hifi_durs) - min(hifi_durs)
+        print(f"  Sync duration spread -> MP3: {spread_mp3:.4f}s | Hi-Fi: {spread_hifi:.4f}s")
+        if spread_mp3 > 0.08 or spread_hifi > 0.08:
+            raise RuntimeError(f"Sync spread too large for {sid}: mp3={spread_mp3:.4f}s hifi={spread_hifi:.4f}s")
 
         lrc_rel = prepare_lyrics(song)
 
@@ -695,8 +811,9 @@ def main():
             "copyright": copyright_txt,
             "bpm": song["bpm"],
             "key": song["key"],
+            "metronome": song.get("metronome"),
             "sourceFormat": f"{info['sr'] / 1000:.1f} kHz · {info['bps']}-bit FLAC".replace(".0 ", " "),
-            "duration": round(encoded_durs[0], 3),
+            "duration": round(hifi_durs[0], 3),
             "accent": accent,
             "cover": f"assets/covers/{sid}.jpg",
             "lrc": lrc_rel,
@@ -710,8 +827,11 @@ def main():
     with open(cat_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"eventTitle": "Festival Navideño de Francés · ENP 1", "eventDate": "Miércoles 9 de diciembre · 12:00 pm", "tracks": catalog}, f, ensure_ascii=False, indent=2)
 
+    total_mb = (mp3_bytes_total + hifi_bytes_total) / (1024 * 1024)
     print(f"\n=== DONE ===")
-    print(f"Tracks: {len(catalog)} | Total M4A size: {audio_bytes_total / (1024*1024):.2f} MB | Max single file: {max_file_mb:.2f} MB")
+    print(f"Tracks: {len(catalog)} | MP3 320k: {mp3_bytes_total/(1024*1024):.2f} MB | Hi-Fi FLAC: {hifi_bytes_total/(1024*1024):.2f} MB | Total: {total_mb:.2f} MB | Max file: {max_file_mb:.2f} MB")
+    if total_mb >= 900.0 or max_file_mb >= 45.0:
+        raise RuntimeError(f"Audio size limits exceeded: total={total_mb:.2f} MB, max={max_file_mb:.2f} MB")
 
 
 if __name__ == "__main__":
