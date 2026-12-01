@@ -27,6 +27,7 @@ export class LiveUI {
       blockStrip: document.getElementById("live-block-strip"),
       interludeCard: document.getElementById("live-interlude-card"),
       interludeSubtitle: document.getElementById("live-interlude-subtitle"),
+      interludeSelect: document.getElementById("live-interlude-select"),
       btnPlayInterlude: document.getElementById("btn-live-play-interlude"),
       finishedCard: document.getElementById("live-finished-card"),
       btnRestartB1: document.getElementById("btn-live-restart-b1"),
@@ -103,6 +104,10 @@ export class LiveUI {
     this.el.btnPlayInterlude.addEventListener("click", () => {
       this.app.engine.ensureContext(true);
       this.app.dj.playInterludeNow();
+    });
+    this.el.interludeSelect?.addEventListener("change", (e) => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.setReadyInterlude(e.target.value);
     });
     this.el.btnRestartB1.addEventListener("click", () => {
       this.app.engine.ensureContext(true);
@@ -234,8 +239,11 @@ export class LiveUI {
         const intActive =
           (dj.interludeReady && dj.interludeReady.nextBlockId === blk.id + 1) ||
           dj.activeInterludeTargetBlockId === blk.id + 1;
+        const titleTip = intTrack
+          ? `Intermedio antes del Bloque ${blk.id + 1}: ${intTrack.title}`
+          : `Intermedio antes del Bloque ${blk.id + 1}`;
         parts.push(`
-          <button class="live-int-chip${intActive ? " active" : ""}" data-intafter="${blk.id}" type="button" title="Intermedio antes del Bloque ${blk.id + 1}">
+          <button class="live-int-chip${intActive ? " active" : ""}" data-intafter="${blk.id}" type="button" title="${escapeHtml(titleTip)}">
             <span>Int.${intTrack ? "" : ""}</span>
           </button>
         `);
@@ -270,6 +278,22 @@ export class LiveUI {
     this.el.interludeCard.classList.toggle("hidden", !dj.interludeReady);
     if (dj.interludeReady) {
       this.el.interludeSubtitle.textContent = `Antes del Bloque ${dj.interludeReady.nextBlockId} · ${dj.interludeReady.interlude.title} (${dj.interludeReady.interlude.artist})`;
+      const allInt = this.app.catalog?.interludes || [];
+      if (this.el.interludeSelect) {
+        if (allInt.length > 1) {
+          const sig = allInt.map((it) => it.id).join(",");
+          if (this.el.interludeSelect.dataset.sig !== sig) {
+            this.el.interludeSelect.dataset.sig = sig;
+            this.el.interludeSelect.innerHTML = allInt
+              .map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.title)}</option>`)
+              .join("");
+          }
+          this.el.interludeSelect.value = dj.interludeReady.interlude.id;
+          this.el.interludeSelect.classList.remove("hidden");
+        } else {
+          this.el.interludeSelect.classList.add("hidden");
+        }
+      }
     }
     this.el.finishedCard.classList.toggle("hidden", !dj.eventFinished);
 

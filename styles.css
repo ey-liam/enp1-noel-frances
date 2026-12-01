@@ -1408,7 +1408,27 @@ button {
 }
 
 .live-alert-text p { margin: 4px 0 0; font-size: 0.88rem; font-weight: 700; color: var(--navy-deep); }
-.live-alert-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.live-alert-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.live-int-select {
+  appearance: auto;
+  height: 36px;
+  max-width: 240px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(40, 107, 166, 0.28);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--navy-deep);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.live-int-select:focus-visible {
+  outline: 2px solid var(--ice-blue);
+  outline-offset: 2px;
+}
 
 .live-stage-grid {
   display: grid;

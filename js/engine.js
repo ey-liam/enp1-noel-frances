@@ -206,6 +206,9 @@ export class Deck {
 
     this.nodes = null;
     this.activeSources = [];
+    this.stretchNode = null;
+    this.stretchLoaded = false;
+    this.onEndedCallback = null;
     this.segments = [];
     this.isPlaying = false;
     this.pausedOffset = 0;
@@ -271,6 +274,7 @@ export class Deck {
       trimmed[k] = nb;
     }
 
+    this.disposeStretchNode();
     this.buffers = trimmed;
     this.isQuickTrimmed = true;
     this.trimStart = s0 / sr;
@@ -668,18 +672,114 @@ export class Deck {
     return seg.rate;
   }
 
+  disposeStretchNode() {
+    this.onEndedCallback = null;
+    if (this.stretchNode) {
+      try {
+        this.stretchNode.port.postMessage({ type: "dispose" });
+      } catch {}
+      try {
+        this.stretchNode.disconnect();
+      } catch {}
+      this.stretchNode = null;
+    }
+    this.stretchLoaded = false;
+  }
+
+  ensureStretchNode() {
+    if (this.disposed || !this.engine.workletReady || !this.engine.ctx || typeof AudioWorkletNode === "undefined") {
+      return null;
+    }
+    if (this.stretchNode && this.stretchLoaded) return this.stretchNode;
+    const stems = this.track?.stems || [];
+    if (!stems.length || Object.keys(this.buffers).length !== stems.length) return null;
+
+    const nodes = this.ensureNodes();
+    const ctx = this.engine.ctx;
+    const minLen = Math.min(...stems.map((st) => this.buffers[st.key]?.length || 0));
+    if (!minLen) return null;
+
+    let node;
+    try {
+      node = new AudioWorkletNode(ctx, "noel-wsola-deck", {
+        numberOfInputs: 0,
+        numberOfOutputs: stems.length,
+        outputChannelCount: new Array(stems.length).fill(2),
+      });
+    } catch {
+      return null;
+    }
+
+    const payloadStems = [];
+    const transfers = [];
+    stems.forEach((st, idx) => {
+      const buf = this.buffers[st.key];
+      const l = buf.getChannelData(0).slice(0, minLen);
+      transfers.push(l.buffer);
+      let r = null;
+      if (buf.numberOfChannels > 1) {
+        r = buf.getChannelData(1).slice(0, minLen);
+        transfers.push(r.buffer);
+      }
+      payloadStems.push({ l, r });
+
+      if (st.key === "back" && nodes.backNormGain) {
+        node.connect(nodes.backNormGain, idx);
+      } else {
+        node.connect(nodes.stemGains[st.key], idx);
+      }
+    });
+
+    node.port.onmessage = (e) => {
+      const d = e.data;
+      if (d && d.type === "ended" && d.gen === this.playGen && this.isPlaying && !this.disposed) {
+        this.isPlaying = false;
+        this.onEndedCallback?.();
+      }
+    };
+
+    node.port.postMessage(
+      {
+        type: "load",
+        stems: payloadStems,
+        sampleRate: ctx.sampleRate,
+        length: minLen,
+      },
+      transfers
+    );
+
+    this.stretchNode = node;
+    this.stretchLoaded = true;
+    return node;
+  }
+
   scheduleRateSteps(steps) {
-    if (!steps.length || !this.activeSources.length) return;
+    if (!steps.length || (!this.activeSources.length && !this.stretchNode)) return;
+    const sr = this.engine.ctx?.sampleRate || 44100;
+    const workletSteps = [];
     for (const st of steps) {
       // Compute songTime at st.ctxTime before truncating
       const songAt = st.songTime ?? this.songTimeAt(st.ctxTime);
       this.segments = this.segments.filter((s) => s.ctxTime < st.ctxTime - 1e-4);
       this.segments.push({ ctxTime: st.ctxTime, songTime: songAt, rate: st.rate });
-      for (const src of this.activeSources) {
-        try {
-          src.playbackRate.setValueAtTime(st.rate, st.ctxTime);
-        } catch {}
+      if (this.stretchNode) {
+        workletSteps.push({ frame: Math.round(st.ctxTime * sr), rate: st.rate });
+      } else {
+        for (const src of this.activeSources) {
+          try {
+            src.playbackRate.setValueAtTime(st.rate, st.ctxTime);
+          } catch {}
+        }
       }
+    }
+    if (this.stretchNode && workletSteps.length) {
+      try {
+        this.stretchNode.port.postMessage({
+          type: "steps",
+          gen: this.playGen,
+          steps: workletSteps,
+        });
+      } catch {}
     }
   }
 
@@ -689,11 +789,22 @@ export class Deck {
     const anchor = Math.max(ctx.currentTime, this.segments[0]?.ctxTime || ctx.currentTime);
     const posAtAnchor = this.songTimeAt(anchor);
     this.segments = [{ ctxTime: anchor, songTime: posAtAnchor, rate: nextRate }];
-    for (const src of this.activeSources) {
+    if (this.stretchNode) {
       try {
-        src.playbackRate.cancelScheduledValues(anchor);
-        src.playbackRate.setValueAtTime(nextRate, anchor);
+        this.stretchNode.port.postMessage({
+          type: "rate",
+          gen: this.playGen,
+          frame: Math.round(anchor * ctx.sampleRate),
+          rate: nextRate,
+        });
       } catch {}
+    } else {
+      for (const src of this.activeSources) {
+        try {
+          src.playbackRate.cancelScheduledValues(anchor);
+          src.playbackRate.setValueAtTime(nextRate, anchor);
+        } catch {}
+      }
     }
     this.startMetronomeScheduler(posAtAnchor);
     if (this.engine.backNormalize && this.hasBackStem()) {
@@ -705,6 +816,12 @@ export class Deck {
     this.playGen += 1;
     this.clearMetroTimers();
     this.clearBackNormTimer();
+    this.onEndedCallback = null;
+    if (this.stretchNode) {
+      try {
+        this.stretchNode.port.postMessage({ type: "stop" });
+      } catch {}
+    }
     for (const src of this.activeSources) {
       try {
         src.onended = null;
@@ -731,27 +848,40 @@ export class Deck {
     this.pausedOffset = safeOffset;
     this.segments = [{ ctxTime: whenCtx, songTime: safeOffset, rate: initialRate }];
 
-    this.track.stems.forEach((st, idx) => {
-      const buf = this.buffers[st.key];
-      if (!buf) return;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.setValueAtTime(initialRate, Math.max(ctx.currentTime, whenCtx));
-      if (st.key === "back" && nodes.backNormGain) {
-        src.connect(nodes.backNormGain);
-      } else {
-        src.connect(nodes.stemGains[st.key]);
-      }
+    const sNode = this.ensureStretchNode();
+    if (sNode) {
+      this.onEndedCallback = onNaturalEnd;
+      const sr = ctx.sampleRate || 44100;
+      sNode.port.postMessage({
+        type: "start",
+        gen: myGen,
+        startFrame: Math.round(whenCtx * sr),
+        offsetSample: Math.max(0, Math.round(bufOffset * sr)),
+        rate: initialRate,
+      });
+    } else {
+      this.track.stems.forEach((st, idx) => {
+        const buf = this.buffers[st.key];
+        if (!buf) return;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.setValueAtTime(initialRate, Math.max(ctx.currentTime, whenCtx));
+        if (st.key === "back" && nodes.backNormGain) {
+          src.connect(nodes.backNormGain);
+        } else {
+          src.connect(nodes.stemGains[st.key]);
+        }
 
-      if (idx === 0 && onNaturalEnd) {
-        src.onended = () => {
-          if (myGen !== this.playGen || !this.isPlaying || this.disposed) return;
-          onNaturalEnd();
-        };
-      }
-      src.start(whenCtx, bufOffset);
-      this.activeSources.push(src);
-    });
+        if (idx === 0 && onNaturalEnd) {
+          src.onended = () => {
+            if (myGen !== this.playGen || !this.isPlaying || this.disposed) return;
+            onNaturalEnd();
+          };
+        }
+        src.start(whenCtx, bufOffset);
+        this.activeSources.push(src);
+      });
+    }
 
     this.startMetronomeScheduler(safeOffset);
     this.startBackNormScheduler(safeOffset, whenCtx, false);
@@ -769,6 +899,7 @@ export class Deck {
     if (this.disposed) return;
     this.disposed = true;
     this.stopSourcesOnly();
+    this.disposeStretchNode();
     this.isPlaying = false;
     this.backNormPromise = null;
     if (this.nodes) {
@@ -1064,6 +1195,8 @@ export class AudioEngine {
     this.noiseBuffer = null;
     this.activeFxNodes = [];
     this.unlocked = false;
+    this.workletReady = false;
+    this.workletPromise = null;
 
     this.decks = new Map();
     this.activeDeck = null;
@@ -1150,6 +1283,10 @@ export class AudioEngine {
       this.noiseBuffer = createNoiseBuffer(this.ctx, 2.0);
     }
 
+    if (!this.workletPromise) {
+      this.ensureWorklet();
+    }
+
     if (fromUserGesture && this.ctx.state === "suspended") {
       this.ctx.resume().catch(() => {});
     }
@@ -1165,6 +1302,26 @@ export class AudioEngine {
       } catch {}
     }
     return this.ctx;
+  }
+
+  async ensureWorklet() {
+    if (!this.ctx || !this.ctx.audioWorklet) {
+      this.workletReady = false;
+      return false;
+    }
+    if (this.workletReady) return true;
+    if (this.workletPromise) return this.workletPromise;
+    this.workletPromise = this.ctx.audioWorklet
+      .addModule("./js/timestretch-worklet.js?v=11")
+      .then(() => {
+        this.workletReady = true;
+        return true;
+      })
+      .catch(() => {
+        this.workletReady = false;
+        return false;
+      });
+    return this.workletPromise;
   }
 
   getSongMix(song) {
@@ -1312,6 +1469,8 @@ export class AudioEngine {
       if (this.backNormalize && existing.hasBackStem() && !existing.backNormCurve) {
         await existing.warmBackNorm();
       }
+      await this.ensureWorklet();
+      existing.ensureStretchNode();
       return existing;
     }
 
@@ -1322,6 +1481,10 @@ export class AudioEngine {
       const readyDeck = await inFlight.promise;
       if (readyDeck && trimQuick && track.analysis) {
         readyDeck.applyQuickTrim(track.analysis.cueIn, quickTrimEnd ?? track.analysis.cueOutQuick, quickMixTail);
+      }
+      if (readyDeck) {
+        await this.ensureWorklet();
+        readyDeck.ensureStretchNode();
       }
       return readyDeck;
     }
@@ -1346,9 +1509,11 @@ export class AudioEngine {
     }
 
     const ctx = this.ensureContext(fromGesture);
+    const workletP = this.ensureWorklet();
     const deck = new Deck(track, this);
     const stemProgress = new Array(track.stems.length).fill(0);
     const state = { ac, emitProgress, promise: null };
+    const resolveUrl = (u) => (/^(https?:)?\/\/|^\//.test(u) ? u : `./${u}`);
 
     state.promise = (async () => {
       try {
@@ -1362,14 +1527,15 @@ export class AudioEngine {
               }
             };
             const rawUrl = wantQuality === "hifi" && st.srcHifi ? st.srcHifi : st.src;
-            const fetchUrl = /^(https?:)?\/\//.test(rawUrl) ? rawUrl : `./${rawUrl}`;
+            const fetchUrl = resolveUrl(rawUrl);
+            const fallbackUrl = resolveUrl(st.src);
             let ab;
             try {
               ab = await fetchArrayBufferWithProgress(fetchUrl, ac.signal, onProg);
             } catch (err) {
-              if (ac.signal.aborted || fetchUrl === `./${st.src}`) throw err;
+              if (ac.signal.aborted || fetchUrl === fallbackUrl) throw err;
               deck.quality = "mp3";
-              ab = await fetchArrayBufferWithProgress(`./${st.src}`, ac.signal, onProg);
+              ab = await fetchArrayBufferWithProgress(fallbackUrl, ac.signal, onProg);
             }
             if (ac.signal.aborted) return null;
             const decoded = await decodeAudioCompat(ctx, ab);
@@ -1382,6 +1548,7 @@ export class AudioEngine {
           })
         );
 
+        await workletP;
         if (ac.signal.aborted) return null;
         this.pendingLoads.delete(loadKey);
 
@@ -1394,6 +1561,7 @@ export class AudioEngine {
         if (this.backNormalize && deck.hasBackStem()) {
           await deck.warmBackNorm();
         }
+        deck.ensureStretchNode();
 
         this.decks.set(track.id, deck);
         this.enforceMaxDecks([this.activeDeck?.key, keepOtherId, track.id]);

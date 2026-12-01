@@ -259,8 +259,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v10")) {
-        sessionStorage.setItem("enp1_reloaded_v10", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v11")) {
+        sessionStorage.setItem("enp1_reloaded_v11", "1");
         window.location.reload();
       }
     });
@@ -305,6 +305,7 @@ class NoelApp {
         this.voteUI?.render();
       },
       deckCount: () => this.engine.decks.size,
+      pitchLockActive: () => Boolean(this.engine.workletReady),
       transitionInfo: () => {
         const t = this.engine.transition;
         return t
@@ -348,7 +349,6 @@ class NoelApp {
       rate: this.engine.activeDeck?.currentRate() || this.engine.playbackRate,
       isPlaying: Boolean(this.engine.activeDeck?.isPlaying),
     }));
-    this.setupServiceWorker();
 
     this.engine.onMetronomeFlash = (on, isDown) => {
       this.practiceUI.el.btnMetronome.classList.toggle("beat-flash", on);
@@ -380,11 +380,23 @@ class NoelApp {
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();
+      if (this.catalog?.localMode) {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
+        }
+      } else {
+        this.setupServiceWorker();
+      }
       if (phonResp && phonResp.ok) {
         this.phonetics = await phonResp.json();
       }
+      if (this.catalog?.localMode && loadSimpleStorage("enp1_noel_quality_v1") == null) {
+        this.engine.audioQuality = "hifi";
+      }
       if (this.el.eventSubtitle) {
-        this.el.eventSubtitle.textContent = "Liam Durán 508";
+        this.el.eventSubtitle.textContent = this.catalog?.localMode
+          ? "Liam Durán 508 · Modo Local"
+          : "Liam Durán 508";
       }
 
       this.dj = new DJController(this.catalog, this.engine);

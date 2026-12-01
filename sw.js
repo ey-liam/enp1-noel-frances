@@ -1,9 +1,10 @@
-const CACHE_NAME = "noel-enp1-v10";
+const CACHE_NAME = "noel-enp1-v11";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=10",
-  "./js/main.js?v=10",
+  "./styles.css?v=11",
+  "./js/main.js?v=11",
+  "./js/timestretch-worklet.js?v=11",
   "./js/engine.js",
   "./js/dj.js",
   "./js/lyrics.js",
@@ -61,8 +62,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Audio streams bypass CacheStorage to avoid iOS quota eviction
-  if (url.pathname.includes("/assets/audio/")) {
+  // Audio streams and local disk audio bypass CacheStorage
+  if (url.pathname.includes("/assets/audio/") || url.pathname.startsWith("/local-audio/")) {
     return;
   }
 

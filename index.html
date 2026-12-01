@@ -15,7 +15,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=5" />
   <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=5" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -256,7 +256,10 @@
           <span class="pill-accent">Intermedio listo</span>
           <p id="live-interlude-subtitle">Antes del siguiente bloque</p>
         </div>
-        <button id="btn-live-play-interlude" class="btn-primary-pill" type="button">Iniciar intermedio</button>
+        <div class="live-alert-actions">
+          <select id="live-interlude-select" class="live-int-select hidden" aria-label="Elegir intermedio"></select>
+          <button id="btn-live-play-interlude" class="btn-primary-pill" type="button">Iniciar intermedio</button>
+        </div>
       </div>
 
       <div id="live-finished-card" class="live-alert-card hidden">
@@ -612,6 +615,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=10"></script>
+  <script type="module" src="./js/main.js?v=11"></script>
 </body>
 </html>

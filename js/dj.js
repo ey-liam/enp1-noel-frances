@@ -601,6 +601,29 @@ export class DJController {
     }
   }
 
+  async setReadyInterlude(interludeId) {
+    if (!this.interludeReady) return;
+    const interlude = this.trackById.get(interludeId);
+    if (!interlude || interlude.kind !== "interlude") return;
+    if (this.interludeReady.interlude.id === interlude.id) return;
+    const mySelGen = ++this.selectGen;
+    const nextBlkId = this.interludeReady.nextBlockId;
+    this.interludeReady = { interlude, nextBlockId: nextBlkId };
+    this.currentTrack = interlude;
+    this.activeInterludeTargetBlockId = nextBlkId;
+    if (this.engine.activeDeck) {
+      this.engine.activeDeck.pause();
+      this.engine.activeDeck = null;
+    }
+    this.emitState();
+    const deck = await this.engine.loadDeck(interlude, { trimQuick: false, emitProgress: false });
+    if (mySelGen === this.selectGen && deck && this.currentTrack.id === interlude.id) {
+      this.engine.activeDeck = deck;
+      deck.pausedOffset = interlude.analysis?.cueIn || 0;
+    }
+    this.emitState();
+  }
+
   async handleNaturalEnd(deck) {
     if (this.finishingBlockOut || this.transitionScheduledKey) return;
     if (deck.track.kind === "interlude" && this.activeInterludeTargetBlockId != null) {
