@@ -4,24 +4,115 @@ import json
 import math
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
 import unicodedata
+import imageio_ffmpeg
 import numpy as np
 from PIL import Image, ImageOps
 
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPTS_DIR)
-if SCRIPTS_DIR not in sys.path:
-    sys.path.insert(0, SCRIPTS_DIR)
 
-import prepare_assets as pa
+class _PAHelper:
+    FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+    CREDIT_KEYS = [
+        ("PRODUCER", "Producción"),
+        ("COMPOSER", "Composición"),
+        ("LYRICIST", "Letra"),
+        ("PERFORMANCE ARRANGER", "Arreglo"),
+        ("TRANSLATOR", "Traducción"),
+        ("MIXING ENGINEER", "Mezcla"),
+        ("MASTERING ENGINEER", "Masterización"),
+        ("VOCAL ENGINEER", "Ingeniería vocal"),
+        ("PIANO", "Piano"),
+        ("BASS", "Bajo"),
+        ("TROMBONE", "Trombón"),
+        ("TRUMPET", "Trompeta"),
+        ("CONGAS", "Congas"),
+        ("BONGOS", "Bongós"),
+        ("TIMBALES ", "Timbales"),
+        ("TIMBALES", "Timbales"),
+        ("CHORUS", "Coros"),
+    ]
+
+    @staticmethod
+    def parse_flac_metadata(path):
+        info = {}
+        tags = {}
+        pic_bytes = None
+        with open(path, "rb") as f:
+            if f.read(4) != b"fLaC":
+                raise ValueError(f"Not FLAC: {path}")
+            while True:
+                hdr = f.read(4)
+                if len(hdr) < 4:
+                    break
+                is_last = (hdr[0] & 0x80) != 0
+                btype = hdr[0] & 0x7F
+                blen = (hdr[1] << 16) | (hdr[2] << 8) | hdr[3]
+                data = f.read(blen)
+                if btype == 0:
+                    sr = (data[10] << 12) | (data[11] << 4) | ((data[12] & 0xF0) >> 4)
+                    ch = ((data[12] & 0x0E) >> 1) + 1
+                    bps = (((data[12] & 0x01) << 4) | ((data[13] & 0xF0) >> 4)) + 1
+                    ns = ((data[13] & 0x0F) << 32) | (data[14] << 24) | (data[15] << 16) | (data[16] << 8) | data[17]
+                    info = {"sr": sr, "ch": ch, "bps": bps, "dur": ns / sr if sr else 0.0}
+                elif btype == 4:
+                    pos = 0
+                    vlen = struct.unpack_from("<I", data, pos)[0]
+                    pos += 4 + vlen
+                    cnt = struct.unpack_from("<I", data, pos)[0]
+                    pos += 4
+                    for _ in range(cnt):
+                        clen = struct.unpack_from("<I", data, pos)[0]
+                        pos += 4
+                        c = data[pos : pos + clen].decode("utf-8", errors="replace")
+                        pos += clen
+                        if "=" in c:
+                            k, v = c.split("=", 1)
+                            tags.setdefault(k.upper(), []).append(v)
+                elif btype == 6 and pic_bytes is None:
+                    pos = 4
+                    mlen = struct.unpack_from(">I", data, pos)[0]
+                    pos += 4 + mlen
+                    dlen = struct.unpack_from(">I", data, pos)[0]
+                    pos += 4 + dlen + 16
+                    plen = struct.unpack_from(">I", data, pos)[0]
+                    pos += 4
+                    pic_bytes = data[pos : pos + plen]
+                if is_last:
+                    break
+        return info, tags, pic_bytes
+
+    @classmethod
+    def measure_lufs_and_peak(cls, path):
+        cmd = [cls.FFMPEG, "-nostats", "-i", path, "-af", "ebur128=peak=true", "-f", "null", "-"]
+        res = subprocess.run(cmd, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, check=True)
+        txt = res.stderr.decode("utf-8", errors="replace")
+        sub = txt[txt.rfind("Summary:") :]
+        mi = re.search(r"I:\s+([-\d\.]+)\s+LUFS", sub)
+        mt = re.search(r"Peak:\s+([-\d\.]+)\s+dBFS", sub)
+        return float(mi.group(1)), float(mt.group(1))
+
+    @classmethod
+    def probe_duration(cls, path):
+        res = subprocess.run([cls.FFMPEG, "-i", path], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL)
+        txt = res.stderr.decode("utf-8", errors="replace")
+        m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", txt)
+        if not m:
+            return 0.0
+        return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+
+pa = _PAHelper
 
 MUSIC_DIR = r"C:\Users\liamc\Music"
 B4_DIR = os.path.join(MUSIC_DIR, "Bloque 4")
 B6_DIR = os.path.join(MUSIC_DIR, "BLOQUE FEST")
 INT_DIR = os.path.join(MUSIC_DIR, "Intermedios-Transiciones")
+EXTRAS_DIR = os.path.join(MUSIC_DIR, "extras, ya sea para repertorio de bloque 4, intermedios o transciciones, breacks, etc")
 REPO_DIR = os.path.join(MUSIC_DIR, "Repositorio (Inst+Acapella Lead&Back)")
 
 AUDIO_MP3_DIR = os.path.join(PROJECT_DIR, "assets", "audio", "mp3")
@@ -110,6 +201,21 @@ B4_GROUP_B = [
     ("b4-antes-que-al-mio", "06. Los Ángeles Azules - Antes Que Al Mío.flac", "Baile Cumbia"),
     ("b4-por-tu-amor", "06. Los Ángeles Azules - Por Tu Amor.flac", "Cumbia Sinfónica"),
     ("b4-mi-unico-amor", "13. Los Ángeles Azules - Mi Único Amor.flac", "Baile Cumbia"),
+]
+
+WEB_DP_INTERLUDES = [
+    ("int-dp-nightvision", "06. Daft Punk - Nightvision.flac", "Intermedio Francés · Atmósfera", True),
+    ("int-dp-wdpk", "02. Daft Punk - WDPK 83.7 FM.flac", "Break Radio DJ · Entrada Pista", True),
+    ("int-dp-something-about-us", "09. Daft Punk - Something About Us.flac", "Intermedio Francés · Chill", False),
+    ("int-dp-funk-ad", "16. Daft Punk - Funk Ad.flac", "Break Disco · Entrada Gran Cierre", True),
+]
+
+WEB_DP_B4_TRACKS = [
+    ("b4-dp-one-more-time", "01. Daft Punk - One More Time.flac", "French Touch · Fiesta"),
+    ("b4-dp-hbfs", "04. Daft Punk - Harder Better Faster Stronger.flac", "French Touch · Electro"),
+    ("b4-dp-aerodynamic", "02. Daft Punk - Aerodynamic.flac", "French Touch · Fiesta"),
+    ("b4-dp-i-feel-it-coming", "Daft Punk - I Feel It Coming [feat. Daft Punk].flac", "French Pop · Baile"),
+    ("b4-dp-starboy", "Daft Punk - Starboy [Explicit].flac", "French Pop · Baile"),
 ]
 
 B6_TRACKS = [
@@ -844,7 +950,7 @@ def greedy_chain(anchor, pool):
     return chain
 
 
-def build_new_track(sid, src_flac, role, block_id, block_title, stem_index, is_interlude=False):
+def build_new_track(sid, src_flac, role, block_id, block_title, stem_index, is_interlude=False, include_hifi=True):
     if not os.path.isfile(src_flac):
         raise FileNotFoundError(f"Missing FLAC: {src_flac}")
 
@@ -874,7 +980,7 @@ def build_new_track(sid, src_flac, role, block_id, block_title, stem_index, is_i
     stem_match = stem_index.get(title_norm)
     mp3_dir = os.path.join(AUDIO_MP3_DIR, sid)
     os.makedirs(mp3_dir, exist_ok=True)
-    hifi_enabled = os.path.isdir(HIFI_REPO_DIR)
+    hifi_enabled = bool(include_hifi and os.path.isdir(HIFI_REPO_DIR))
 
     stems = []
     mixdown_paths = []
@@ -1055,10 +1161,20 @@ def main():
         detected_table[sid] = dec
         pool_b.append(t)
 
-    ordered_a = greedy_chain(tracks_by_id["09-de-groovy"], pool_a)
+    pool_dp = []
+    for sid, fname, role in WEB_DP_B4_TRACKS:
+        t, dec = build_new_track(sid, os.path.join(EXTRAS_DIR, fname), role, 4, b4_title, stem_index, include_hifi=False)
+        apply_overrides(t, overrides)
+        tracks_by_id[sid] = t
+        detected_table[sid] = dec
+        pool_dp.append(t)
+
+    ordered_dp = greedy_chain(tracks_by_id["09-de-groovy"], pool_dp)
+    ordered_a = greedy_chain(ordered_dp[-1], pool_a)
     ordered_b = greedy_chain(tracks_by_id["10-voyage-voyage"], pool_b)
     block_lookup[4]["trackIds"] = (
         ["08-de-noche", "09-de-groovy"]
+        + [t["id"] for t in ordered_dp]
         + [t["id"] for t in ordered_a]
         + ["10-voyage-voyage"]
         + [t["id"] for t in ordered_b]
@@ -1073,7 +1189,7 @@ def main():
         tracks_by_id[sid] = t
         detected_table[sid] = dec
 
-    # 4. Process all interludes dynamically from Intermedios-Transiciones
+    # 4. Process all interludes dynamically from Intermedios-Transiciones + curated Daft Punk breaks
     print("Encoding and analyzing Interludes...")
     interludes = []
     int_files = sorted(f for f in os.listdir(INT_DIR) if f.lower().endswith(".flac"))
@@ -1081,14 +1197,23 @@ def main():
         raise FileNotFoundError(f"No .flac files in {INT_DIR}")
     for fname in int_files:
         isid = slugify_interlude(fname)
-        t, dec = build_new_track(isid, os.path.join(INT_DIR, fname), "Intermedio entre bloques", 0, "Intermedio Musical", stem_index, is_interlude=True)
+        t, dec = build_new_track(isid, os.path.join(INT_DIR, fname), "Intermedio entre bloques", 0, "Intermedio Musical", stem_index, is_interlude=True, include_hifi=True)
+        apply_overrides(t, overrides)
+        interludes.append(t)
+        detected_table[isid] = dec
+
+    for isid, fname, role, inc_hifi in WEB_DP_INTERLUDES:
+        t, dec = build_new_track(isid, os.path.join(EXTRAS_DIR, fname), role, 0, "Intermedio Musical", stem_index, is_interlude=True, include_hifi=inc_hifi)
         apply_overrides(t, overrides)
         interludes.append(t)
         detected_table[isid] = dec
 
     interlude_plan = [
-        {"afterBlock": b, "interludeId": interludes[(b - 1) % len(interludes)]["id"]}
-        for b in range(1, 6)
+        {"afterBlock": 1, "interludeId": "int-dp-nightvision"},
+        {"afterBlock": 2, "interludeId": "int-dioses-ocultos"},
+        {"afterBlock": 3, "interludeId": "int-dp-wdpk"},
+        {"afterBlock": 4, "interludeId": "int-dp-something-about-us"},
+        {"afterBlock": 5, "interludeId": "int-dp-funk-ad"},
     ]
 
     # 5. Assemble ordered tracks list and assign global order
@@ -1102,7 +1227,7 @@ def main():
             ordered_tracks.append(t)
 
     out_catalog = {
-        "version": 9,
+        "version": 10,
         "eventTitle": "Festival Navideño de Francés · ENP 1",
         "eventDate": "Miércoles 9 de diciembre · 12:00 pm",
         "blocks": BLOCK_DEFS,
@@ -1116,17 +1241,19 @@ def main():
 
     # 6. Strict validations
     all_ids = {t["id"] for t in ordered_tracks}
-    assert len(ordered_tracks) == 47, f"Expected 47 tracks, got {len(ordered_tracks)}"
+    assert len(ordered_tracks) == 52, f"Expected 52 tracks, got {len(ordered_tracks)}"
+    assert len(interludes) == 5, f"Expected 5 interludes, got {len(interludes)}"
     for blk in BLOCK_DEFS:
         for tid in blk["trackIds"]:
             assert tid in all_ids, f"Missing trackId {tid}"
 
+    no_hifi_ids = {sid for sid, _, _, inc in WEB_DP_INTERLUDES if not inc} | {sid for sid, _, _ in WEB_DP_B4_TRACKS}
     hifi_enabled = os.path.isdir(HIFI_REPO_DIR)
     for t in ordered_tracks + interludes:
         assert os.path.isfile(os.path.join(PROJECT_DIR, t["cover"])), f"Missing cover {t['cover']}"
         if t.get("lrc"):
             assert os.path.isfile(os.path.join(PROJECT_DIR, t["lrc"])), f"Missing lrc {t['lrc']}"
-        if hifi_enabled:
+        if hifi_enabled and t["id"] not in no_hifi_ids:
             assert t.get("hasHifi") is True, f"Expected hasHifi=True for {t['id']}"
         for st in t["stems"]:
             p_mp3 = os.path.join(PROJECT_DIR, st["src"].split("?")[0])
