@@ -463,9 +463,14 @@ export class LiveUI {
       `;
       row.querySelector(".queue-main").addEventListener("click", () => {
         this.app.engine.ensureContext(true);
-        // Play chosen track immediately with clean crossfade / selection
-        const restAfter = dj.queue.filter((x) => x !== t.id);
-        dj.queue = restAfter;
+        // Advance queue cleanly so linear blocks and final tracks do not fall back to skipped songs
+        if (t.playToEnd) {
+          dj.queue = [];
+        } else if (dj.currentBlockId !== 4) {
+          dj.queue = dj.queue.slice(idx + 1);
+        } else {
+          dj.queue = dj.queue.filter((x) => x !== t.id);
+        }
         dj.selectTrack(t, { autoPlay: true, fromGesture: true, resetQueue: false });
       });
       row.querySelector(".q-first")?.addEventListener("click", () => dj.promoteToNext(t.id));

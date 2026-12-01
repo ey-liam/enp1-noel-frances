@@ -122,7 +122,7 @@ export class DJController {
       return {
         style: "smooth",
         fxStyle: "smooth",
-        bars: 8,
+        bars: 4,
         maxStretch: 0.0,
         segment: "full",
         eqSwap: false,
@@ -135,7 +135,7 @@ export class DJController {
 
   getEffectiveSegment(track, cfg) {
     if (!track) return "full";
-    if (track.kind === "interlude") return "full";
+    if (track.kind === "interlude" || track.playToEnd) return "full";
     if (this.mode !== "live" || !this.mixes) return "full";
     if (track.block === 4) {
       return this.b4Length === "full" ? "full" : "quick";
@@ -146,6 +146,7 @@ export class DJController {
   getSegmentEnd(track, cfg) {
     const an = track?.analysis;
     if (!an) return track?.duration || 0;
+    if (track.playToEnd) return track.duration || an.audioEnd || an.cueOutFull;
     if (!this.mixes || this.mode !== "live") return track.duration || an.audioEnd || an.cueOutFull;
     if (track.kind === "interlude") return an.cueOutFull || track.duration;
     if (track.block === 4) {
@@ -705,7 +706,7 @@ export class DJController {
           ? {
               style: "smooth",
               fxStyle: "smooth",
-              bars: 8,
+              bars: 4,
               maxStretch: 0.0,
               segment: targetBlk.transition.segment,
               eqSwap: false,
@@ -954,6 +955,7 @@ export class DJController {
     // Check end of block or end of Block 6 final song
     const isInterlude = track.kind === "interlude";
     if (!isInterlude && this.queue.length === 0) {
+      if (track.playToEnd) return;
       const stopTarget = this.getSegmentEnd(track, cfg);
       const bar = 4 * 60 / Math.max(40, an.bpm);
       const fadeStart = Math.max(curPos, stopTarget - 2.0 * bar);
@@ -1002,7 +1004,7 @@ export class DJController {
           ? {
               style: "smooth",
               fxStyle: "smooth",
-              bars: 8,
+              bars: 4,
               maxStretch: 0,
               segment: targetBlk.transition.segment,
               eqSwap: false,

@@ -1,10 +1,10 @@
-const CACHE_NAME = "noel-enp1-v11";
+const CACHE_NAME = "noel-enp1-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=11",
-  "./js/main.js?v=11",
-  "./js/timestretch-worklet.js?v=11",
+  "./styles.css?v=12",
+  "./js/main.js?v=12",
+  "./js/timestretch-worklet.js?v=12",
   "./js/engine.js",
   "./js/dj.js",
   "./js/lyrics.js",

@@ -1,4 +1,4 @@
-// Procesador WSOLA (Key Lock / Master Tempo) en tiempo real para Decks multipista.
+// Procesador WSOLA (Key Lock / Master Tempo) en tiempo real para Decks de audio por pistas.
 // Cambia la velocidad de reproduccion sin modificar el tono, sin asignaciones en process().
 
 class NoelWsolaDeckProcessor extends AudioWorkletProcessor {

@@ -16,7 +16,6 @@ HIFI_DIR = bv.HIFI_REPO_DIR
 EXTRAS_DIR = bv.EXTRAS_DIR
 
 EXTRA_LOCAL_INTERLUDES = [
-    ("int-dp-veridis-quo", "11. Daft Punk - Veridis Quo.flac", "Intermedio Francés · Melódico"),
     ("int-dp-daftendirekt", "01. Daft Punk - Daftendirekt.flac", "Break Francés · Intro Club"),
     ("int-dp-fresh", "06. Daft Punk - Fresh.flac", "Intermedio Francés · Chill"),
     ("int-dp-within", "04. Daft Punk - Within.flac", "Intermedio Francés · Piano"),
@@ -248,7 +247,7 @@ README_LOCAL_TXT = '''NOEL ENP 1 - CABINA LOCAL SIN CONEXION PARA PC
 1. Haz doble clic en "Abrir Noel ENP1 Local.bat".
 2. Se abrira tu navegador en http://127.0.0.1:8787/index.html automaticamente.
 3. No necesitas internet: todas las pistas Hi-Fi FLAC, 320k, portadas y letras se leen directo del disco duro.
-4. Incluye todas las canciones del evento, los 14 intermedios musicales y la coleccion completa de Daft Punk en el Bloque 4.
+4. Incluye todas las canciones del evento, los 13 intermedios musicales y la coleccion completa de Daft Punk en el Bloque 4.
 5. No cierres la ventana negra mientras estes reproduciendo el evento.
 
 Hecho por Liam Duran - Grupo 508 - ENP 1 "Gabino Barreda" UNAM
@@ -510,10 +509,13 @@ def main():
         f.write(raw_json)
 
     # Validate 100% of files and counts
-    assert len(ordered_tracks) == 80, f"Expected 80 local tracks, got {len(ordered_tracks)}"
-    assert len(interludes) == 14, f"Expected 14 local interludes, got {len(interludes)}"
+    assert len(ordered_tracks) == 79, f"Expected 79 local tracks, got {len(ordered_tracks)}"
+    assert len(interludes) == 13, f"Expected 13 local interludes, got {len(interludes)}"
     local_b4 = next(b for b in local_blocks if b["id"] == 4)
     assert len(local_b4["trackIds"]) == 66, f"Expected 66 B4 tracks, got {len(local_b4['trackIds'])}"
+    assert "b6-no-rompas-mas" not in tracks_by_id, "Removed track b6-no-rompas-mas present"
+    assert all(it["id"] != "int-dp-nightvision" for it in interludes), "Removed interlude int-dp-nightvision present"
+    assert tracks_by_id["b6-payaso-de-rodeo"].get("playToEnd") is True, "b6-payaso-de-rodeo missing playToEnd"
 
     for item in ordered_tracks + interludes:
         assert item.get("hasHifi") is True, f"Expected hasHifi=True for {item['id']}"

@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
   "eventDate": "Miércoles 9 de diciembre · 12:00 pm",
   "blocks": [
@@ -161,18 +161,13 @@
         "segment": "quick",
         "eqSwap": true,
         "carryTempo": true,
-        "finalRamp": {
-          "trackId": "b6-la-chona",
-          "maxRate": 1.12,
-          "stepPerBar": 0.01
-        }
+        "finalRamp": null
       },
       "trackIds": [
         "b6-el-sonidito",
         "b6-boda-huitlacoche",
-        "b6-payaso-de-rodeo",
-        "b6-no-rompas-mas",
-        "b6-la-chona"
+        "b6-la-chona",
+        "b6-payaso-de-rodeo"
       ]
     }
   ],
@@ -237,26 +232,26 @@
       }
     },
     {
-      "id": "int-dp-nightvision",
+      "id": "int-dp-veridis-quo",
       "kind": "interlude",
       "order": 0,
       "block": 0,
       "blockTitle": "Intermedio Musical",
-      "role": "Intermedio Francés · Atmósfera",
-      "title": "Nightvision",
+      "role": "Intermedio Francés · Melódico",
+      "title": "Veridis Quo",
       "artist": "Daft Punk",
       "album": "Discovery",
       "year": "2001",
       "date": "2001-03-12",
       "label": "Daft Life Ltd./ADA France",
       "copyright": "℗© 2001 Daft Life Limited",
-      "bpm": "120",
-      "key": "Do mayor (C)",
+      "bpm": "107",
+      "key": "La menor (Am)",
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 104.47,
+      "duration": 345.19,
       "accent": "#9f7a19",
-      "cover": "assets/covers/int-dp-nightvision.jpg",
+      "cover": "assets/covers/int-dp-veridis-quo.jpg",
       "lrc": null,
       "hasPhonetics": false,
       "hasHifi": true,
@@ -268,26 +263,26 @@
         {
           "key": "mix",
           "label": "Pista completa",
-          "src": "assets/audio/mp3/int-dp-nightvision/mix.mp3?v=8",
+          "src": "assets/audio/mp3/int-dp-veridis-quo/mix.mp3?v=8",
           "defaultGain": 100,
-          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/int-dp-nightvision/mix.flac?v=8"
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/int-dp-veridis-quo/mix.flac?v=8"
         }
       ],
       "analysis": {
-        "bpm": 120.01,
-        "beat0": 0.163,
+        "bpm": 106.89,
+        "beat0": 0.023,
         "beatSync": true,
-        "camelot": "8B",
-        "keyName": "Do mayor (C)",
-        "energy": 0.643,
-        "lufs": -17.8,
-        "gainDb": -0.5,
-        "audioStart": 0.214,
-        "audioEnd": 101.244,
-        "cueIn": 0.163,
-        "cueOutFull": 94.155,
-        "cueOutQuick": 94.155,
-        "cueOutShort": 94.155,
+        "camelot": "8A",
+        "keyName": "La menor (Am)",
+        "energy": 0.78,
+        "lufs": -13.9,
+        "gainDb": -1.6,
+        "audioStart": 0.37,
+        "audioEnd": 341.96,
+        "cueIn": 2.268,
+        "cueOutFull": 332.327,
+        "cueOutQuick": 110.043,
+        "cueOutShort": 110.043,
         "chorus": []
       }
     },
@@ -459,7 +454,7 @@
   "interludePlan": [
     {
       "afterBlock": 1,
-      "interludeId": "int-dp-nightvision"
+      "interludeId": "int-dp-veridis-quo"
     },
     {
       "afterBlock": 2,
@@ -3609,132 +3604,12 @@
       }
     },
     {
-      "id": "b6-payaso-de-rodeo",
+      "id": "b6-la-chona",
       "kind": "song",
       "order": 50,
       "block": 6,
       "blockTitle": "Bloque 6 · Gran Cierre",
-      "role": "Coreografía Grupal",
-      "title": "Payaso de rodeo",
-      "artist": "Caballo Dorado",
-      "album": "Payaso de rodeo",
-      "year": "1997",
-      "date": "1997-06-03",
-      "label": "WM Mexico",
-      "copyright": "℗© 1997 Metro Casa Musical, S.A. de C.V.",
-      "bpm": "116",
-      "key": "La menor (Am)",
-      "metronome": null,
-      "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 254.67,
-      "accent": "#91821e",
-      "cover": "assets/covers/b6-payaso-de-rodeo.jpg",
-      "lrc": "data/lyrics/b6-payaso-de-rodeo.lrc",
-      "hasPhonetics": false,
-      "hasHifi": true,
-      "credits": [],
-      "defaultPreset": {
-        "mix": 100
-      },
-      "stems": [
-        {
-          "key": "mix",
-          "label": "Pista completa",
-          "src": "assets/audio/mp3/b6-payaso-de-rodeo/mix.mp3?v=8",
-          "defaultGain": 100,
-          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b6-payaso-de-rodeo/mix.flac?v=8"
-        }
-      ],
-      "analysis": {
-        "bpm": 115.98,
-        "beat0": 1.552,
-        "beatSync": true,
-        "camelot": "8A",
-        "keyName": "La menor (Am)",
-        "energy": 0.78,
-        "lufs": -11.7,
-        "gainDb": -3.2,
-        "audioStart": 0.112,
-        "audioEnd": 250.911,
-        "cueIn": 26.384,
-        "cueOutFull": 129.85,
-        "cueOutQuick": 113.295,
-        "cueOutShort": 113.295,
-        "chorus": [
-          60.62,
-          101.78
-        ]
-      }
-    },
-    {
-      "id": "b6-no-rompas-mas",
-      "kind": "song",
-      "order": 51,
-      "block": 6,
-      "blockTitle": "Bloque 6 · Gran Cierre",
-      "role": "Coreografía Grupal",
-      "title": "No rompas mi corazón (Achy Breaky Heart)",
-      "artist": "Caballo Dorado",
-      "album": "Trayectoria",
-      "year": "2001",
-      "date": "2001-09-10",
-      "label": "MCM Mexico/WMI",
-      "copyright": "℗© 2001 Metro Casa Musical, S.A. de C.V.",
-      "bpm": "126",
-      "key": "Fa mayor (F)",
-      "metronome": null,
-      "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 220.96,
-      "accent": "#167e96",
-      "cover": "assets/covers/b6-no-rompas-mas.jpg",
-      "lrc": "data/lyrics/b6-no-rompas-mas.lrc",
-      "hasPhonetics": false,
-      "hasHifi": true,
-      "credits": [],
-      "defaultPreset": {
-        "mix": 100
-      },
-      "stems": [
-        {
-          "key": "mix",
-          "label": "Pista completa",
-          "src": "assets/audio/mp3/b6-no-rompas-mas/mix.mp3?v=8",
-          "defaultGain": 100,
-          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b6-no-rompas-mas/mix.flac?v=8"
-        }
-      ],
-      "analysis": {
-        "bpm": 125.99,
-        "beat0": 1.161,
-        "beatSync": true,
-        "camelot": "7B",
-        "keyName": "Fa mayor (F)",
-        "energy": 0.709,
-        "lufs": -11.4,
-        "gainDb": -2.6,
-        "audioStart": 0.267,
-        "audioEnd": 216.794,
-        "cueIn": 1.161,
-        "cueOutFull": 184.033,
-        "cueOutQuick": 73.548,
-        "cueOutShort": 73.548,
-        "chorus": [
-          7.93,
-          38.09,
-          60.9,
-          114.21,
-          152.52,
-          167.75
-        ]
-      }
-    },
-    {
-      "id": "b6-la-chona",
-      "kind": "song",
-      "order": 52,
-      "block": 6,
-      "blockTitle": "Bloque 6 · Gran Cierre",
-      "role": "Gran Final Acelerado",
+      "role": "Ritmo Grupal",
       "title": "La Chona",
       "artist": "Los Tucanes De Tijuana",
       "album": "Para Tucancillos y Tucancillas",
@@ -3789,6 +3664,65 @@
         ],
         "rampStart": 59.841
       }
+    },
+    {
+      "id": "b6-payaso-de-rodeo",
+      "kind": "song",
+      "order": 51,
+      "block": 6,
+      "blockTitle": "Bloque 6 · Gran Cierre",
+      "role": "Gran Final Completo",
+      "title": "Payaso de rodeo",
+      "artist": "Caballo Dorado",
+      "album": "Payaso de rodeo",
+      "year": "1997",
+      "date": "1997-06-03",
+      "label": "WM Mexico",
+      "copyright": "℗© 1997 Metro Casa Musical, S.A. de C.V.",
+      "bpm": "116",
+      "key": "La menor (Am)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 254.67,
+      "accent": "#91821e",
+      "cover": "assets/covers/b6-payaso-de-rodeo.jpg",
+      "lrc": "data/lyrics/b6-payaso-de-rodeo.lrc",
+      "hasPhonetics": false,
+      "hasHifi": true,
+      "credits": [],
+      "defaultPreset": {
+        "mix": 100
+      },
+      "stems": [
+        {
+          "key": "mix",
+          "label": "Pista completa",
+          "src": "assets/audio/mp3/b6-payaso-de-rodeo/mix.mp3?v=8",
+          "defaultGain": 100,
+          "srcHifi": "https://ey-liam.github.io/enp1-noel-frances-hifi/assets/audio/hifi/b6-payaso-de-rodeo/mix.flac?v=8"
+        }
+      ],
+      "analysis": {
+        "bpm": 115.98,
+        "beat0": 1.552,
+        "beatSync": true,
+        "camelot": "8A",
+        "keyName": "La menor (Am)",
+        "energy": 0.78,
+        "lufs": -11.7,
+        "gainDb": -3.2,
+        "audioStart": 0.112,
+        "audioEnd": 250.911,
+        "cueIn": 0.0,
+        "cueOutFull": 254.67,
+        "cueOutQuick": 254.67,
+        "cueOutShort": 254.67,
+        "chorus": [
+          60.62,
+          101.78
+        ]
+      },
+      "playToEnd": true
     }
   ]
 }

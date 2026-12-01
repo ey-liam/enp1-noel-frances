@@ -259,8 +259,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v11")) {
-        sessionStorage.setItem("enp1_reloaded_v11", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v12")) {
+        sessionStorage.setItem("enp1_reloaded_v12", "1");
         window.location.reload();
       }
     });

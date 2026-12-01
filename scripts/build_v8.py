@@ -204,7 +204,7 @@ B4_GROUP_B = [
 ]
 
 WEB_DP_INTERLUDES = [
-    ("int-dp-nightvision", "06. Daft Punk - Nightvision.flac", "Intermedio Francés · Atmósfera", True),
+    ("int-dp-veridis-quo", "11. Daft Punk - Veridis Quo.flac", "Intermedio Francés · Melódico", True),
     ("int-dp-wdpk", "02. Daft Punk - WDPK 83.7 FM.flac", "Break Radio DJ · Entrada Pista", True),
     ("int-dp-something-about-us", "09. Daft Punk - Something About Us.flac", "Intermedio Francés · Chill", False),
     ("int-dp-funk-ad", "16. Daft Punk - Funk Ad.flac", "Break Disco · Entrada Gran Cierre", True),
@@ -221,9 +221,8 @@ WEB_DP_B4_TRACKS = [
 B6_TRACKS = [
     ("b6-el-sonidito", "Hechizeros Band - El Sonidito.flac", "Calentamiento Cierre"),
     ("b6-boda-huitlacoche", "Los Honorables - La Boda del Huitlacoche (En Vivo).flac", "Zapateado"),
-    ("b6-payaso-de-rodeo", "Caballo Dorado - Payaso de rodeo.flac", "Coreografía Grupal"),
-    ("b6-no-rompas-mas", "Caballo Dorado - No rompas mi corazón (Achy Breaky Heart).flac", "Coreografía Grupal"),
-    ("b6-la-chona", "Los Tucanes De Tijuana - La Chona.flac", "Gran Final Acelerado"),
+    ("b6-la-chona", "Los Tucanes De Tijuana - La Chona.flac", "Ritmo Grupal"),
+    ("b6-payaso-de-rodeo", "Caballo Dorado - Payaso de rodeo.flac", "Gran Final Completo"),
 ]
 
 BLOCK_DEFS = [
@@ -319,7 +318,7 @@ BLOCK_DEFS = [
             "segment": "quick",
             "eqSwap": True,
             "carryTempo": True,
-            "finalRamp": {"trackId": "b6-la-chona", "maxRate": 1.12, "stepPerBar": 0.01},
+            "finalRamp": None,
         },
         "trackIds": [x[0] for x in B6_TRACKS],
     },
@@ -1180,12 +1179,20 @@ def main():
         + [t["id"] for t in ordered_b]
     )
 
-    # 3. Process Bloque 6 tracks (consecutive Payaso -> No rompas -> La Chona preserved)
+    # 3. Process Bloque 6 tracks (El Sonidito -> Huitlacoche -> La Chona -> Payaso de rodeo completo al final)
     print("Encoding and analyzing Bloque 6 tracks...")
     b6_title = f"Bloque 6 · {block_lookup[6]['title']}"
     for sid, fname, role in B6_TRACKS:
         t, dec = build_new_track(sid, os.path.join(B6_DIR, fname), role, 6, b6_title, stem_index)
         apply_overrides(t, overrides)
+        if sid == "b6-payaso-de-rodeo":
+            t["playToEnd"] = True
+            an = t["analysis"]
+            full_dur = round(float(t["duration"]), 3)
+            an["cueIn"] = 0.0
+            an["cueOutFull"] = full_dur
+            an["cueOutQuick"] = full_dur
+            an["cueOutShort"] = full_dur
         tracks_by_id[sid] = t
         detected_table[sid] = dec
 
@@ -1209,7 +1216,7 @@ def main():
         detected_table[isid] = dec
 
     interlude_plan = [
-        {"afterBlock": 1, "interludeId": "int-dp-nightvision"},
+        {"afterBlock": 1, "interludeId": "int-dp-veridis-quo"},
         {"afterBlock": 2, "interludeId": "int-dioses-ocultos"},
         {"afterBlock": 3, "interludeId": "int-dp-wdpk"},
         {"afterBlock": 4, "interludeId": "int-dp-something-about-us"},
@@ -1227,7 +1234,7 @@ def main():
             ordered_tracks.append(t)
 
     out_catalog = {
-        "version": 10,
+        "version": 11,
         "eventTitle": "Festival Navideño de Francés · ENP 1",
         "eventDate": "Miércoles 9 de diciembre · 12:00 pm",
         "blocks": BLOCK_DEFS,
@@ -1241,7 +1248,7 @@ def main():
 
     # 6. Strict validations
     all_ids = {t["id"] for t in ordered_tracks}
-    assert len(ordered_tracks) == 52, f"Expected 52 tracks, got {len(ordered_tracks)}"
+    assert len(ordered_tracks) == 51, f"Expected 51 tracks, got {len(ordered_tracks)}"
     assert len(interludes) == 5, f"Expected 5 interludes, got {len(interludes)}"
     for blk in BLOCK_DEFS:
         for tid in blk["trackIds"]:
