@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=16";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=16";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=16";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=17";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=17";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=17";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -409,7 +409,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=16`);
+          const resp = await fetch(`./${song.lrc}?v=17`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;

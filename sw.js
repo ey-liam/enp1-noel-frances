@@ -1,28 +1,28 @@
-const CACHE_NAME = "noel-enp1-v16";
+const CACHE_NAME = "noel-enp1-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=16",
-  "./js/main.js?v=16",
-  "./js/timestretch-worklet.js?v=16",
-  "./js/engine.js?v=16",
-  "./js/midi-guide.js?v=16",
-  "./js/dj.js?v=16",
-  "./js/lyrics.js?v=16",
-  "./js/program-view.js?v=16",
-  "./js/snow.js?v=16",
-  "./js/ui-practice.js?v=16",
-  "./js/ui-live.js?v=16",
-  "./js/ui-songbook.js?v=16",
-  "./js/ui-fullscreen.js?v=16",
-  "./js/ui-vote.js?v=16",
+  "./styles.css?v=17",
+  "./js/main.js?v=17",
+  "./js/timestretch-worklet.js?v=17",
+  "./js/engine.js?v=17",
+  "./js/midi-guide.js?v=17",
+  "./js/dj.js?v=17",
+  "./js/lyrics.js?v=17",
+  "./js/program-view.js?v=17",
+  "./js/snow.js?v=17",
+  "./js/ui-practice.js?v=17",
+  "./js/ui-live.js?v=17",
+  "./js/ui-songbook.js?v=17",
+  "./js/ui-fullscreen.js?v=17",
+  "./js/ui-vote.js?v=17",
   "./manifest.webmanifest",
-  "./data/catalog.json?v=16",
-  "./data/phonetics.json?v=16",
-  "./assets/icons/apple-touch-icon.png?v=16",
-  "./assets/icons/icon-192.png?v=16",
-  "./assets/icons/icon-512.png?v=16",
-  "./assets/icons/favicon.png?v=16",
+  "./data/catalog.json?v=17",
+  "./data/phonetics.json?v=17",
+  "./assets/icons/apple-touch-icon.png?v=17",
+  "./assets/icons/icon-192.png?v=17",
+  "./assets/icons/icon-512.png?v=17",
+  "./assets/icons/favicon.png?v=17",
 ];
 
 self.addEventListener("install", (event) => {
@@ -32,21 +32,21 @@ self.addEventListener("install", (event) => {
         APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
       );
       try {
-        const resp = await fetch("./data/catalog.json?v=16", { cache: "reload" });
+        const resp = await fetch("./data/catalog.json?v=17", { cache: "reload" });
         if (resp.ok) {
           const cat = await resp.json();
           const dataUrls = [];
           const seen = new Set();
           for (const t of [...(cat.tracks || []), ...(cat.interludes || [])]) {
             if (t.lrc) {
-              const u = `./${t.lrc}?v=16`;
+              const u = `./${t.lrc}?v=17`;
               if (!seen.has(u)) {
                 seen.add(u);
                 dataUrls.push(u);
               }
             }
             if (t.midi && t.midi.src && !t.midi.maintenance) {
-              const mu = `./${t.midi.src}?v=16`;
+              const mu = `./${t.midi.src}?v=17`;
               if (!seen.has(mu)) {
                 seen.add(mu);
                 dataUrls.push(mu);

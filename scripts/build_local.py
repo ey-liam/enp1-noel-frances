@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 import urllib.parse
 
@@ -259,6 +260,20 @@ def url_q(name):
     return urllib.parse.quote(name)
 
 
+def ensure_local_voila_hifi():
+    voila_hifi_dir = os.path.join(LOCAL_DIR, "assets", "audio", "hifi", "05-voila")
+    os.makedirs(voila_hifi_dir, exist_ok=True)
+    for stem_key in ("inst", "back", "lead"):
+        out_p = os.path.join(voila_hifi_dir, f"{stem_key}.flac")
+        if os.path.isfile(out_p) and os.path.getsize(out_p) > 4096:
+            continue
+        blob = subprocess.check_output(
+            ["git", "-C", PROJECT_DIR, "show", f"87c252e:assets/audio/hifi/05-voila/{stem_key}.flac"]
+        )
+        with open(out_p, "wb") as f:
+            f.write(blob)
+
+
 def copy_static_tree():
     os.makedirs(LOCAL_DIR, exist_ok=True)
     for stale_dir in (
@@ -267,12 +282,6 @@ def copy_static_tree():
     ):
         if os.path.isdir(stale_dir):
             shutil.rmtree(stale_dir)
-    for stale_file in (
-        os.path.join(LOCAL_DIR, "assets", "covers", "05-voila.jpg"),
-        os.path.join(LOCAL_DIR, "data", "lyrics", "05-voila.lrc"),
-    ):
-        if os.path.isfile(stale_file):
-            os.remove(stale_file)
 
     for fname in ("index.html", "styles.css", "sw.js", "manifest.webmanifest"):
         shutil.copy2(os.path.join(PROJECT_DIR, fname), os.path.join(LOCAL_DIR, fname))
@@ -297,6 +306,7 @@ def copy_static_tree():
             for fn in files:
                 shutil.copy2(os.path.join(root, fn), os.path.join(out_r, fn))
 
+    ensure_local_voila_hifi()
     shutil.copy2(os.path.join(PROJECT_DIR, "data", "phonetics.json"), os.path.join(LOCAL_DIR, "data", "phonetics.json"))
 
 
@@ -330,8 +340,13 @@ def rewrite_web_entry_to_local(entry, extras_filename_by_id):
             st["srcHifi"] = f"/local-audio/main-hifi/{rel_hifi}"
             out["hasHifi"] = True
         else:
-            st["srcHifi"] = st["src"]
-            out["hasHifi"] = True
+            local_rel_hifi = os.path.join(LOCAL_DIR, "assets", "audio", "hifi", sid, f"{st['key']}.flac")
+            if os.path.isfile(local_rel_hifi):
+                st["srcHifi"] = f"assets/audio/hifi/{sid}/{st['key']}.flac"
+                out["hasHifi"] = True
+            else:
+                st["srcHifi"] = st["src"]
+                out["hasHifi"] = True
     return out
 
 
@@ -427,6 +442,8 @@ def resolve_local_audio_file(url):
         "/local-audio/extras/": EXTRAS_DIR,
     }
     clean = urllib.parse.unquote(url.split("?")[0])
+    if clean.startswith("assets/audio/hifi/"):
+        return os.path.join(LOCAL_DIR, clean.replace("/", os.sep))
     for pref, base in mounts.items():
         if clean.startswith(pref):
             return os.path.join(base, clean[len(pref):].lstrip("/").replace("/", os.sep))
@@ -532,13 +549,15 @@ def main():
         f.write(raw_json)
 
     # Validate 100% of files and counts
-    assert len(ordered_tracks) == 79, f"Expected 79 local tracks, got {len(ordered_tracks)}"
+    assert len(ordered_tracks) == 80, f"Expected 80 local tracks, got {len(ordered_tracks)}"
     assert len(interludes) == 13, f"Expected 13 local interludes, got {len(interludes)}"
     local_b4 = next(b for b in local_blocks if b["id"] == 4)
     assert len(local_b4["trackIds"]) == 66, f"Expected 66 B4 tracks, got {len(local_b4['trackIds'])}"
+    local_b3 = next(b for b in local_blocks if b["id"] == 3)
+    assert local_b3["trackIds"] == ["05-voila", "06-la-vie-en-rose", "07-ces-mots-stupides"], f"Unexpected B3: {local_b3['trackIds']}"
     assert "b6-no-rompas-mas" not in tracks_by_id, "Removed track b6-no-rompas-mas present"
-    assert "05-voila" not in tracks_by_id, "Replaced track 05-voila still present"
-    assert "05-derniere-danse" in tracks_by_id, "Missing replacement track 05-derniere-danse"
+    assert "05-voila" in tracks_by_id, "Restored track 05-voila missing"
+    assert "05-derniere-danse" in tracks_by_id, "Missing track 05-derniere-danse"
     assert all(it["id"] != "int-dp-nightvision" for it in interludes), "Removed interlude int-dp-nightvision present"
     assert tracks_by_id["b6-payaso-de-rodeo"].get("playToEnd") is True, "b6-payaso-de-rodeo missing playToEnd"
     midi_ids = sorted(item["id"] for item in ordered_tracks if item.get("midi"))
@@ -547,6 +566,7 @@ def main():
         "03-enfant-tambour",
         "04-je-veux",
         "05-derniere-danse",
+        "05-voila",
         "06-la-vie-en-rose",
         "07-ces-mots-stupides",
         "11-navidad-esquina",

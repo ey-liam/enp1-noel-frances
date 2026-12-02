@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
   "eventDate": "Martes 8 de diciembre",
   "blocks": [
@@ -63,6 +63,7 @@
         "finalRamp": null
       },
       "trackIds": [
+        "05-voila",
         "06-la-vie-en-rose",
         "07-ces-mots-stupides"
       ]
@@ -857,8 +858,84 @@
       }
     },
     {
-      "id": "06-la-vie-en-rose",
+      "id": "05-voila",
       "order": 6,
+      "block": 3,
+      "blockTitle": "Bloque 3 · Dúos Clásicos Franceses",
+      "role": "Dúo clásico",
+      "title": "Voilà (Live)",
+      "artist": "André Rieu; The Johann Strauss Orchestra; Emma Kok",
+      "album": "Voilà (Live)",
+      "year": "2023",
+      "date": "2023-08-11",
+      "label": "André Rieu Productions BV",
+      "copyright": "℗© 2023: André Rieu Productions Holding BV.",
+      "bpm": "Variable",
+      "key": "Fa mayor (F)",
+      "metronome": null,
+      "sourceFormat": "48 kHz · 24-bit FLAC",
+      "duration": 298.24,
+      "accent": "#972417",
+      "cover": "assets/covers/05-voila.jpg",
+      "lrc": "data/lyrics/05-voila.lrc",
+      "hasPhonetics": true,
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 15
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/mp3/05-voila/inst.mp3?v=5",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/mp3/05-voila/back.mp3?v=5",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/mp3/05-voila/lead.mp3?v=5",
+          "defaultGain": 15
+        }
+      ],
+      "kind": "song",
+      "hasHifi": false,
+      "analysis": {
+        "bpm": 68.86,
+        "beat0": 1.634,
+        "beatSync": true,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.465,
+        "lufs": -16.0,
+        "gainDb": 2.0,
+        "audioStart": 5.667,
+        "audioEnd": 297.617,
+        "cueIn": 8.605,
+        "cueOutFull": 294.402,
+        "cueOutQuick": 127.106,
+        "cueOutShort": 127.106,
+        "chorus": [
+          86.68,
+          160.43,
+          194.93,
+          232.34
+        ]
+      },
+      "midi": {
+        "maintenance": true
+      }
+    },
+    {
+      "id": "06-la-vie-en-rose",
+      "order": 7,
       "block": 3,
       "blockTitle": "Bloque 3 · Dúos Clásicos Franceses",
       "role": "Dúo clásico",
@@ -935,7 +1012,7 @@
     },
     {
       "id": "07-ces-mots-stupides",
-      "order": 7,
+      "order": 8,
       "block": 3,
       "blockTitle": "Bloque 3 · Dúos Clásicos Franceses",
       "role": "Dúo clásico",
@@ -1016,7 +1093,7 @@
     },
     {
       "id": "08-de-noche",
-      "order": 8,
+      "order": 9,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile de Botargas / Inicio Pista",
@@ -1096,7 +1173,7 @@
     },
     {
       "id": "09-de-groovy",
-      "order": 9,
+      "order": 10,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Bonus Botargas (Instrumental)",
@@ -1164,7 +1241,7 @@
     {
       "id": "b4-dp-aerodynamic",
       "kind": "song",
-      "order": 10,
+      "order": 11,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "French Touch · Fiesta",
@@ -1218,7 +1295,7 @@
     {
       "id": "b4-dp-one-more-time",
       "kind": "song",
-      "order": 11,
+      "order": 12,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "French Touch · Fiesta",
@@ -1272,7 +1349,7 @@
     {
       "id": "b4-dp-hbfs",
       "kind": "song",
-      "order": 12,
+      "order": 13,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "French Touch · Electro",
@@ -1326,7 +1403,7 @@
     {
       "id": "b4-dp-i-feel-it-coming",
       "kind": "song",
-      "order": 13,
+      "order": 14,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "French Pop · Baile",
@@ -1380,7 +1457,7 @@
     {
       "id": "b4-dp-starboy",
       "kind": "song",
-      "order": 14,
+      "order": 15,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "French Pop · Baile",
@@ -1434,7 +1511,7 @@
     {
       "id": "b4-17-anos",
       "kind": "song",
-      "order": 15,
+      "order": 16,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -1494,7 +1571,7 @@
     {
       "id": "b4-las-maravillas",
       "kind": "song",
-      "order": 16,
+      "order": 17,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -1552,7 +1629,7 @@
     {
       "id": "b4-mis-sentimientos",
       "kind": "song",
-      "order": 17,
+      "order": 18,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -1611,7 +1688,7 @@
     {
       "id": "b4-entrega-de-amor",
       "kind": "song",
-      "order": 18,
+      "order": 19,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -1671,7 +1748,7 @@
     {
       "id": "b4-me-cuesta-olvidarte",
       "kind": "song",
-      "order": 19,
+      "order": 20,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -1730,7 +1807,7 @@
     {
       "id": "b4-20-rosas",
       "kind": "song",
-      "order": 20,
+      "order": 21,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -1788,7 +1865,7 @@
     {
       "id": "b4-felicidades",
       "kind": "song",
-      "order": 21,
+      "order": 22,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Pop Latino",
@@ -1846,7 +1923,7 @@
     {
       "id": "b4-como-te-voy-a-olvidar",
       "kind": "song",
-      "order": 22,
+      "order": 23,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -1909,7 +1986,7 @@
     {
       "id": "b4-amigos-nada-mas",
       "kind": "song",
-      "order": 23,
+      "order": 24,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -1967,7 +2044,7 @@
     {
       "id": "b4-liston-de-tu-pelo",
       "kind": "song",
-      "order": 24,
+      "order": 25,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2025,7 +2102,7 @@
     {
       "id": "b4-sexo-pudor-lagrimas",
       "kind": "song",
-      "order": 25,
+      "order": 26,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2085,7 +2162,7 @@
     {
       "id": "b4-dr-psiquiatra",
       "kind": "song",
-      "order": 26,
+      "order": 27,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2144,7 +2221,7 @@
     {
       "id": "b4-la-cadenita",
       "kind": "song",
-      "order": 27,
+      "order": 28,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -2203,7 +2280,7 @@
     },
     {
       "id": "10-voyage-voyage",
-      "order": 28,
+      "order": 29,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Reto Público (Karaoke por boletos)",
@@ -2272,7 +2349,7 @@
     {
       "id": "b4-perdon-perdon",
       "kind": "song",
-      "order": 29,
+      "order": 30,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2331,7 +2408,7 @@
     {
       "id": "b4-por-tu-amor",
       "kind": "song",
-      "order": 30,
+      "order": 31,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -2390,7 +2467,7 @@
     {
       "id": "b4-ay-amor",
       "kind": "song",
-      "order": 31,
+      "order": 32,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -2448,7 +2525,7 @@
     {
       "id": "b4-mi-nina-mujer",
       "kind": "song",
-      "order": 32,
+      "order": 33,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -2506,7 +2583,7 @@
     {
       "id": "b4-detras-de-mi-ventana",
       "kind": "song",
-      "order": 33,
+      "order": 34,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2564,7 +2641,7 @@
     {
       "id": "b4-tu-y-tu",
       "kind": "song",
-      "order": 34,
+      "order": 35,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Urbana",
@@ -2624,7 +2701,7 @@
     {
       "id": "b4-mi-cantar",
       "kind": "song",
-      "order": 35,
+      "order": 36,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -2686,7 +2763,7 @@
     {
       "id": "b4-antes-que-al-mio",
       "kind": "song",
-      "order": 36,
+      "order": 37,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2747,7 +2824,7 @@
     {
       "id": "b4-me-haces-falta-tu",
       "kind": "song",
-      "order": 37,
+      "order": 38,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -2805,7 +2882,7 @@
     {
       "id": "b4-cumbia-del-acordeon",
       "kind": "song",
-      "order": 38,
+      "order": 39,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2866,7 +2943,7 @@
     {
       "id": "b4-mi-unico-amor",
       "kind": "song",
-      "order": 39,
+      "order": 40,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2924,7 +3001,7 @@
     {
       "id": "b4-cumbia-pa-gozar",
       "kind": "song",
-      "order": 40,
+      "order": 41,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -2983,7 +3060,7 @@
     {
       "id": "b4-cumbia-del-infinito",
       "kind": "song",
-      "order": 41,
+      "order": 42,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Sinfónica",
@@ -3041,7 +3118,7 @@
     {
       "id": "b4-amor-despues-del-amor",
       "kind": "song",
-      "order": 42,
+      "order": 43,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -3103,7 +3180,7 @@
     {
       "id": "b4-nunca-es-suficiente",
       "kind": "song",
-      "order": 43,
+      "order": 44,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -3165,7 +3242,7 @@
     {
       "id": "b4-juventud",
       "kind": "song",
-      "order": 44,
+      "order": 45,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Baile Cumbia",
@@ -3223,7 +3300,7 @@
     {
       "id": "b4-amor-de-mi-vida",
       "kind": "song",
-      "order": 45,
+      "order": 46,
       "block": 4,
       "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
       "role": "Cumbia Pop",
@@ -3283,7 +3360,7 @@
     },
     {
       "id": "11-navidad-esquina",
-      "order": 46,
+      "order": 47,
       "block": 5,
       "blockTitle": "Bloque 5 · Navidad Latina",
       "role": "Dúo Liam + Azamar + Coro",
@@ -3426,7 +3503,7 @@
     },
     {
       "id": "12-burrito-sabanero",
-      "order": 47,
+      "order": 48,
       "block": 5,
       "blockTitle": "Bloque 5 · Navidad Latina",
       "role": "Cierre Navideño Todos",
@@ -3514,7 +3591,7 @@
     {
       "id": "b6-el-sonidito",
       "kind": "song",
-      "order": 48,
+      "order": 49,
       "block": 6,
       "blockTitle": "Bloque 6 · Gran Cierre",
       "role": "Calentamiento Cierre",
@@ -3572,7 +3649,7 @@
     {
       "id": "b6-boda-huitlacoche",
       "kind": "song",
-      "order": 49,
+      "order": 50,
       "block": 6,
       "blockTitle": "Bloque 6 · Gran Cierre",
       "role": "Zapateado",
@@ -3633,7 +3710,7 @@
     {
       "id": "b6-la-chona",
       "kind": "song",
-      "order": 50,
+      "order": 51,
       "block": 6,
       "blockTitle": "Bloque 6 · Gran Cierre",
       "role": "Ritmo Grupal",
@@ -3695,7 +3772,7 @@
     {
       "id": "b6-payaso-de-rodeo",
       "kind": "song",
-      "order": 51,
+      "order": 52,
       "block": 6,
       "blockTitle": "Bloque 6 · Gran Cierre",
       "role": "Gran Final Completo",

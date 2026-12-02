@@ -158,6 +158,7 @@ EXISTING_ROLES = {
     "03-enfant-tambour": "Coro completo",
     "04-je-veux": "Solo Azamar",
     "05-derniere-danse": "Solo Azamar (Clímax)",
+    "05-voila": "Dúo clásico",
     "06-la-vie-en-rose": "Dúo clásico",
     "07-ces-mots-stupides": "Dúo clásico",
     "08-de-noche": "Baile de Botargas / Inicio Pista",
@@ -272,7 +273,7 @@ BLOCK_DEFS = [
             "carryTempo": False,
             "finalRamp": None,
         },
-        "trackIds": ["06-la-vie-en-rose", "07-ces-mots-stupides"],
+        "trackIds": ["05-voila", "06-la-vie-en-rose", "07-ces-mots-stupides"],
     },
     {
         "id": 4,
@@ -1115,20 +1116,20 @@ def main():
             overrides = json.load(f)
 
     old_by_id = {t["id"]: t for t in old_cat.get("tracks", []) if t["id"][:2].isdigit()}
-    if len(old_by_id) != 12:
-        raise RuntimeError(f"Expected 12 existing base tracks, found {len(old_by_id)}: {sorted(old_by_id)}")
+    if len(old_by_id) != 13:
+        raise RuntimeError(f"Expected 13 existing base tracks, found {len(old_by_id)}: {sorted(old_by_id)}")
 
     stem_index = build_repo_stem_index()
     block_lookup = {b["id"]: b for b in BLOCK_DEFS}
     tracks_by_id = {}
     detected_table = {}
 
-    # 1. Analyze existing 12 tracks (preserving audio, covers, LRC, phonetics, Hi-Fi)
-    print("Analyzing existing 12 tracks...")
+    # 1. Analyze existing 13 tracks (preserving audio, covers, LRC, phonetics, Hi-Fi)
+    print("Analyzing existing 13 tracks...")
     existing_block_map = {
         "01-nutcracker": 1, "02-vive-le-vent": 1, "03-enfant-tambour": 1,
         "04-je-veux": 2, "05-derniere-danse": 2,
-        "06-la-vie-en-rose": 3, "07-ces-mots-stupides": 3,
+        "05-voila": 3, "06-la-vie-en-rose": 3, "07-ces-mots-stupides": 3,
         "08-de-noche": 4, "09-de-groovy": 4, "10-voyage-voyage": 4,
         "11-navidad-esquina": 5, "12-burrito-sabanero": 5,
     }
@@ -1260,13 +1261,13 @@ def main():
 
     # 6. Strict validations
     all_ids = {t["id"] for t in ordered_tracks}
-    assert len(ordered_tracks) == 51, f"Expected 51 tracks, got {len(ordered_tracks)}"
+    assert len(ordered_tracks) == 52, f"Expected 52 tracks, got {len(ordered_tracks)}"
     assert len(interludes) == 5, f"Expected 5 interludes, got {len(interludes)}"
     for blk in BLOCK_DEFS:
         for tid in blk["trackIds"]:
             assert tid in all_ids, f"Missing trackId {tid}"
 
-    no_hifi_ids = {sid for sid, _, _, inc in WEB_DP_INTERLUDES if not inc} | {sid for sid, _, _ in WEB_DP_B4_TRACKS}
+    no_hifi_ids = {sid for sid, _, _, inc in WEB_DP_INTERLUDES if not inc} | {sid for sid, _, _ in WEB_DP_B4_TRACKS} | {"05-voila"}
     hifi_enabled = os.path.isdir(HIFI_REPO_DIR)
     for t in ordered_tracks + interludes:
         assert os.path.isfile(os.path.join(PROJECT_DIR, t["cover"])), f"Missing cover {t['cover']}"
