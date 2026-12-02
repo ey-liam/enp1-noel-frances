@@ -113,23 +113,21 @@ SONGS = [
         "defaultPreset": {"inst": 100, "back": 75, "lead": 15},
     },
     {
-        "id": "05-voila",
+        "id": "05-derniere-danse",
         "order": 5,
         "block": 2,
         "blockTitle": "Bloque 2 · Solos de Azamar (Chanson Française)",
         "role": "Solo Azamar (Clímax)",
-        "bpm": "Variable",
-        "key": "Re menor (Dm)",
+        "bpm": "116",
+        "key": "Do menor (Cm)",
         "metronome": None,
-        "root": os.path.join(MUSIC_DIR, "Voilà (Live).flac"),
+        "root": os.path.join(MUSIC_DIR, "Indila - Dernière danse.flac"),
         "target_lufs": -14.0,
         "stems": [
-            ("inst", "Instrumental", os.path.join(REPO_DIR, "Voilá INST.flac")),
-            ("back", "Voces de Fondo", os.path.join(REPO_DIR, "Voilá A-Back.flac")),
-            ("lead", "Voz Principal", os.path.join(REPO_DIR, "Voilá A-Lead.flac")),
+            ("inst", "Instrumental", os.path.join(REPO_DIR, "Derniere Danse INST.flac")),
+            ("back", "Voces de Fondo", os.path.join(REPO_DIR, "Derniere Danse A-Back.flac")),
+            ("lead", "Voz Principal", os.path.join(REPO_DIR, "Derniere Danse A-Lead.flac")),
         ],
-        "lrc": os.path.join(REPO_DIR, "Voilà (Live).lrc"),
-        "lrc_mode": "fix_voila",
         "hasPhonetics": True,
         "defaultPreset": {"inst": 100, "back": 75, "lead": 15},
     },
@@ -825,7 +823,7 @@ def main():
 
     cat_path = os.path.join(DATA_OUT, "catalog.json")
     with open(cat_path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"eventTitle": "Festival Navideño de Francés · ENP 1", "eventDate": "Miércoles 9 de diciembre · 12:00 pm", "tracks": catalog}, f, ensure_ascii=False, indent=2)
+        json.dump({"eventTitle": "Festival Navideño de Francés · ENP 1", "eventDate": "Martes 8 de diciembre", "tracks": catalog}, f, ensure_ascii=False, indent=2)
 
     total_mb = (mp3_bytes_total + hifi_bytes_total) / (1024 * 1024)
     print(f"\n=== DONE ===")

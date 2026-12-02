@@ -1,4 +1,4 @@
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=15";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=16";
 
 export function buildInterludePlanMap(catalog) {
   const byAfter = new Map();
@@ -39,6 +39,7 @@ function createItemButton(t, opts, { isInterludeCard = false, kicker = "" } = {}
   const btn = document.createElement("button");
   btn.type = "button";
   btn.dataset.tid = t.id;
+  btn.style.setProperty("--row-accent", t.accent || "#286ba6");
 
   if (variant === "songbook") {
     btn.className = `sb-item${isInterludeCard ? " prog-int-item" : ""}${isSelected ? " active" : ""}`;

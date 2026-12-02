@@ -261,6 +261,19 @@ def url_q(name):
 
 def copy_static_tree():
     os.makedirs(LOCAL_DIR, exist_ok=True)
+    for stale_dir in (
+        os.path.join(LOCAL_DIR, "assets", "midi"),
+        os.path.join(LOCAL_DIR, "data", "midi"),
+    ):
+        if os.path.isdir(stale_dir):
+            shutil.rmtree(stale_dir)
+    for stale_file in (
+        os.path.join(LOCAL_DIR, "assets", "covers", "05-voila.jpg"),
+        os.path.join(LOCAL_DIR, "data", "lyrics", "05-voila.lrc"),
+    ):
+        if os.path.isfile(stale_file):
+            os.remove(stale_file)
+
     for fname in ("index.html", "styles.css", "sw.js", "manifest.webmanifest"):
         shutil.copy2(os.path.join(PROJECT_DIR, fname), os.path.join(LOCAL_DIR, fname))
 
@@ -505,7 +518,7 @@ def main():
         "version": web_cat["version"],
         "localMode": True,
         "eventTitle": web_cat.get("eventTitle", "Festival Navideño de Francés · ENP 1"),
-        "eventDate": web_cat.get("eventDate", "Miércoles 9 de diciembre · 12:00 pm"),
+        "eventDate": web_cat.get("eventDate", "Martes 8 de diciembre"),
         "blocks": local_blocks,
         "interludes": interludes,
         "interludePlan": web_cat["interludePlan"],
@@ -524,6 +537,8 @@ def main():
     local_b4 = next(b for b in local_blocks if b["id"] == 4)
     assert len(local_b4["trackIds"]) == 66, f"Expected 66 B4 tracks, got {len(local_b4['trackIds'])}"
     assert "b6-no-rompas-mas" not in tracks_by_id, "Removed track b6-no-rompas-mas present"
+    assert "05-voila" not in tracks_by_id, "Replaced track 05-voila still present"
+    assert "05-derniere-danse" in tracks_by_id, "Missing replacement track 05-derniere-danse"
     assert all(it["id"] != "int-dp-nightvision" for it in interludes), "Removed interlude int-dp-nightvision present"
     assert tracks_by_id["b6-payaso-de-rodeo"].get("playToEnd") is True, "b6-payaso-de-rodeo missing playToEnd"
     midi_ids = sorted(item["id"] for item in ordered_tracks if item.get("midi"))
@@ -531,19 +546,20 @@ def main():
         "02-vive-le-vent",
         "03-enfant-tambour",
         "04-je-veux",
+        "05-derniere-danse",
         "06-la-vie-en-rose",
         "07-ces-mots-stupides",
         "11-navidad-esquina",
         "12-burrito-sabanero",
     ], f"Unexpected local MIDI ids: {midi_ids}"
-    assert "midi" not in tracks_by_id["05-voila"], "05-voila must not have MIDI"
+    assert all(tracks_by_id[tid]["midi"].get("maintenance") is True for tid in midi_ids), "All main MIDI slots must be in maintenance mode"
 
     for item in ordered_tracks + interludes:
         assert item.get("hasHifi") is True, f"Expected hasHifi=True for {item['id']}"
         assert os.path.isfile(os.path.join(LOCAL_DIR, item["cover"])), f"Missing local cover: {item['cover']}"
         if item.get("lrc"):
             assert os.path.isfile(os.path.join(LOCAL_DIR, item["lrc"])), f"Missing local lrc: {item['lrc']}"
-        if item.get("midi"):
+        if item.get("midi") and not item["midi"].get("maintenance"):
             assert os.path.isfile(os.path.join(LOCAL_DIR, item["midi"]["src"])), f"Missing local midi json: {item['midi']['src']}"
             assert os.path.isfile(os.path.join(LOCAL_DIR, item["midi"]["mid"])), f"Missing local mid file: {item['midi']['mid']}"
         for st in item["stems"]:

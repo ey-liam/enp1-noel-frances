@@ -1,7 +1,7 @@
 {
-  "version": 11,
+  "version": 16,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
-  "eventDate": "Miércoles 9 de diciembre · 12:00 pm",
+  "eventDate": "Martes 8 de diciembre",
   "blocks": [
     {
       "id": 1,
@@ -43,7 +43,7 @@
       },
       "trackIds": [
         "04-je-veux",
-        "05-voila"
+        "05-derniere-danse"
       ]
     },
     {
@@ -611,35 +611,7 @@
         ]
       },
       "midi": {
-        "src": "data/midi/02-vive-le-vent.json",
-        "mid": "assets/midi/02-vive-le-vent.mid",
-        "voiceCount": 3,
-        "voices": [
-          {
-            "key": "lead",
-            "label": "Voz principal",
-            "short": "Principal",
-            "role": "lead",
-            "color": "#b8243a",
-            "noteCount": 366
-          },
-          {
-            "key": "choir_high",
-            "label": "Coro agudo",
-            "short": "Coro ag.",
-            "role": "harmony",
-            "color": "#286ba6",
-            "noteCount": 317
-          },
-          {
-            "key": "choir_low",
-            "label": "Coro grave",
-            "short": "Coro gr.",
-            "role": "harmony",
-            "color": "#486487",
-            "noteCount": 487
-          }
-        ]
+        "maintenance": true
       }
     },
     {
@@ -717,51 +689,7 @@
         ]
       },
       "midi": {
-        "src": "data/midi/03-enfant-tambour.json",
-        "mid": "assets/midi/03-enfant-tambour.mid",
-        "voiceCount": 5,
-        "voices": [
-          {
-            "key": "lead",
-            "label": "Voz principal",
-            "short": "Principal",
-            "role": "lead",
-            "color": "#b8243a",
-            "noteCount": 267
-          },
-          {
-            "key": "soprano",
-            "label": "Soprano",
-            "short": "Soprano",
-            "role": "harmony",
-            "color": "#1d70b8",
-            "noteCount": 303
-          },
-          {
-            "key": "alto",
-            "label": "Alto",
-            "short": "Alto",
-            "role": "harmony",
-            "color": "#38789e",
-            "noteCount": 376
-          },
-          {
-            "key": "tenor",
-            "label": "Tenor",
-            "short": "Tenor",
-            "role": "harmony",
-            "color": "#516e8a",
-            "noteCount": 341
-          },
-          {
-            "key": "bajo",
-            "label": "Bajo",
-            "short": "Bajo",
-            "role": "harmony",
-            "color": "#2f4b6e",
-            "noteCount": 365
-          }
-        ]
+        "maintenance": true
       }
     },
     {
@@ -843,58 +771,34 @@
         ]
       },
       "midi": {
-        "src": "data/midi/04-je-veux.json",
-        "mid": "assets/midi/04-je-veux.mid",
-        "voiceCount": 3,
-        "voices": [
-          {
-            "key": "lead",
-            "label": "Voz principal",
-            "short": "Principal",
-            "role": "lead",
-            "color": "#b8243a",
-            "noteCount": 764
-          },
-          {
-            "key": "back_high",
-            "label": "Armonía aguda",
-            "short": "Arm. aguda",
-            "role": "harmony",
-            "color": "#286ba6",
-            "noteCount": 652
-          },
-          {
-            "key": "back_low",
-            "label": "Armonía grave",
-            "short": "Arm. grave",
-            "role": "harmony",
-            "color": "#486487",
-            "noteCount": 710
-          }
-        ]
+        "maintenance": true
       }
     },
     {
-      "id": "05-voila",
+      "id": "05-derniere-danse",
       "order": 5,
       "block": 2,
       "blockTitle": "Bloque 2 · Solos de Azamar",
       "role": "Solo Azamar (Clímax)",
-      "title": "Voilà (Live)",
-      "artist": "André Rieu; The Johann Strauss Orchestra; Emma Kok",
-      "album": "Voilà (Live)",
-      "year": "2023",
-      "date": "2023-08-11",
-      "label": "André Rieu Productions BV",
-      "copyright": "℗© 2023: André Rieu Productions Holding BV.",
-      "bpm": "Variable",
-      "key": "Fa mayor (F)",
-      "metronome": null,
-      "sourceFormat": "48 kHz · 24-bit FLAC",
-      "duration": 298.24,
-      "accent": "#972417",
-      "cover": "assets/covers/05-voila.jpg",
-      "lrc": "data/lyrics/05-voila.lrc",
+      "title": "Dernière danse",
+      "artist": "Indila",
+      "album": "Mini World",
+      "year": "2014",
+      "date": "2014-02-21",
+      "label": "Universal Music Division Polydor France",
+      "copyright": "℗© 2014 Island Def Jam",
+      "bpm": "115",
+      "key": "Do mayor (C)",
+      "metronome": {
+        "bpm": 115.0,
+        "offset": 0.441,
+        "beatsPerBar": 4
+      },
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 213.5,
+      "accent": "#a07153",
+      "cover": "assets/covers/05-derniere-danse.jpg",
+      "lrc": "data/lyrics/05-derniere-danse.lrc",
       "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
@@ -906,48 +810,50 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/mp3/05-voila/inst.mp3?v=5",
-          "srcHifi": "assets/audio/hifi/05-voila/inst.flac?v=5",
+          "src": "assets/audio/mp3/05-derniere-danse/inst.mp3?v=16",
+          "srcHifi": "assets/audio/hifi/05-derniere-danse/inst.flac?v=16",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/mp3/05-voila/back.mp3?v=5",
-          "srcHifi": "assets/audio/hifi/05-voila/back.flac?v=5",
+          "src": "assets/audio/mp3/05-derniere-danse/back.mp3?v=16",
+          "srcHifi": "assets/audio/hifi/05-derniere-danse/back.flac?v=16",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/mp3/05-voila/lead.mp3?v=5",
-          "srcHifi": "assets/audio/hifi/05-voila/lead.flac?v=5",
+          "src": "assets/audio/mp3/05-derniere-danse/lead.mp3?v=16",
+          "srcHifi": "assets/audio/hifi/05-derniere-danse/lead.flac?v=16",
           "defaultGain": 15
         }
       ],
       "kind": "song",
       "hasHifi": true,
       "analysis": {
-        "bpm": 68.86,
-        "beat0": 1.634,
+        "bpm": 115.0,
+        "beat0": 0.441,
         "beatSync": true,
-        "camelot": "7B",
-        "keyName": "Fa mayor (F)",
-        "energy": 0.465,
-        "lufs": -16.0,
-        "gainDb": 2.0,
-        "audioStart": 5.667,
-        "audioEnd": 297.617,
-        "cueIn": 8.605,
-        "cueOutFull": 294.402,
-        "cueOutQuick": 127.106,
-        "cueOutShort": 127.106,
+        "camelot": "8B",
+        "keyName": "Do mayor (C)",
+        "energy": 0.473,
+        "lufs": -17.2,
+        "gainDb": 3.2,
+        "audioStart": 0.508,
+        "audioEnd": 212.849,
+        "cueIn": 0.441,
+        "cueOutFull": 209.137,
+        "cueOutQuick": 119.398,
+        "cueOutShort": 119.398,
         "chorus": [
-          86.68,
-          160.43,
-          194.93,
-          232.34
+          44.67,
+          100.56,
+          167.33
         ]
+      },
+      "midi": {
+        "maintenance": true
       }
     },
     {
@@ -1024,43 +930,7 @@
         ]
       },
       "midi": {
-        "src": "data/midi/06-la-vie-en-rose.json",
-        "mid": "assets/midi/06-la-vie-en-rose.mid",
-        "voiceCount": 4,
-        "voices": [
-          {
-            "key": "lead_high",
-            "label": "Voz 1 (Aguda)",
-            "short": "Voz 1",
-            "role": "lead",
-            "color": "#b8243a",
-            "noteCount": 230
-          },
-          {
-            "key": "lead_low",
-            "label": "Voz 2 (Grave)",
-            "short": "Voz 2",
-            "role": "lead2",
-            "color": "#8c3b5e",
-            "noteCount": 304
-          },
-          {
-            "key": "back_high",
-            "label": "Armonía aguda",
-            "short": "Arm. aguda",
-            "role": "harmony",
-            "color": "#286ba6",
-            "noteCount": 504
-          },
-          {
-            "key": "back_low",
-            "label": "Armonía grave",
-            "short": "Arm. grave",
-            "role": "harmony",
-            "color": "#486487",
-            "noteCount": 458
-          }
-        ]
+        "maintenance": true
       }
     },
     {
@@ -1141,43 +1011,7 @@
         ]
       },
       "midi": {
-        "src": "data/midi/07-ces-mots-stupides.json",
-        "mid": "assets/midi/07-ces-mots-stupides.mid",
-        "voiceCount": 4,
-        "voices": [
-          {
-            "key": "lead_high",
-            "label": "Voz 1 (Aguda)",
-            "short": "Voz 1",
-            "role": "lead",
-            "color": "#b8243a",
-            "noteCount": 276
-          },
-          {
-            "key": "lead_low",
-            "label": "Voz 2 (Grave)",
-            "short": "Voz 2",
-            "role": "lead2",
-            "color": "#8c3b5e",
-            "noteCount": 328
-          },
-          {
-            "key": "back_high",
-            "label": "Armonía aguda",
-            "short": "Arm. aguda",
-            "role": "harmony",
-            "color": "#286ba6",
-            "noteCount": 365
-          },
-          {
-            "key": "back_low",
-            "label": "Armonía grave",
-            "short": "Arm. grave",
-            "role": "harmony",
-            "color": "#486487",
-            "noteCount": 357
-          }
-        ]
+        "maintenance": true
       }
     },
     {
@@ -3587,43 +3421,7 @@
         ]
       },
       "midi": {
-        "src": "data/midi/11-navidad-esquina.json",
-        "mid": "assets/midi/11-navidad-esquina.mid",
-        "voiceCount": 4,
-        "voices": [
-          {
-            "key": "lead_high",
-            "label": "Voz 1 (Aguda)",
-            "short": "Voz 1",
-            "role": "lead",
-            "color": "#b8243a",
-            "noteCount": 183
-          },
-          {
-            "key": "lead_low",
-            "label": "Voz 2 (Grave)",
-            "short": "Voz 2",
-            "role": "lead2",
-            "color": "#8c3b5e",
-            "noteCount": 527
-          },
-          {
-            "key": "choir_high",
-            "label": "Coro agudo",
-            "short": "Coro ag.",
-            "role": "harmony",
-            "color": "#286ba6",
-            "noteCount": 294
-          },
-          {
-            "key": "choir_low",
-            "label": "Coro grave",
-            "short": "Coro gr.",
-            "role": "harmony",
-            "color": "#486487",
-            "noteCount": 327
-          }
-        ]
+        "maintenance": true
       }
     },
     {
@@ -3710,35 +3508,7 @@
         ]
       },
       "midi": {
-        "src": "data/midi/12-burrito-sabanero.json",
-        "mid": "assets/midi/12-burrito-sabanero.mid",
-        "voiceCount": 3,
-        "voices": [
-          {
-            "key": "lead",
-            "label": "Voz principal",
-            "short": "Principal",
-            "role": "lead",
-            "color": "#b8243a",
-            "noteCount": 516
-          },
-          {
-            "key": "choir_high",
-            "label": "Coro agudo",
-            "short": "Coro ag.",
-            "role": "harmony",
-            "color": "#286ba6",
-            "noteCount": 552
-          },
-          {
-            "key": "choir_low",
-            "label": "Coro grave",
-            "short": "Coro gr.",
-            "role": "harmony",
-            "color": "#486487",
-            "noteCount": 583
-          }
-        ]
+        "maintenance": true
       }
     },
     {

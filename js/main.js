@@ -1,12 +1,12 @@
-import { DJController } from "./dj.js?v=15";
-import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=15";
-import { MidiGuideController } from "./midi-guide.js?v=15";
-import { initSnowCanvas } from "./snow.js?v=15";
-import { FullscreenUI } from "./ui-fullscreen.js?v=15";
-import { LiveUI } from "./ui-live.js?v=15";
-import { escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=15";
-import { SongbookUI } from "./ui-songbook.js?v=15";
-import { VoteUI } from "./ui-vote.js?v=15";
+import { DJController } from "./dj.js?v=16";
+import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=16";
+import { MidiGuideController } from "./midi-guide.js?v=16";
+import { initSnowCanvas } from "./snow.js?v=16";
+import { FullscreenUI } from "./ui-fullscreen.js?v=16";
+import { LiveUI } from "./ui-live.js?v=16";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=16";
+import { SongbookUI } from "./ui-songbook.js?v=16";
+import { VoteUI } from "./ui-vote.js?v=16";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -59,6 +59,7 @@ class NoelApp {
       miniPlayer: document.getElementById("mini-player"),
       miniProgressFill: document.getElementById("mini-progress-fill"),
       miniOpenPlayer: document.getElementById("mini-open-player"),
+      miniCoverWrap: document.getElementById("mini-cover-wrap"),
       miniCover: document.getElementById("mini-cover"),
       miniTitle: document.getElementById("mini-title"),
       miniSub: document.getElementById("mini-sub"),
@@ -74,6 +75,7 @@ class NoelApp {
       guideModeBtns: Array.from(document.querySelectorAll("[data-guide-mode]")),
       metaModal: document.getElementById("meta-modal"),
       btnCloseMeta: document.getElementById("btn-close-meta"),
+      modalCoverWrap: document.getElementById("modal-cover-wrap"),
       modalCover: document.getElementById("modal-cover"),
       modalBlock: document.getElementById("modal-block"),
       modalSongTitle: document.getElementById("modal-song-title"),
@@ -220,6 +222,7 @@ class NoelApp {
     const song = this.dj?.currentTrack;
     if (!song) return;
     this.el.modalCover.src = `./${song.cover}`;
+    applyCoverAura(this.el.modalCoverWrap, song, Boolean(this.engine.activeDeck?.isPlaying));
     this.el.modalBlock.textContent = song.blockTitle;
     this.el.modalSongTitle.textContent = song.title;
     this.el.modalSongArtist.textContent = song.artist || "—";
@@ -314,6 +317,7 @@ class NoelApp {
     if (this.el.miniCover.getAttribute("src") !== `./${song.cover}`) {
       this.el.miniCover.src = `./${song.cover}`;
     }
+    applyCoverAura(this.el.miniCoverWrap, song, isPlaying);
     this.el.miniTitle.textContent = song.title;
     const modeTag = this.lastPlayOriginMode === "live" || song.kind === "interlude" ? "En vivo" : "Ensayo";
     const blkTag = song.kind === "interlude" ? "Intermedio" : `Bloque ${song.block}`;
@@ -379,10 +383,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v15; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v16; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v15");
+        localStorage.setItem("enp1_app_build", "v16");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -449,8 +453,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v15")) {
-        sessionStorage.setItem("enp1_reloaded_v15", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v16")) {
+        sessionStorage.setItem("enp1_reloaded_v16", "1");
         window.location.reload();
       }
     });
@@ -530,6 +534,7 @@ class NoelApp {
       pitchLockActive: () => Boolean(this.engine.workletReady),
       midiState: () => ({
         enabled: this.midiGuide.enabled,
+        maintenance: Boolean(this.dj?.currentTrack?.midi?.maintenance),
         trackId: this.midiGuide.currentTrack?.id || null,
         loadedVoices: this.midiGuide.getLoadedVoiceKeys(),
         activeVoicesCount: this.midiGuide.activeNodesCount(),
@@ -606,8 +611,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json?v=15", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=15", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=16", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=16", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();

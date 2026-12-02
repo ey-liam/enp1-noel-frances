@@ -16,12 +16,12 @@
   <title>Noël ENP 1 · Liam Durán 508</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=15" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=15" />
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=16" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=16" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
   <script>
   (function () {
-    var APP_BUILD = "v15";
+    var APP_BUILD = "v16";
     var LS_KEY = "enp1_app_build";
     var getCookie = function (name) {
       var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -64,13 +64,13 @@
     if (isUpgrade) {
       if ("caches" in window) {
         caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v15"; }).map(function (k) { return caches.delete(k); }));
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v16"; }).map(function (k) { return caches.delete(k); }));
         }).catch(function () {});
       }
       var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v15") === "1"; } catch (e) {}
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v16") === "1"; } catch (e) {}
       if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v15", "1"); } catch (e) {}
+        try { sessionStorage.setItem("enp1_hard_refresh_v16", "1"); } catch (e) {}
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(function (regs) {
             return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
@@ -92,7 +92,7 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png?v=15" alt="Noël ENP 1" width="38" height="38" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=16" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-shimmer">Noël ENP 1</h1>
@@ -196,7 +196,9 @@
           <div class="sb-reader-top">
             <div class="sb-reader-lead">
               <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
-              <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=15" alt="Portada" width="56" height="56" />
+              <div id="sb-cover-wrap" class="cover-aura sb-cover-wrap">
+                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=16" alt="Portada" width="56" height="56" />
+              </div>
               <div class="sb-reader-title">
                 <span id="sb-block-badge" class="pill-accent">Programa</span>
                 <h2 id="sb-title">—</h2>
@@ -251,8 +253,8 @@
         <!-- Column 2: Reproductor + Pistas -->
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
-            <button id="btn-cover-info" class="cover-wrap" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-              <img id="np-cover" src="./assets/icons/icon-512.png?v=15" alt="Portada del álbum" />
+            <button id="btn-cover-info" class="cover-wrap cover-aura" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=16" alt="Portada del álbum" />
               <span id="np-order-badge" class="order-badge">#1</span>
             </button>
 
@@ -379,6 +381,7 @@
                   <span>Guía MIDI</span>
                 </button>
                 <span id="midi-active-summary" class="midi-note-pill">—</span>
+                <span id="midi-maint-note" class="midi-maint-note hidden">Próximamente voces y armonías</span>
                 <div class="midi-master-ctrl" title="Volumen general de la ayuda MIDI">
                   <span class="midi-master-lbl">Ayuda</span>
                   <input id="midi-master-slider" class="midi-mini-slider" type="range" min="0" max="150" step="1" value="90" aria-label="Volumen general de la guía MIDI" />
@@ -463,7 +466,9 @@
         <!-- Main Deck -->
         <section class="panel live-deck-panel">
           <div class="live-hero">
-            <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=15" alt="Portada actual" />
+            <div id="live-cover-wrap" class="cover-aura live-cover-wrap">
+              <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=16" alt="Portada actual" />
+            </div>
             <div class="live-meta">
               <div class="live-badges">
                 <span id="live-block-pill" class="pill-accent">Bloque 1</span>
@@ -478,9 +483,9 @@
           <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
             <div class="mix-hud-top">
               <div class="mix-hud-decks">
-                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=15" alt="" />
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=16" alt="" />
                 <span class="mix-hud-arrow" aria-hidden="true">→</span>
-                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=15" alt="" />
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=16" alt="" />
               </div>
               <div class="mix-hud-text">
                 <strong id="live-mix-pair">Preparando mezcla...</strong>
@@ -583,7 +588,9 @@
           <div id="live-next-card" class="live-next-card">
             <span class="next-kicker">Siguiente en cabina</span>
             <div class="next-body">
-              <img id="live-next-cover" src="./assets/icons/icon-512.png?v=15" alt="Siguiente tema" />
+              <div id="live-next-cover-wrap" class="cover-aura next-cover-wrap">
+                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=16" alt="Siguiente tema" />
+              </div>
               <div class="next-info">
                 <strong id="live-next-title">—</strong>
                 <span id="live-next-artist">—</span>
@@ -610,7 +617,7 @@
         Hecho por <strong>Liam Durán</strong> · Grupo <strong>508</strong> · <strong>Escuela Nacional Preparatoria No. 1 "Gabino Barreda" · UNAM</strong>
       </p>
       <p class="footer-sub">
-        Asignatura de <strong>Francés</strong> con la profesora <strong>Corina Morales</strong> · Evento Navideño (9 de diciembre · 12:00 pm)
+        Asignatura de <strong>Francés</strong> con la profesora <strong>Corina Morales</strong> · Evento Navideño (Martes 8 de diciembre)
       </p>
     </footer>
 
@@ -621,7 +628,9 @@
       </div>
       <div class="mini-inner">
         <button id="mini-open-player" class="mini-info" type="button">
-          <img id="mini-cover" src="./assets/icons/icon-192.png?v=15" alt="" />
+          <span id="mini-cover-wrap" class="cover-aura mini-cover-wrap">
+            <img id="mini-cover" src="./assets/icons/icon-192.png?v=16" alt="" />
+          </span>
           <div class="mini-text">
             <strong id="mini-title">—</strong>
             <span id="mini-sub" class="mini-sub">—</span>
@@ -647,13 +656,15 @@
   <!-- Fullscreen Lyrics & Mixer Overlay -->
   <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
     <div class="fs-backdrop">
-      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=15" alt="" />
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=16" alt="" />
       <div class="fs-scrim"></div>
     </div>
 
     <header class="fs-top">
       <div class="fs-track">
-        <img id="fs-cover" src="./assets/icons/icon-512.png?v=15" alt="" />
+        <div id="fs-cover-wrap" class="cover-aura fs-cover-wrap">
+          <img id="fs-cover" src="./assets/icons/icon-512.png?v=16" alt="" />
+        </div>
         <div>
           <h2 id="fs-title">—</h2>
           <p id="fs-sub">—</p>
@@ -678,9 +689,9 @@
       <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
         <div class="mix-hud-top">
           <div class="mix-hud-decks">
-            <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=15" alt="" />
+            <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=16" alt="" />
             <span class="mix-hud-arrow" aria-hidden="true">→</span>
-            <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=15" alt="" />
+            <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=16" alt="" />
           </div>
           <div class="mix-hud-text">
             <strong id="fs-mix-pair">Preparando mezcla...</strong>
@@ -785,7 +796,9 @@
 
       <div class="modal-body">
         <div class="modal-hero">
-          <img id="modal-cover" src="./assets/icons/icon-512.png?v=15" alt="Portada del álbum" />
+          <div id="modal-cover-wrap" class="cover-aura modal-cover-wrap">
+            <img id="modal-cover" src="./assets/icons/icon-512.png?v=16" alt="Portada del álbum" />
+          </div>
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
             <h4 id="modal-song-title">—</h4>
@@ -841,7 +854,7 @@
               <h4>Ensayo</h4>
             </div>
           </div>
-          <p>Practica con <strong>Cantar encima</strong> y <strong>Solo voz guía</strong>, ajusta <strong>Instrumental</strong>, <strong>Fondo</strong> y <strong>Voz</strong>, activa la <strong>Guía MIDI</strong> con volumen individual por voz y armonías, usa el <strong>Metrónomo</strong> reforzado o marca bucles <strong>A–B</strong>.</p>
+          <p>Practica con <strong>Cantar encima</strong> y <strong>Solo voz guía</strong>, ajusta <strong>Instrumental</strong>, <strong>Fondo</strong> y <strong>Voz</strong>, usa el <strong>Metrónomo</strong> con control de volumen o marca bucles <strong>A–B</strong>. La <strong>Guía MIDI</strong> de voces se encuentra temporalmente en mantenimiento.</p>
           <button class="tool-chip guide-go-btn" data-guide-mode="practice" type="button">Ir a Ensayo</button>
         </article>
 
@@ -875,6 +888,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=15"></script>
+  <script type="module" src="./js/main.js?v=16"></script>
 </body>
 </html>

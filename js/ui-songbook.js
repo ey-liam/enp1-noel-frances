@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=15";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=15";
-import { escapeHtml } from "./ui-practice.js?v=15";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=16";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=16";
+import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=16";
 
 export class SongbookUI {
   constructor(app) {
@@ -22,6 +22,7 @@ export class SongbookUI {
       list: document.getElementById("sb-list"),
       mobileTabBtns: Array.from(document.querySelectorAll(".sb-tab-btn")),
       btnBackList: document.getElementById("sb-btn-back-list"),
+      coverWrap: document.getElementById("sb-cover-wrap"),
       cover: document.getElementById("sb-cover"),
       blockBadge: document.getElementById("sb-block-badge"),
       title: document.getElementById("sb-title"),
@@ -137,6 +138,7 @@ export class SongbookUI {
     this.el.btnPlayHere.textContent = isSamePlaying ? "Pausar" : "Escuchar";
     this.el.btnPlayHere.classList.toggle("active", isSamePlaying);
     this.el.btnPlayHere.setAttribute("aria-pressed", isSamePlaying ? "true" : "false");
+    applyCoverAura(this.el.coverWrap, this.selectedTrack, isSamePlaying);
     this.renderList();
   }
 
@@ -184,6 +186,11 @@ export class SongbookUI {
     if (this.el.cover && track.cover) {
       this.el.cover.src = `./${track.cover}`;
     }
+    applyCoverAura(
+      this.el.coverWrap,
+      track,
+      this.app.dj?.currentTrack?.id === track.id && Boolean(this.app.engine?.activeDeck?.isPlaying)
+    );
     if (this.el.blockBadge) {
       if (track.kind === "interlude") {
         const { byId } = buildInterludePlanMap(this.app.catalog);
@@ -220,7 +227,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=15`);
+      const resp = await fetch(`./${track.lrc}?v=16`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;

@@ -1,4 +1,4 @@
-import { createSoftLimiterShaper, loadJsonStorage, saveJsonStorage } from "./engine.js?v=15";
+import { createSoftLimiterShaper, loadJsonStorage, saveJsonStorage } from "./engine.js?v=16";
 
 const STORAGE_MIDI_KEY = "enp1_noel_midi_v1";
 
@@ -156,10 +156,14 @@ export class MidiGuideController {
   }
 
   async loadForTrack(track) {
-    if (!track?.midi?.src) {
+    if (!track?.midi?.src || track?.midi?.maintenance) {
       this.currentTrack = track || null;
       this.currentData = null;
       this.stopAllVoices();
+      if (this.enabled) {
+        this.enabled = false;
+        this.stopTimer();
+      }
       return null;
     }
     this.currentTrack = track;
@@ -173,7 +177,7 @@ export class MidiGuideController {
       return this.pendingLoads.get(track.id);
     }
 
-    const p = fetch(`./${track.midi.src}?v=15`, { cache: "no-cache" })
+    const p = fetch(`./${track.midi.src}?v=16`, { cache: "no-cache" })
       .then((resp) => {
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         return resp.json();
@@ -199,7 +203,8 @@ export class MidiGuideController {
   }
 
   setEnabled(val) {
-    const next = Boolean(val);
+    const blocked = Boolean(!this.currentTrack?.midi?.src || this.currentTrack?.midi?.maintenance);
+    const next = blocked ? false : Boolean(val);
     this.enabled = next;
     if (next) {
       this.ensureAudioBus();

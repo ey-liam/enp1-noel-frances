@@ -1,6 +1,6 @@
-import { compatLabel, compatibilityScore } from "./dj.js?v=15";
-import { parseLrc } from "./lyrics.js?v=15";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=15";
+import { compatLabel, compatibilityScore } from "./dj.js?v=16";
+import { parseLrc } from "./lyrics.js?v=16";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=16";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -41,6 +41,7 @@ export class LiveUI {
       finishedCard: document.getElementById("live-finished-card"),
       btnRestartB1: document.getElementById("btn-live-restart-b1"),
       btnRestartB6: document.getElementById("btn-live-restart-b6"),
+      coverWrap: document.getElementById("live-cover-wrap"),
       cover: document.getElementById("live-cover"),
       blockPill: document.getElementById("live-block-pill"),
       feelBadge: document.getElementById("live-feel-badge"),
@@ -87,6 +88,7 @@ export class LiveUI {
       b4LenBtns: Array.from(document.querySelectorAll(".b4-len-btn")),
       btnOpenVote: document.getElementById("btn-live-open-vote"),
       nextCard: document.getElementById("live-next-card"),
+      nextCoverWrap: document.getElementById("live-next-cover-wrap"),
       nextCover: document.getElementById("live-next-cover"),
       nextTitle: document.getElementById("live-next-title"),
       nextArtist: document.getElementById("live-next-artist"),
@@ -351,7 +353,9 @@ export class LiveUI {
     this.el.finishedCard.classList.toggle("hidden", !dj.eventFinished);
 
     // Current track card
+    const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
     this.el.cover.src = `./${track.cover}`;
+    applyCoverAura(this.el.coverWrap, track, playing);
     if (track.kind === "interlude") {
       this.el.blockPill.textContent = `Intermedio · Sigue Bloque ${dj.activeInterludeTargetBlockId || ""}`;
     } else if (track.playToEnd) {
@@ -376,7 +380,6 @@ export class LiveUI {
     this.el.artist.textContent = track.artist || "—";
     this.el.role.textContent = track.role || "";
 
-    const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
     this.el.iconPlay.classList.toggle("hidden", playing);
     this.el.iconPause.classList.toggle("hidden", !playing);
     this.el.btnPlay.classList.toggle("is-playing", playing);
@@ -428,6 +431,7 @@ export class LiveUI {
     }
     if (nextTrack) {
       this.el.nextCover.src = `./${nextTrack.cover}`;
+      applyCoverAura(this.el.nextCoverWrap, nextTrack, false);
       this.el.nextTitle.textContent = nextTrack.title;
       this.el.nextArtist.textContent = nextTrack.artist || "—";
       const score = compatibilityScore(track, nextTrack);
@@ -491,7 +495,7 @@ export class LiveUI {
     if (this.el.lyricNext) this.el.lyricNext.textContent = "";
     this.el.lyricsPreview.classList.remove("hidden");
     try {
-      const resp = await fetch(`./${track.lrc}?v=15`);
+      const resp = await fetch(`./${track.lrc}?v=16`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.liveLyricsTrackId !== track.id) return;

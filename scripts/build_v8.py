@@ -157,7 +157,7 @@ EXISTING_ROLES = {
     "02-vive-le-vent": "Coro completo",
     "03-enfant-tambour": "Coro completo",
     "04-je-veux": "Solo Azamar",
-    "05-voila": "Solo Azamar (Clímax)",
+    "05-derniere-danse": "Solo Azamar (Clímax)",
     "06-la-vie-en-rose": "Dúo clásico",
     "07-ces-mots-stupides": "Dúo clásico",
     "08-de-noche": "Baile de Botargas / Inicio Pista",
@@ -256,7 +256,7 @@ BLOCK_DEFS = [
             "carryTempo": False,
             "finalRamp": None,
         },
-        "trackIds": ["04-je-veux", "05-voila"],
+        "trackIds": ["04-je-veux", "05-derniere-danse"],
     },
     {
         "id": 3,
@@ -1127,7 +1127,7 @@ def main():
     print("Analyzing existing 12 tracks...")
     existing_block_map = {
         "01-nutcracker": 1, "02-vive-le-vent": 1, "03-enfant-tambour": 1,
-        "04-je-veux": 2, "05-voila": 2,
+        "04-je-veux": 2, "05-derniere-danse": 2,
         "06-la-vie-en-rose": 3, "07-ces-mots-stupides": 3,
         "08-de-noche": 4, "09-de-groovy": 4, "10-voyage-voyage": 4,
         "11-navidad-esquina": 5, "12-burrito-sabanero": 5,
@@ -1248,7 +1248,7 @@ def main():
     out_catalog = {
         "version": 11,
         "eventTitle": "Festival Navideño de Francés · ENP 1",
-        "eventDate": "Miércoles 9 de diciembre · 12:00 pm",
+        "eventDate": "Martes 8 de diciembre",
         "blocks": BLOCK_DEFS,
         "interludes": interludes,
         "interludePlan": interlude_plan,

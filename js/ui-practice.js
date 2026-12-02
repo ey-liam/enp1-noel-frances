@@ -1,6 +1,15 @@
-import { SPEED_STEPS } from "./engine.js?v=15";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=15";
-import { renderStructuredProgram } from "./program-view.js?v=15";
+import { SPEED_STEPS } from "./engine.js?v=16";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=16";
+import { renderStructuredProgram } from "./program-view.js?v=16";
+
+export function applyCoverAura(wrapEl, song, isPlaying = false) {
+  if (!wrapEl) return;
+  if (song?.cover) {
+    wrapEl.style.setProperty("--cover-img", `url("./${song.cover}")`);
+  }
+  wrapEl.style.setProperty("--cover-accent", song?.accent || "#286ba6");
+  wrapEl.classList.toggle("is-playing", Boolean(isPlaying));
+}
 
 const STEM_SHORT_LABEL = {
   inst: "Instrumental",
@@ -106,6 +115,7 @@ export class PracticeUI {
       midiGuideBox: document.getElementById("midi-guide-box"),
       btnMidiToggle: document.getElementById("btn-midi-toggle"),
       midiActiveSummary: document.getElementById("midi-active-summary"),
+      midiMaintNote: document.getElementById("midi-maint-note"),
       midiMasterSlider: document.getElementById("midi-master-slider"),
       midiMasterPct: document.getElementById("midi-master-pct"),
       btnMidiDownload: document.getElementById("btn-midi-download"),
@@ -194,6 +204,10 @@ export class PracticeUI {
     this.el.btnMidiToggle?.addEventListener("click", () => {
       const song = this.app.dj.currentTrack;
       if (!song?.midi) return;
+      if (song.midi.maintenance || !song.midi.voices?.length) {
+        this.app.showToast("Guía MIDI en mantenimiento · Próximamente");
+        return;
+      }
       this.app.engine.ensureContext(true);
       const next = !this.app.midiGuide.enabled;
       if (next) this.midiVoicesExpanded = true;
@@ -416,6 +430,7 @@ export class PracticeUI {
       this.el.npCover.src = `./${song.cover}`;
       this.el.npCover.classList.add("cover-swap");
     }
+    applyCoverAura(this.el.btnCoverInfo, song, Boolean(this.app.engine.activeDeck?.isPlaying));
     this.el.npOrderBadge.textContent = song.kind === "interlude" ? "INT" : `#${song.order}`;
     this.el.npTitle.textContent = song.title;
     this.el.npArtist.textContent = song.artist || "—";
@@ -446,7 +461,7 @@ export class PracticeUI {
     this.el.iconPause.classList.toggle("hidden", !playing);
     this.el.btnPlay.classList.toggle("is-playing", playing);
     this.el.btnPlay.classList.toggle("is-loading", Boolean(this.app.dj.isLoadingTrack && !playing));
-    this.el.btnCoverInfo.classList.toggle("is-playing", playing);
+    applyCoverAura(this.el.btnCoverInfo, song, playing);
 
     // Speed
     this.el.btnSpeedReset.textContent = formatSpeed(this.app.engine.playbackRate);
@@ -779,14 +794,41 @@ export class PracticeUI {
   renderMidiGuide(song) {
     const box = this.el.midiGuideBox;
     if (!box) return;
-    if (!song?.midi?.voices?.length) {
+    if (!song?.midi) {
       box.classList.add("hidden");
+      box.classList.remove("is-maintenance", "is-active");
       this._lastMidiSig = "";
       return;
     }
 
-    box.classList.remove("hidden");
     const mg = this.app.midiGuide;
+    if (song.midi.maintenance || !song.midi.voices?.length) {
+      box.classList.remove("hidden", "is-active");
+      box.classList.add("is-maintenance");
+      if (mg.enabled) mg.setEnabled(false);
+      if (this.el.btnMidiToggle) {
+        this.el.btnMidiToggle.setAttribute("aria-pressed", "false");
+        this.el.btnMidiToggle.title = "Guía MIDI temporalmente en mantenimiento";
+      }
+      if (this.el.midiActiveSummary) {
+        this.el.midiActiveSummary.textContent = "En mantenimiento";
+        this.el.midiActiveSummary.classList.remove("is-singing");
+        this.el.midiActiveSummary.classList.add("is-maint-badge");
+      }
+      this.el.midiMaintNote?.classList.remove("hidden");
+      this.el.midiVoicesPanel?.classList.add("hidden");
+      if (this.el.midiVoicesPanel) this.el.midiVoicesPanel.innerHTML = "";
+      this._lastMidiSig = `${song.id}|maint`;
+      this._lastMidiNotesSig = "";
+      return;
+    }
+
+    box.classList.remove("hidden", "is-maintenance");
+    this.el.midiMaintNote?.classList.add("hidden");
+    this.el.midiActiveSummary?.classList.remove("is-maint-badge");
+    if (this.el.btnMidiToggle) {
+      this.el.btnMidiToggle.title = "Activar o apagar la guía MIDI de voces y armonías";
+    }
     mg.loadForTrack(song);
 
     const enabled = Boolean(mg.enabled);
@@ -885,7 +927,12 @@ export class PracticeUI {
 
   updateMidiLiveNotes(posSec) {
     const song = this.app.dj.currentTrack;
-    if (!song?.midi || !this.el.midiGuideBox || this.el.midiGuideBox.classList.contains("hidden")) {
+    if (
+      !song?.midi ||
+      song.midi.maintenance ||
+      !this.el.midiGuideBox ||
+      this.el.midiGuideBox.classList.contains("hidden")
+    ) {
       return;
     }
     const mg = this.app.midiGuide;
@@ -971,7 +1018,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=15`);
+      const resp = await fetch(`./${song.lrc}?v=16`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

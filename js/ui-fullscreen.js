@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=15";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=15";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=15";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=16";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=16";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=16";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -28,6 +28,7 @@ export class FullscreenUI {
     this.el = {
       modal: document.getElementById("fullscreen-modal"),
       bgCover: document.getElementById("fs-bg-cover"),
+      coverWrap: document.getElementById("fs-cover-wrap"),
       cover: document.getElementById("fs-cover"),
       title: document.getElementById("fs-title"),
       sub: document.getElementById("fs-sub"),
@@ -381,6 +382,7 @@ export class FullscreenUI {
     this.el.btnPhonetics.setAttribute("aria-pressed", this.app.showPhonetics ? "true" : "false");
 
     const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
+    applyCoverAura(this.el.coverWrap, song, playing);
     this.el.iconPlay.classList.toggle("hidden", playing);
     this.el.iconPause.classList.toggle("hidden", !playing);
 
@@ -407,7 +409,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=15`);
+          const resp = await fetch(`./${song.lrc}?v=16`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -548,15 +550,38 @@ export class FullscreenUI {
   renderMidiBar(song) {
     const bar = this.el.midiBar;
     if (!bar) return;
-    if (!song?.midi?.voices?.length || this.app.dj.mode === "live") {
+    if (!song?.midi || this.app.dj.mode === "live") {
       bar.classList.add("hidden");
+      bar.classList.remove("is-maintenance");
       bar.innerHTML = "";
       this._lastFsMidiSig = "";
       return;
     }
 
-    bar.classList.remove("hidden");
     const mg = this.app.midiGuide;
+    if (song.midi.maintenance || !song.midi.voices?.length) {
+      bar.classList.remove("hidden");
+      bar.classList.add("is-maintenance");
+      if (mg.enabled) mg.setEnabled(false);
+      const sig = `${song.id}|maint`;
+      if (this._lastFsMidiSig !== sig) {
+        this._lastFsMidiSig = sig;
+        bar.innerHTML = `
+          <div class="fs-midi-maint-row">
+            <span class="fs-sl-lbl">Guía MIDI</span>
+            <button id="fs-midi-maint-pill" class="fs-midi-maint-pill" type="button">En mantenimiento</button>
+            <span class="fs-midi-maint-sub">Próximamente voces y armonías</span>
+          </div>
+        `;
+        bar.querySelector("#fs-midi-maint-pill")?.addEventListener("click", () => {
+          this.bumpIdle();
+          this.app.showToast("Guía MIDI en mantenimiento · Próximamente");
+        });
+      }
+      return;
+    }
+
+    bar.classList.remove("hidden", "is-maintenance");
     mg.loadForTrack(song);
     const vState = mg.getSongVoiceState(song);
     const soloKey = mg.getSoloVoice(song.id) || "";
@@ -753,10 +778,11 @@ export class FullscreenUI {
       this.el.syncFollow?.classList.add("hidden");
     }
 
-    if (!this.lyrics.length) return;
     const song = this.displayedSong();
     const sameTrack = song && this.app.dj.currentTrack?.id === song.id;
     const isPlaying = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
+    this.el.coverWrap?.classList.toggle("is-playing", isPlaying);
+    if (!this.lyrics.length) return;
     const adj = sameTrack ? posSec + (this.app.offsetBySong[song.id] || 0) : 0;
 
     this.activeIdx = updateLyricsView(this.el.lyricsScroll, this.lyrics, isPlaying || posSec > 0 ? adj : -1, {
