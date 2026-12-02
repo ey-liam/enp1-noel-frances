@@ -1,11 +1,12 @@
-import { DJController } from "./dj.js?v=14";
-import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=14";
-import { initSnowCanvas } from "./snow.js?v=14";
-import { FullscreenUI } from "./ui-fullscreen.js?v=14";
-import { LiveUI } from "./ui-live.js?v=14";
-import { escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=14";
-import { SongbookUI } from "./ui-songbook.js?v=14";
-import { VoteUI } from "./ui-vote.js?v=14";
+import { DJController } from "./dj.js?v=15";
+import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=15";
+import { MidiGuideController } from "./midi-guide.js?v=15";
+import { initSnowCanvas } from "./snow.js?v=15";
+import { FullscreenUI } from "./ui-fullscreen.js?v=15";
+import { LiveUI } from "./ui-live.js?v=15";
+import { escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=15";
+import { SongbookUI } from "./ui-songbook.js?v=15";
+import { VoteUI } from "./ui-vote.js?v=15";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -24,7 +25,16 @@ class NoelApp {
     this.catalog = null;
     this.phonetics = {};
     this.engine = new AudioEngine();
+    this.midiGuide = new MidiGuideController(this.engine);
     this.dj = null;
+
+    this.engine.onTransportChange = () => this.midiGuide.onTransportEvent();
+    this.midiGuide.onChange = () => {
+      if (this.dj?.currentTrack) {
+        this.practiceUI?.renderMidiGuide?.(this.dj.currentTrack);
+        if (this.fullscreenUI?.isOpen) this.fullscreenUI.renderMidiBar?.(this.fullscreenUI.displayedSong());
+      }
+    };
 
     this.offsetBySong = loadJsonStorage(STORAGE_OFFSET_KEY, {});
     this.showPhonetics = loadSimpleStorage(STORAGE_PHONETICS_KEY) === "1";
@@ -168,6 +178,9 @@ class NoelApp {
 
   setAppMode(nextMode) {
     if (!["practice", "live", "songbook"].includes(nextMode)) return;
+    if (nextMode === "live" && this.midiGuide.enabled) {
+      this.midiGuide.setEnabled(false);
+    }
     this.dj.mode = nextMode;
 
     this.el.modeBtns.forEach((b) => {
@@ -366,10 +379,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v14; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v15; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v14");
+        localStorage.setItem("enp1_app_build", "v15");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -436,8 +449,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v14")) {
-        sessionStorage.setItem("enp1_reloaded_v14", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v15")) {
+        sessionStorage.setItem("enp1_reloaded_v15", "1");
         window.location.reload();
       }
     });
@@ -487,6 +500,9 @@ class NoelApp {
       if (this.fullscreenUI.isOpen) {
         this.fullscreenUI.tick(pos);
       }
+      if (this.midiGuide.enabled) {
+        this.midiGuide.tick();
+      }
       this.updateGlobalMiniPlayer(pos);
     }
 
@@ -512,6 +528,13 @@ class NoelApp {
       },
       deckCount: () => this.engine.decks.size,
       pitchLockActive: () => Boolean(this.engine.workletReady),
+      midiState: () => ({
+        enabled: this.midiGuide.enabled,
+        trackId: this.midiGuide.currentTrack?.id || null,
+        loadedVoices: this.midiGuide.getLoadedVoiceKeys(),
+        activeVoicesCount: this.midiGuide.activeNodesCount(),
+        metroVol: Math.round(this.engine.metronomeVolume * 100),
+      }),
       transitionInfo: () => {
         const t = this.engine.transition;
         return t
@@ -583,8 +606,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json?v=14", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=14", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=15", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=15", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();

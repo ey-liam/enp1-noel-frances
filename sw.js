@@ -1,27 +1,28 @@
-const CACHE_NAME = "noel-enp1-v14";
+const CACHE_NAME = "noel-enp1-v15";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=14",
-  "./js/main.js?v=14",
-  "./js/timestretch-worklet.js?v=14",
-  "./js/engine.js?v=14",
-  "./js/dj.js?v=14",
-  "./js/lyrics.js?v=14",
-  "./js/program-view.js?v=14",
-  "./js/snow.js?v=14",
-  "./js/ui-practice.js?v=14",
-  "./js/ui-live.js?v=14",
-  "./js/ui-songbook.js?v=14",
-  "./js/ui-fullscreen.js?v=14",
-  "./js/ui-vote.js?v=14",
+  "./styles.css?v=15",
+  "./js/main.js?v=15",
+  "./js/timestretch-worklet.js?v=15",
+  "./js/engine.js?v=15",
+  "./js/midi-guide.js?v=15",
+  "./js/dj.js?v=15",
+  "./js/lyrics.js?v=15",
+  "./js/program-view.js?v=15",
+  "./js/snow.js?v=15",
+  "./js/ui-practice.js?v=15",
+  "./js/ui-live.js?v=15",
+  "./js/ui-songbook.js?v=15",
+  "./js/ui-fullscreen.js?v=15",
+  "./js/ui-vote.js?v=15",
   "./manifest.webmanifest",
-  "./data/catalog.json?v=14",
-  "./data/phonetics.json?v=14",
-  "./assets/icons/apple-touch-icon.png?v=5",
-  "./assets/icons/icon-192.png?v=5",
-  "./assets/icons/icon-512.png?v=5",
-  "./assets/icons/favicon.png?v=5",
+  "./data/catalog.json?v=15",
+  "./data/phonetics.json?v=15",
+  "./assets/icons/apple-touch-icon.png?v=15",
+  "./assets/icons/icon-192.png?v=15",
+  "./assets/icons/icon-512.png?v=15",
+  "./assets/icons/favicon.png?v=15",
 ];
 
 self.addEventListener("install", (event) => {
@@ -31,22 +32,29 @@ self.addEventListener("install", (event) => {
         APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
       );
       try {
-        const resp = await fetch("./data/catalog.json?v=14", { cache: "reload" });
+        const resp = await fetch("./data/catalog.json?v=15", { cache: "reload" });
         if (resp.ok) {
           const cat = await resp.json();
-          const lrcUrls = [];
+          const dataUrls = [];
           const seen = new Set();
           for (const t of [...(cat.tracks || []), ...(cat.interludes || [])]) {
             if (t.lrc) {
-              const u = `./${t.lrc}?v=14`;
+              const u = `./${t.lrc}?v=15`;
               if (!seen.has(u)) {
                 seen.add(u);
-                lrcUrls.push(u);
+                dataUrls.push(u);
+              }
+            }
+            if (t.midi && t.midi.src) {
+              const mu = `./${t.midi.src}?v=15`;
+              if (!seen.has(mu)) {
+                seen.add(mu);
+                dataUrls.push(mu);
               }
             }
           }
-          for (let i = 0; i < lrcUrls.length; i += 10) {
-            const batch = lrcUrls.slice(i, i + 10);
+          for (let i = 0; i < dataUrls.length; i += 10) {
+            const batch = dataUrls.slice(i, i + 10);
             await Promise.allSettled(
               batch.map((u) => cache.add(new Request(u, { cache: "reload" })))
             );

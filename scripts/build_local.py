@@ -80,6 +80,7 @@ AUDIO_MOUNTS = {
 
 mimetypes.add_type("audio/flac", ".flac")
 mimetypes.add_type("audio/mpeg", ".mp3")
+mimetypes.add_type("audio/midi", ".mid")
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("application/javascript", ".mjs")
 mimetypes.add_type("application/json", ".json")
@@ -263,9 +264,18 @@ def copy_static_tree():
     for fname in ("index.html", "styles.css", "sw.js", "manifest.webmanifest"):
         shutil.copy2(os.path.join(PROJECT_DIR, fname), os.path.join(LOCAL_DIR, fname))
 
-    for sub in ("js", os.path.join("assets", "icons"), os.path.join("assets", "covers"), os.path.join("data", "lyrics")):
+    for sub in (
+        "js",
+        os.path.join("assets", "icons"),
+        os.path.join("assets", "covers"),
+        os.path.join("assets", "midi"),
+        os.path.join("data", "lyrics"),
+        os.path.join("data", "midi"),
+    ):
         src_d = os.path.join(PROJECT_DIR, sub)
         dst_d = os.path.join(LOCAL_DIR, sub)
+        if not os.path.isdir(src_d):
+            continue
         os.makedirs(dst_d, exist_ok=True)
         for root, _, files in os.walk(src_d):
             rel = os.path.relpath(root, src_d)
@@ -516,12 +526,26 @@ def main():
     assert "b6-no-rompas-mas" not in tracks_by_id, "Removed track b6-no-rompas-mas present"
     assert all(it["id"] != "int-dp-nightvision" for it in interludes), "Removed interlude int-dp-nightvision present"
     assert tracks_by_id["b6-payaso-de-rodeo"].get("playToEnd") is True, "b6-payaso-de-rodeo missing playToEnd"
+    midi_ids = sorted(item["id"] for item in ordered_tracks if item.get("midi"))
+    assert midi_ids == [
+        "02-vive-le-vent",
+        "03-enfant-tambour",
+        "04-je-veux",
+        "06-la-vie-en-rose",
+        "07-ces-mots-stupides",
+        "11-navidad-esquina",
+        "12-burrito-sabanero",
+    ], f"Unexpected local MIDI ids: {midi_ids}"
+    assert "midi" not in tracks_by_id["05-voila"], "05-voila must not have MIDI"
 
     for item in ordered_tracks + interludes:
         assert item.get("hasHifi") is True, f"Expected hasHifi=True for {item['id']}"
         assert os.path.isfile(os.path.join(LOCAL_DIR, item["cover"])), f"Missing local cover: {item['cover']}"
         if item.get("lrc"):
             assert os.path.isfile(os.path.join(LOCAL_DIR, item["lrc"])), f"Missing local lrc: {item['lrc']}"
+        if item.get("midi"):
+            assert os.path.isfile(os.path.join(LOCAL_DIR, item["midi"]["src"])), f"Missing local midi json: {item['midi']['src']}"
+            assert os.path.isfile(os.path.join(LOCAL_DIR, item["midi"]["mid"])), f"Missing local mid file: {item['midi']['mid']}"
         for st in item["stems"]:
             p1 = resolve_local_audio_file(st["src"])
             p2 = resolve_local_audio_file(st["srcHifi"])

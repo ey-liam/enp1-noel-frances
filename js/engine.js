@@ -580,7 +580,13 @@ export class Deck {
       const bar = metro.beatsPerBar || 4;
       const isDownbeat = ((k % bar) + bar) % bar === 0;
       const fireCtx = Math.max(ctx.currentTime, whenCtx);
-      triggerWoodblockClick(ctx, fireCtx, isDownbeat);
+      triggerWoodblockClick(
+        ctx,
+        fireCtx,
+        isDownbeat,
+        this.engine.metronomeVolume,
+        this.engine.metroLimiter || ctx.destination
+      );
 
       const delayMs = Math.max(0, (fireCtx - ctx.currentTime) * 1000);
       const tOn = setTimeout(() => {
@@ -870,6 +876,7 @@ export class Deck {
     if (this.engine.backNormalize && this.hasBackStem()) {
       this.startBackNormScheduler(posAtAnchor, anchor, anchor <= ctx.currentTime + 0.002);
     }
+    this.engine.onTransportChange?.();
   }
 
   stopSourcesOnly() {
@@ -945,6 +952,7 @@ export class Deck {
 
     this.startMetronomeScheduler(safeOffset);
     this.startBackNormScheduler(safeOffset, whenCtx, false);
+    this.engine.onTransportChange?.();
   }
 
   pause() {
@@ -953,6 +961,7 @@ export class Deck {
     this.stopSourcesOnly();
     this.isPlaying = false;
     this.pausedOffset = pos;
+    this.engine.onTransportChange?.();
   }
 
   dispose() {
@@ -1206,22 +1215,77 @@ export function computeTransitionPlan(outObj, inObj, cfg = {}, fxMode = "auto", 
   };
 }
 
-function triggerWoodblockClick(ctx, when, isDownbeat) {
+function triggerWoodblockClick(ctx, when, isDownbeat, gainScale = 1.15, outNode = null) {
   try {
+    const dest = outNode || ctx.destination;
+    const scale = Math.max(0.3, Math.min(1.6, Number(gainScale) || 1.15));
+
+    // Layer 1: Resonant dual-oscillator studio woodblock body
     const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(isDownbeat ? 1320 : 880, when);
-    osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 720 : 490, when + 0.024);
+    const oscHarm = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    osc.type = "sine";
+    oscHarm.type = "triangle";
 
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime(isDownbeat ? 0.24 : 0.14, when + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.032);
+    const fStart = isDownbeat ? 1760 : 1244.5;
+    const fEnd = isDownbeat ? 1046.5 : 784.0;
+    osc.frequency.setValueAtTime(fStart, when);
+    osc.frequency.exponentialRampToValueAtTime(fEnd, when + 0.030);
+    oscHarm.frequency.setValueAtTime(fStart * 1.5, when);
+    oscHarm.frequency.exponentialRampToValueAtTime(fEnd * 1.5, when + 0.024);
 
-    osc.connect(g);
-    g.connect(ctx.destination);
+    const harmMix = ctx.createGain();
+    harmMix.gain.value = 0.42;
+
+    const peakBody = (isDownbeat ? 0.82 : 0.60) * scale;
+    const decayBody = isDownbeat ? 0.075 : 0.062;
+    bodyGain.gain.setValueAtTime(0.0001, when);
+    bodyGain.gain.linearRampToValueAtTime(peakBody, when + 0.0018);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, when + decayBody);
+
+    osc.connect(bodyGain);
+    oscHarm.connect(harmMix);
+    harmMix.connect(bodyGain);
+    bodyGain.connect(dest);
+
     osc.start(when);
-    osc.stop(when + 0.038);
+    oscHarm.start(when);
+    osc.stop(when + decayBody + 0.01);
+    oscHarm.stop(when + decayBody + 0.01);
+    osc.onended = () => {
+      try { osc.disconnect(); } catch {}
+      try { oscHarm.disconnect(); } catch {}
+      try { harmMix.disconnect(); } catch {}
+      try { bodyGain.disconnect(); } catch {}
+    };
+
+    // Layer 2: Crisp mallet transient snap to cut cleanly through full mixes and phone speakers
+    const snapOsc = ctx.createOscillator();
+    const snapBp = ctx.createBiquadFilter();
+    const snapGain = ctx.createGain();
+    snapOsc.type = "square";
+    snapOsc.frequency.setValueAtTime(isDownbeat ? 2850 : 2150, when);
+    snapOsc.frequency.exponentialRampToValueAtTime(isDownbeat ? 1450 : 1100, when + 0.011);
+
+    snapBp.type = "bandpass";
+    snapBp.frequency.value = isDownbeat ? 2650 : 2200;
+    snapBp.Q.value = 1.5;
+
+    const peakSnap = (isDownbeat ? 0.42 : 0.28) * scale;
+    snapGain.gain.setValueAtTime(0.0001, when);
+    snapGain.gain.linearRampToValueAtTime(peakSnap, when + 0.0012);
+    snapGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.015);
+
+    snapOsc.connect(snapBp);
+    snapBp.connect(snapGain);
+    snapGain.connect(dest);
+    snapOsc.start(when);
+    snapOsc.stop(when + 0.02);
+    snapOsc.onended = () => {
+      try { snapOsc.disconnect(); } catch {}
+      try { snapBp.disconnect(); } catch {}
+      try { snapGain.disconnect(); } catch {}
+    };
   } catch {}
 }
 
@@ -1296,6 +1360,7 @@ export class AudioEngine {
     this.ctx = null;
     this.masterGain = null;
     this.masterSafetyShaper = null;
+    this.metroLimiter = null;
     this.echoInput = null;
     this.echoBandpass = null;
     this.echoDelay = null;
@@ -1320,6 +1385,8 @@ export class AudioEngine {
     this.backNormalize = loadSimpleStorage(STORAGE_BACK_NORM_KEY) === "1";
     this.levelVolume = loadSimpleStorage("enp1_noel_level_v1") !== "0";
     this.metronomeEnabled = false;
+    const savedMetroVol = Number(loadSimpleStorage("enp1_noel_metro_vol_v1") || "115");
+    this.metronomeVolume = Math.max(0.5, Math.min(1.5, (Number.isFinite(savedMetroVol) ? savedMetroVol : 115) / 100));
     this.playbackRate = 1.0;
     this.mixBySong = loadJsonStorage(STORAGE_MIX_KEY, {});
 
@@ -1328,6 +1395,7 @@ export class AudioEngine {
     this.fadeEndTimer = null;
 
     this.onMetronomeFlash = null;
+    this.onTransportChange = null;
     this.onTransitionSwitch = null;
     this.onTransitionComplete = null;
     this.onTrackEnded = null;
@@ -1354,6 +1422,10 @@ export class AudioEngine {
         this.masterSafetyShaper.connect(this.ctx.destination);
       } else {
         this.masterGain.connect(this.ctx.destination);
+      }
+      this.metroLimiter = createSoftLimiterShaper(this.ctx, 0.84, 0.985);
+      if (this.metroLimiter) {
+        this.metroLimiter.connect(this.ctx.destination);
       }
 
       // Sync-capable Echo Return Bus
@@ -1425,7 +1497,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=14")
+      .addModule("./js/timestretch-worklet.js?v=15")
       .then(() => {
         this.workletReady = true;
         return true;
@@ -1493,6 +1565,13 @@ export class AudioEngine {
     for (const deck of this.decks.values()) {
       deck.applyTrimGain();
     }
+  }
+
+  setMetronomeVolume(pct) {
+    const clean = Math.max(50, Math.min(150, Math.round(Number(pct) || 115)));
+    this.metronomeVolume = clean / 100;
+    saveSimpleStorage("enp1_noel_metro_vol_v1", String(clean));
+    return clean;
   }
 
   stopActiveFxNodes() {
@@ -2154,6 +2233,7 @@ export class AudioEngine {
     tr.switched = true;
     this.activeDeck = tr.inDeck;
     this.onTransitionSwitch?.(tr.inDeck, tr.outDeck);
+    this.onTransportChange?.();
   }
 
   completeTransition(expectedGen = null) {
@@ -2177,6 +2257,7 @@ export class AudioEngine {
     }
     this.activeDeck = inDeck;
     this.onTransitionComplete?.(inDeck);
+    this.onTransportChange?.();
   }
 
   checkTransitionClock() {

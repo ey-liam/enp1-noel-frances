@@ -609,6 +609,37 @@
           146.98,
           159.15
         ]
+      },
+      "midi": {
+        "src": "data/midi/02-vive-le-vent.json",
+        "mid": "assets/midi/02-vive-le-vent.mid",
+        "voiceCount": 3,
+        "voices": [
+          {
+            "key": "lead",
+            "label": "Voz principal",
+            "short": "Principal",
+            "role": "lead",
+            "color": "#b8243a",
+            "noteCount": 366
+          },
+          {
+            "key": "choir_high",
+            "label": "Coro agudo",
+            "short": "Coro ag.",
+            "role": "harmony",
+            "color": "#286ba6",
+            "noteCount": 317
+          },
+          {
+            "key": "choir_low",
+            "label": "Coro grave",
+            "short": "Coro gr.",
+            "role": "harmony",
+            "color": "#486487",
+            "noteCount": 487
+          }
+        ]
       }
     },
     {
@@ -683,6 +714,53 @@
           5.18,
           54.9,
           104.18
+        ]
+      },
+      "midi": {
+        "src": "data/midi/03-enfant-tambour.json",
+        "mid": "assets/midi/03-enfant-tambour.mid",
+        "voiceCount": 5,
+        "voices": [
+          {
+            "key": "lead",
+            "label": "Voz principal",
+            "short": "Principal",
+            "role": "lead",
+            "color": "#b8243a",
+            "noteCount": 267
+          },
+          {
+            "key": "soprano",
+            "label": "Soprano",
+            "short": "Soprano",
+            "role": "harmony",
+            "color": "#1d70b8",
+            "noteCount": 303
+          },
+          {
+            "key": "alto",
+            "label": "Alto",
+            "short": "Alto",
+            "role": "harmony",
+            "color": "#38789e",
+            "noteCount": 376
+          },
+          {
+            "key": "tenor",
+            "label": "Tenor",
+            "short": "Tenor",
+            "role": "harmony",
+            "color": "#516e8a",
+            "noteCount": 341
+          },
+          {
+            "key": "bajo",
+            "label": "Bajo",
+            "short": "Bajo",
+            "role": "harmony",
+            "color": "#2f4b6e",
+            "noteCount": 365
+          }
         ]
       }
     },
@@ -762,6 +840,37 @@
           44.16,
           102.93,
           152.15
+        ]
+      },
+      "midi": {
+        "src": "data/midi/04-je-veux.json",
+        "mid": "assets/midi/04-je-veux.mid",
+        "voiceCount": 3,
+        "voices": [
+          {
+            "key": "lead",
+            "label": "Voz principal",
+            "short": "Principal",
+            "role": "lead",
+            "color": "#b8243a",
+            "noteCount": 764
+          },
+          {
+            "key": "back_high",
+            "label": "Armonía aguda",
+            "short": "Arm. aguda",
+            "role": "harmony",
+            "color": "#286ba6",
+            "noteCount": 652
+          },
+          {
+            "key": "back_low",
+            "label": "Armonía grave",
+            "short": "Arm. grave",
+            "role": "harmony",
+            "color": "#486487",
+            "noteCount": 710
+          }
         ]
       }
     },
@@ -913,6 +1022,45 @@
           51.66,
           112.88
         ]
+      },
+      "midi": {
+        "src": "data/midi/06-la-vie-en-rose.json",
+        "mid": "assets/midi/06-la-vie-en-rose.mid",
+        "voiceCount": 4,
+        "voices": [
+          {
+            "key": "lead_high",
+            "label": "Voz 1 (Aguda)",
+            "short": "Voz 1",
+            "role": "lead",
+            "color": "#b8243a",
+            "noteCount": 230
+          },
+          {
+            "key": "lead_low",
+            "label": "Voz 2 (Grave)",
+            "short": "Voz 2",
+            "role": "lead2",
+            "color": "#8c3b5e",
+            "noteCount": 304
+          },
+          {
+            "key": "back_high",
+            "label": "Armonía aguda",
+            "short": "Arm. aguda",
+            "role": "harmony",
+            "color": "#286ba6",
+            "noteCount": 504
+          },
+          {
+            "key": "back_low",
+            "label": "Armonía grave",
+            "short": "Arm. grave",
+            "role": "harmony",
+            "color": "#486487",
+            "noteCount": 458
+          }
+        ]
       }
     },
     {
@@ -990,6 +1138,45 @@
         "chorus": [
           85.9,
           123.28
+        ]
+      },
+      "midi": {
+        "src": "data/midi/07-ces-mots-stupides.json",
+        "mid": "assets/midi/07-ces-mots-stupides.mid",
+        "voiceCount": 4,
+        "voices": [
+          {
+            "key": "lead_high",
+            "label": "Voz 1 (Aguda)",
+            "short": "Voz 1",
+            "role": "lead",
+            "color": "#b8243a",
+            "noteCount": 276
+          },
+          {
+            "key": "lead_low",
+            "label": "Voz 2 (Grave)",
+            "short": "Voz 2",
+            "role": "lead2",
+            "color": "#8c3b5e",
+            "noteCount": 328
+          },
+          {
+            "key": "back_high",
+            "label": "Armonía aguda",
+            "short": "Arm. aguda",
+            "role": "harmony",
+            "color": "#286ba6",
+            "noteCount": 365
+          },
+          {
+            "key": "back_low",
+            "label": "Armonía grave",
+            "short": "Arm. grave",
+            "role": "harmony",
+            "color": "#486487",
+            "noteCount": 357
+          }
         ]
       }
     },
@@ -3398,6 +3585,45 @@
           52.48,
           157.24
         ]
+      },
+      "midi": {
+        "src": "data/midi/11-navidad-esquina.json",
+        "mid": "assets/midi/11-navidad-esquina.mid",
+        "voiceCount": 4,
+        "voices": [
+          {
+            "key": "lead_high",
+            "label": "Voz 1 (Aguda)",
+            "short": "Voz 1",
+            "role": "lead",
+            "color": "#b8243a",
+            "noteCount": 183
+          },
+          {
+            "key": "lead_low",
+            "label": "Voz 2 (Grave)",
+            "short": "Voz 2",
+            "role": "lead2",
+            "color": "#8c3b5e",
+            "noteCount": 527
+          },
+          {
+            "key": "choir_high",
+            "label": "Coro agudo",
+            "short": "Coro ag.",
+            "role": "harmony",
+            "color": "#286ba6",
+            "noteCount": 294
+          },
+          {
+            "key": "choir_low",
+            "label": "Coro grave",
+            "short": "Coro gr.",
+            "role": "harmony",
+            "color": "#486487",
+            "noteCount": 327
+          }
+        ]
       }
     },
     {
@@ -3481,6 +3707,37 @@
           129.04,
           166.76,
           185.04
+        ]
+      },
+      "midi": {
+        "src": "data/midi/12-burrito-sabanero.json",
+        "mid": "assets/midi/12-burrito-sabanero.mid",
+        "voiceCount": 3,
+        "voices": [
+          {
+            "key": "lead",
+            "label": "Voz principal",
+            "short": "Principal",
+            "role": "lead",
+            "color": "#b8243a",
+            "noteCount": 516
+          },
+          {
+            "key": "choir_high",
+            "label": "Coro agudo",
+            "short": "Coro ag.",
+            "role": "harmony",
+            "color": "#286ba6",
+            "noteCount": 552
+          },
+          {
+            "key": "choir_low",
+            "label": "Coro grave",
+            "short": "Coro gr.",
+            "role": "harmony",
+            "color": "#486487",
+            "noteCount": 583
+          }
         ]
       }
     },

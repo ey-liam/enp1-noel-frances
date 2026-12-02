@@ -1,6 +1,6 @@
-import { SPEED_STEPS } from "./engine.js?v=14";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=14";
-import { renderStructuredProgram } from "./program-view.js?v=14";
+import { SPEED_STEPS } from "./engine.js?v=15";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=15";
+import { renderStructuredProgram } from "./program-view.js?v=15";
 
 const STEM_SHORT_LABEL = {
   inst: "Instrumental",
@@ -46,6 +46,9 @@ export class PracticeUI {
     this.lyricsTrackId = null;
     this.activeLyricIdx = -1;
     this.manualScrollUntil = 0;
+    this.midiVoicesExpanded = false;
+    this._lastMidiSig = "";
+    this._lastMidiNotesSig = "";
 
     this.el = {
       studioLayout: document.getElementById("studio-layout"),
@@ -85,6 +88,9 @@ export class PracticeUI {
       btnSpeedReset: document.getElementById("btn-speed-reset"),
       btnSpeedUp: document.getElementById("btn-speed-up"),
       btnMetronome: document.getElementById("btn-metronome"),
+      metroVolWrap: document.getElementById("metro-vol-wrap"),
+      metroVolSlider: document.getElementById("metro-vol-slider"),
+      metroVolVal: document.getElementById("metro-vol-val"),
       btnLoopA: document.getElementById("btn-loop-a"),
       btnLoopB: document.getElementById("btn-loop-b"),
       btnLoopClear: document.getElementById("btn-loop-clear"),
@@ -97,6 +103,14 @@ export class PracticeUI {
       vpresetBtns: Array.from(document.querySelectorAll(".vpreset-btn")),
       presetChips: document.getElementById("preset-chips"),
       stemChannels: document.getElementById("stem-channels"),
+      midiGuideBox: document.getElementById("midi-guide-box"),
+      btnMidiToggle: document.getElementById("btn-midi-toggle"),
+      midiActiveSummary: document.getElementById("midi-active-summary"),
+      midiMasterSlider: document.getElementById("midi-master-slider"),
+      midiMasterPct: document.getElementById("midi-master-pct"),
+      btnMidiDownload: document.getElementById("btn-midi-download"),
+      btnMidiFold: document.getElementById("btn-midi-fold"),
+      midiVoicesPanel: document.getElementById("midi-voices-panel"),
       lyricsSub: document.getElementById("lyrics-sub"),
       lyricsContainer: document.getElementById("lyrics-container"),
       btnPhonetics: document.getElementById("btn-phonetics"),
@@ -168,6 +182,43 @@ export class PracticeUI {
           ? `Metrónomo activo (${song.metronome.bpm} BPM)`
           : "Metrónomo apagado"
       );
+    });
+
+    this.el.metroVolSlider?.addEventListener("input", () => {
+      const val = this.app.engine.setMetronomeVolume(parseInt(this.el.metroVolSlider.value, 10));
+      const pctTrack = Math.max(0, Math.min(100, ((val - 50) / 100) * 100));
+      this.el.metroVolSlider.style.setProperty("--val", `${pctTrack.toFixed(0)}%`);
+      if (this.el.metroVolVal) this.el.metroVolVal.textContent = `${val}%`;
+    });
+
+    this.el.btnMidiToggle?.addEventListener("click", () => {
+      const song = this.app.dj.currentTrack;
+      if (!song?.midi) return;
+      this.app.engine.ensureContext(true);
+      const next = !this.app.midiGuide.enabled;
+      if (next) this.midiVoicesExpanded = true;
+      this.app.midiGuide.setEnabled(next);
+      this._lastMidiSig = "";
+      this.renderMidiGuide(song);
+      if (this.app.fullscreenUI?.isOpen) this.app.fullscreenUI.renderMidiBar(song);
+      this.app.showToast(next ? "Guía MIDI de voces activa" : "Guía MIDI apagada");
+    });
+
+    this.el.btnMidiFold?.addEventListener("click", () => {
+      const song = this.app.dj.currentTrack;
+      if (!song?.midi) return;
+      this.midiVoicesExpanded = !this.midiVoicesExpanded;
+      this._lastMidiSig = "";
+      this.renderMidiGuide(song);
+    });
+
+    this.el.midiMasterSlider?.addEventListener("input", () => {
+      const song = this.app.dj.currentTrack;
+      const val = parseInt(this.el.midiMasterSlider.value, 10);
+      this.app.midiGuide.setMasterGainPct(val);
+      this.el.midiMasterSlider.style.setProperty("--val", `${Math.min(100, (val / 150) * 100).toFixed(0)}%`);
+      if (this.el.midiMasterPct) this.el.midiMasterPct.textContent = `${val}%`;
+      if (this.app.fullscreenUI?.isOpen && song) this.app.fullscreenUI.renderMidiBar(song);
     });
 
     this.el.btnQualityMp3.addEventListener("click", () => this.app.setAudioQuality("mp3"));
@@ -409,6 +460,16 @@ export class PracticeUI {
     this.el.btnMetronome.classList.toggle("hidden", !hasFixedTempo);
     const metroAct = hasFixedTempo && this.app.engine.metronomeEnabled;
     this.el.btnMetronome.setAttribute("aria-pressed", metroAct ? "true" : "false");
+    if (this.el.metroVolWrap) {
+      this.el.metroVolWrap.classList.toggle("hidden", !metroAct);
+      const mPct = Math.round((this.app.engine.metronomeVolume || 1.15) * 100);
+      if (this.el.metroVolSlider) {
+        this.el.metroVolSlider.value = String(mPct);
+        const pctTrack = Math.max(0, Math.min(100, ((mPct - 50) / 100) * 100));
+        this.el.metroVolSlider.style.setProperty("--val", `${pctTrack.toFixed(0)}%`);
+      }
+      if (this.el.metroVolVal) this.el.metroVolVal.textContent = `${mPct}%`;
+    }
 
     // Quality buttons
     const canHifi = Boolean(song?.hasHifi);
@@ -711,6 +772,139 @@ export class PracticeUI {
 
       this.el.stemChannels.appendChild(row);
     });
+
+    this.renderMidiGuide(song);
+  }
+
+  renderMidiGuide(song) {
+    const box = this.el.midiGuideBox;
+    if (!box) return;
+    if (!song?.midi?.voices?.length) {
+      box.classList.add("hidden");
+      this._lastMidiSig = "";
+      return;
+    }
+
+    box.classList.remove("hidden");
+    const mg = this.app.midiGuide;
+    mg.loadForTrack(song);
+
+    const enabled = Boolean(mg.enabled);
+    box.classList.toggle("is-active", enabled);
+    if (this.el.btnMidiToggle) {
+      this.el.btnMidiToggle.setAttribute("aria-pressed", enabled ? "true" : "false");
+    }
+    if (this.el.btnMidiDownload && song.midi.mid) {
+      this.el.btnMidiDownload.href = `./${song.midi.mid}`;
+      this.el.btnMidiDownload.setAttribute("download", `${song.id}-voces.mid`);
+    }
+    if (this.el.midiMasterSlider) {
+      this.el.midiMasterSlider.value = String(mg.masterGainPct);
+      this.el.midiMasterSlider.style.setProperty(
+        "--val",
+        `${Math.min(100, (mg.masterGainPct / 150) * 100).toFixed(0)}%`
+      );
+    }
+    if (this.el.midiMasterPct) {
+      this.el.midiMasterPct.textContent = `${mg.masterGainPct}%`;
+    }
+    if (this.el.btnMidiFold) {
+      this.el.btnMidiFold.setAttribute("aria-expanded", this.midiVoicesExpanded ? "true" : "false");
+    }
+    if (!this.el.midiVoicesPanel) return;
+    this.el.midiVoicesPanel.classList.toggle("hidden", !this.midiVoicesExpanded);
+
+    const vState = mg.getSongVoiceState(song);
+    const soloKey = mg.getSoloVoice(song.id) || "";
+    const sig = `${song.id}|${this.midiVoicesExpanded ? 1 : 0}|${soloKey}|${song.midi.voices
+      .map((v) => `${v.key}:${vState[v.key]?.enabled ? 1 : 0}`)
+      .join(",")}`;
+
+    if (sig !== this._lastMidiSig) {
+      this._lastMidiSig = sig;
+      this.el.midiVoicesPanel.innerHTML = "";
+      for (const v of song.midi.voices) {
+        const st = vState[v.key] || { enabled: true, gainPct: 100 };
+        const isSolo = soloKey === v.key;
+        const effectiveOn = soloKey ? isSolo : st.enabled && st.gainPct > 0;
+
+        const row = document.createElement("div");
+        row.className = `midi-voice-row${effectiveOn ? "" : " is-off"}`;
+        row.dataset.vkey = v.key;
+        const pctBar = Math.min(100, (st.gainPct / 150) * 100).toFixed(0);
+        row.innerHTML = `
+          <button class="midi-voice-toggle" type="button" aria-pressed="${st.enabled ? "true" : "false"}" title="Activar o silenciar ${escapeHtml(v.label)}">
+            <span class="midi-voice-dot" style="background:${escapeHtml(v.color || "#286ba6")}"></span>
+            <span class="midi-voice-name">${escapeHtml(v.label)}</span>
+          </button>
+          <button class="midi-voice-solo" type="button" aria-pressed="${isSolo ? "true" : "false"}" title="Escuchar solo ${escapeHtml(v.label)}">Solo</button>
+          <span class="midi-voice-note" data-vnote="${escapeHtml(v.key)}">—</span>
+          <input class="midi-voice-slider" type="range" min="0" max="150" step="1" value="${st.gainPct}" style="--val:${pctBar}%" aria-label="Volumen de ${escapeHtml(v.label)}" />
+          <span class="midi-voice-pct">${st.gainPct}%</span>
+        `;
+
+        const toggleBtn = row.querySelector(".midi-voice-toggle");
+        const soloBtn = row.querySelector(".midi-voice-solo");
+        const slider = row.querySelector(".midi-voice-slider");
+        const pctEl = row.querySelector(".midi-voice-pct");
+
+        toggleBtn?.addEventListener("click", () => {
+          this.app.engine.ensureContext(true);
+          mg.toggleVoiceEnabled(song, v.key);
+          this._lastMidiSig = "";
+          this.renderMidiGuide(song);
+          if (this.app.fullscreenUI?.isOpen) this.app.fullscreenUI.renderMidiBar(song);
+        });
+
+        soloBtn?.addEventListener("click", () => {
+          this.app.engine.ensureContext(true);
+          mg.toggleVoiceSolo(song, v.key);
+          this._lastMidiSig = "";
+          this.renderMidiGuide(song);
+          if (this.app.fullscreenUI?.isOpen) this.app.fullscreenUI.renderMidiBar(song);
+        });
+
+        slider?.addEventListener("input", () => {
+          const val = parseInt(slider.value, 10);
+          mg.setVoiceGainPct(song, v.key, val);
+          slider.style.setProperty("--val", `${Math.min(100, (val / 150) * 100).toFixed(0)}%`);
+          if (pctEl) pctEl.textContent = `${val}%`;
+          const curSolo = mg.getSoloVoice(song.id);
+          const onNow = curSolo ? curSolo === v.key : val > 0;
+          row.classList.toggle("is-off", !onNow);
+          if (toggleBtn) toggleBtn.setAttribute("aria-pressed", val > 0 ? "true" : "false");
+          if (this.app.fullscreenUI?.isOpen) this.app.fullscreenUI.renderMidiBar(song);
+        });
+
+        this.el.midiVoicesPanel.appendChild(row);
+      }
+    }
+
+    this.updateMidiLiveNotes(this.app.currentPosition());
+  }
+
+  updateMidiLiveNotes(posSec) {
+    const song = this.app.dj.currentTrack;
+    if (!song?.midi || !this.el.midiGuideBox || this.el.midiGuideBox.classList.contains("hidden")) {
+      return;
+    }
+    const mg = this.app.midiGuide;
+    const isCurrentLoaded = mg.currentData && mg.currentData.id === song.id;
+    const info = isCurrentLoaded ? mg.getActiveNotesAt(posSec) : { byVoice: {}, summary: "—" };
+    const sig = `${song.id}|${info.summary}|${Object.values(info.byVoice).join(",")}`;
+    if (sig === this._lastMidiNotesSig) return;
+    this._lastMidiNotesSig = sig;
+
+    if (this.el.midiActiveSummary) {
+      this.el.midiActiveSummary.textContent = info.summary;
+      this.el.midiActiveSummary.classList.toggle("is-singing", info.summary !== "—");
+    }
+    this.el.midiVoicesPanel?.querySelectorAll("[data-vnote]").forEach((el) => {
+      const k = el.dataset.vnote;
+      const n = info.byVoice[k] || "—";
+      el.textContent = n;
+      el.classList.toggle("is-singing", n !== "—");
+    });
   }
 
   toggleStem(song, stemKey) {
@@ -777,7 +971,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=14`);
+      const resp = await fetch(`./${song.lrc}?v=15`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;
@@ -850,5 +1044,6 @@ export class PracticeUI {
       this.renderTimeline(posSec);
       this.updateLyricHighlight(posSec);
     }
+    this.updateMidiLiveNotes(posSec);
   }
 }

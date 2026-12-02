@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=14";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=14";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=14";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=15";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=15";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=15";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -23,6 +23,7 @@ export class FullscreenUI {
     this.wakeLock = null;
     this.isScrubbing = false;
     this.scrubOffset = 0;
+    this._lastFsMidiSig = "";
 
     this.el = {
       modal: document.getElementById("fullscreen-modal"),
@@ -51,6 +52,7 @@ export class FullscreenUI {
       controls: document.getElementById("fs-controls"),
       mixerDrawer: document.getElementById("fs-mixer-drawer"),
       sliders: document.getElementById("fs-sliders"),
+      midiBar: document.getElementById("fs-midi-bar"),
       btnLrcMinus: document.getElementById("fs-lrc-minus"),
       lrcOffsetVal: document.getElementById("fs-lrc-val"),
       btnLrcPlus: document.getElementById("fs-lrc-plus"),
@@ -405,7 +407,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=14`);
+          const resp = await fetch(`./${song.lrc}?v=15`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -538,6 +540,113 @@ export class FullscreenUI {
         this.app.practiceUI.renderMixer(song);
       });
       this.el.sliders.appendChild(normBtn);
+    }
+
+    this.renderMidiBar(song);
+  }
+
+  renderMidiBar(song) {
+    const bar = this.el.midiBar;
+    if (!bar) return;
+    if (!song?.midi?.voices?.length || this.app.dj.mode === "live") {
+      bar.classList.add("hidden");
+      bar.innerHTML = "";
+      this._lastFsMidiSig = "";
+      return;
+    }
+
+    bar.classList.remove("hidden");
+    const mg = this.app.midiGuide;
+    mg.loadForTrack(song);
+    const vState = mg.getSongVoiceState(song);
+    const soloKey = mg.getSoloVoice(song.id) || "";
+    const enabled = Boolean(mg.enabled);
+    const sig = `${song.id}|${enabled ? 1 : 0}|${soloKey}|${song.midi.voices
+      .map((v) => `${v.key}:${vState[v.key]?.enabled ? 1 : 0}`)
+      .join(",")}`;
+
+    const existingToggle = bar.querySelector("#fs-midi-toggle");
+    if (sig === this._lastFsMidiSig && existingToggle) {
+      const mRange = bar.querySelector("#fs-midi-master");
+      const mPct = bar.querySelector("#fs-midi-master-pct");
+      if (mRange && document.activeElement !== mRange) {
+        mRange.value = String(mg.masterGainPct);
+        mRange.style.setProperty("--val", `${Math.min(100, (mg.masterGainPct / 150) * 100).toFixed(0)}%`);
+      }
+      if (mPct) mPct.textContent = `${mg.masterGainPct}%`;
+      return;
+    }
+    this._lastFsMidiSig = sig;
+
+    const masterBar = Math.min(100, (mg.masterGainPct / 150) * 100).toFixed(0);
+    bar.innerHTML = `
+      <div class="fs-midi-head">
+        <button id="fs-midi-toggle" class="fs-pill" type="button" aria-pressed="${enabled ? "true" : "false"}">Guía MIDI</button>
+        <div class="fs-slider-item" style="grid-template-columns:46px 104px 36px;">
+          <span class="fs-sl-lbl">Ayuda</span>
+          <input id="fs-midi-master" class="fs-midi-range" type="range" min="0" max="150" step="1" value="${mg.masterGainPct}" style="--val:${masterBar}%" aria-label="Volumen general de guía MIDI" />
+          <span id="fs-midi-master-pct" class="fs-sl-pct">${mg.masterGainPct}%</span>
+        </div>
+      </div>
+      <div class="fs-midi-voices"></div>
+    `;
+
+    bar.querySelector("#fs-midi-toggle")?.addEventListener("click", () => {
+      this.bumpIdle();
+      this.app.engine.ensureContext(true);
+      const next = !mg.enabled;
+      if (next) this.app.practiceUI.midiVoicesExpanded = true;
+      mg.setEnabled(next);
+      this.renderMidiBar(song);
+      this.app.practiceUI.renderMidiGuide(song);
+    });
+
+    const masterRange = bar.querySelector("#fs-midi-master");
+    const masterPctEl = bar.querySelector("#fs-midi-master-pct");
+    masterRange?.addEventListener("input", () => {
+      this.bumpIdle();
+      const val = parseInt(masterRange.value, 10);
+      mg.setMasterGainPct(val);
+      masterRange.style.setProperty("--val", `${Math.min(100, (val / 150) * 100).toFixed(0)}%`);
+      if (masterPctEl) masterPctEl.textContent = `${val}%`;
+      this.app.practiceUI.renderMidiGuide(song);
+    });
+
+    const voicesWrap = bar.querySelector(".fs-midi-voices");
+    for (const v of song.midi.voices) {
+      const st = vState[v.key] || { enabled: true, gainPct: 100 };
+      const effectiveOn = soloKey ? soloKey === v.key : st.enabled && st.gainPct > 0;
+      const pctBar = Math.min(100, (st.gainPct / 150) * 100).toFixed(0);
+      const item = document.createElement("div");
+      item.className = `fs-midi-voice-item${effectiveOn ? "" : " is-off"}`;
+      item.innerHTML = `
+        <button class="fs-midi-vbtn" type="button" aria-pressed="${st.enabled ? "true" : "false"}">
+          <span class="midi-voice-dot" style="background:${escapeHtml(v.color || "#286ba6")}"></span>
+          <span>${escapeHtml(v.short || v.label)}</span>
+        </button>
+        <input class="fs-midi-range" type="range" min="0" max="150" step="1" value="${st.gainPct}" style="--val:${pctBar}%" aria-label="Volumen de ${escapeHtml(v.label)}" />
+        <span class="fs-sl-pct">${st.gainPct}%</span>
+      `;
+      const vBtn = item.querySelector(".fs-midi-vbtn");
+      const vRange = item.querySelector(".fs-midi-range");
+      const vPct = item.querySelector(".fs-sl-pct");
+      vBtn?.addEventListener("click", () => {
+        this.bumpIdle();
+        this.app.engine.ensureContext(true);
+        mg.toggleVoiceEnabled(song, v.key);
+        this.renderMidiBar(song);
+        this.app.practiceUI.renderMidiGuide(song);
+      });
+      vRange?.addEventListener("input", () => {
+        this.bumpIdle();
+        const val = parseInt(vRange.value, 10);
+        mg.setVoiceGainPct(song, v.key, val);
+        vRange.style.setProperty("--val", `${Math.min(100, (val / 150) * 100).toFixed(0)}%`);
+        if (vPct) vPct.textContent = `${val}%`;
+        item.classList.toggle("is-off", soloKey ? soloKey !== v.key : val === 0);
+        this.app.practiceUI.renderMidiGuide(song);
+      });
+      voicesWrap?.appendChild(item);
     }
   }
 
