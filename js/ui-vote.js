@@ -1,4 +1,4 @@
-import { escapeHtml } from "./ui-practice.js?v=13";
+import { escapeHtml } from "./ui-practice.js?v=14";
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 22;
 

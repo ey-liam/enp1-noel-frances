@@ -1,22 +1,23 @@
-const CACHE_NAME = "noel-enp1-v13";
+const CACHE_NAME = "noel-enp1-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=13",
-  "./js/main.js?v=13",
-  "./js/timestretch-worklet.js?v=13",
-  "./js/engine.js?v=13",
-  "./js/dj.js?v=13",
-  "./js/lyrics.js?v=13",
-  "./js/snow.js?v=13",
-  "./js/ui-practice.js?v=13",
-  "./js/ui-live.js?v=13",
-  "./js/ui-songbook.js?v=13",
-  "./js/ui-fullscreen.js?v=13",
-  "./js/ui-vote.js?v=13",
+  "./styles.css?v=14",
+  "./js/main.js?v=14",
+  "./js/timestretch-worklet.js?v=14",
+  "./js/engine.js?v=14",
+  "./js/dj.js?v=14",
+  "./js/lyrics.js?v=14",
+  "./js/program-view.js?v=14",
+  "./js/snow.js?v=14",
+  "./js/ui-practice.js?v=14",
+  "./js/ui-live.js?v=14",
+  "./js/ui-songbook.js?v=14",
+  "./js/ui-fullscreen.js?v=14",
+  "./js/ui-vote.js?v=14",
   "./manifest.webmanifest",
-  "./data/catalog.json?v=13",
-  "./data/phonetics.json?v=13",
+  "./data/catalog.json?v=14",
+  "./data/phonetics.json?v=14",
   "./assets/icons/apple-touch-icon.png?v=5",
   "./assets/icons/icon-192.png?v=5",
   "./assets/icons/icon-512.png?v=5",
@@ -30,17 +31,26 @@ self.addEventListener("install", (event) => {
         APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
       );
       try {
-        const resp = await fetch("./data/catalog.json?v=13", { cache: "reload" });
+        const resp = await fetch("./data/catalog.json?v=14", { cache: "reload" });
         if (resp.ok) {
           const cat = await resp.json();
-          const extras = new Set();
+          const lrcUrls = [];
+          const seen = new Set();
           for (const t of [...(cat.tracks || []), ...(cat.interludes || [])]) {
-            if (t.cover) extras.add(`./${t.cover}`);
-            if (t.lrc) extras.add(`./${t.lrc}?v=13`);
+            if (t.lrc) {
+              const u = `./${t.lrc}?v=14`;
+              if (!seen.has(u)) {
+                seen.add(u);
+                lrcUrls.push(u);
+              }
+            }
           }
-          await Promise.allSettled(
-            Array.from(extras).map((u) => cache.add(new Request(u, { cache: "reload" })))
-          );
+          for (let i = 0; i < lrcUrls.length; i += 10) {
+            const batch = lrcUrls.slice(i, i + 10);
+            await Promise.allSettled(
+              batch.map((u) => cache.add(new Request(u, { cache: "reload" })))
+            );
+          }
         }
       } catch {}
     })

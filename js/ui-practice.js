@@ -1,5 +1,6 @@
-import { SPEED_STEPS } from "./engine.js?v=13";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=13";
+import { SPEED_STEPS } from "./engine.js?v=14";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=14";
+import { renderStructuredProgram } from "./program-view.js?v=14";
 
 const STEM_SHORT_LABEL = {
   inst: "Instrumental",
@@ -33,6 +34,8 @@ export class PracticeUI {
     this.app = app;
     this.filteredBlock = "all";
     this.searchQuery = "";
+    this.expandedBlocks = new Set();
+    this.lastPlaylistSig = "";
     this.mobileView = "player";
     this.lyricsExpanded = false;
     this.isScrubbing = false;
@@ -46,7 +49,7 @@ export class PracticeUI {
 
     this.el = {
       studioLayout: document.getElementById("studio-layout"),
-      tabBtns: Array.from(document.querySelectorAll(".mobile-tabs .tab-btn")),
+      tabBtns: Array.from(document.querySelectorAll(".mobile-tabs .tab-btn[data-tab]")),
       panelPlayer: document.getElementById("panel-player"),
       panelLyrics: document.getElementById("panel-lyrics"),
       blockFilters: document.getElementById("block-filters"),
@@ -90,6 +93,8 @@ export class PracticeUI {
       btnResetMix: document.getElementById("btn-reset-mix"),
       btnPracCont: document.getElementById("btn-prac-cont"),
       btnPracMix: document.getElementById("btn-prac-mix"),
+      vocalQuickPresets: document.getElementById("vocal-quick-presets"),
+      vpresetBtns: Array.from(document.querySelectorAll(".vpreset-btn")),
       presetChips: document.getElementById("preset-chips"),
       stemChannels: document.getElementById("stem-channels"),
       lyricsSub: document.getElementById("lyrics-sub"),
@@ -103,15 +108,6 @@ export class PracticeUI {
       btnExpandLyrics: document.getElementById("btn-expand-lyrics"),
       iconExpand: document.getElementById("icon-expand"),
       iconCollapse: document.getElementById("icon-collapse"),
-      miniPlayer: document.getElementById("mini-player"),
-      miniOpenPlayer: document.getElementById("mini-open-player"),
-      miniCover: document.getElementById("mini-cover"),
-      miniTitle: document.getElementById("mini-title"),
-      miniArtist: document.getElementById("mini-artist"),
-      miniPlay: document.getElementById("mini-play"),
-      miniIconPlay: document.getElementById("mini-icon-play"),
-      miniIconPause: document.getElementById("mini-icon-pause"),
-      miniNext: document.getElementById("mini-next"),
     };
 
     this.wire();
@@ -121,17 +117,6 @@ export class PracticeUI {
     this.el.tabBtns.forEach((b) =>
       b.addEventListener("click", () => this.switchMobileTab(b.dataset.tab))
     );
-    this.el.miniOpenPlayer.addEventListener("click", () => this.switchMobileTab("player"));
-    this.el.miniPlay.addEventListener("click", () => {
-      this.app.engine.ensureContext(true);
-      this.app.dj.playOrResume();
-    });
-    this.el.miniNext.addEventListener("click", () => {
-      this.app.engine.ensureContext(true);
-      this.loopA = null;
-      this.loopB = null;
-      this.app.dj.skipToNext();
-    });
 
     this.el.btnPlay.addEventListener("click", () => {
       this.app.engine.ensureContext(true);
@@ -230,15 +215,11 @@ export class PracticeUI {
     });
 
     this.el.btnResetMix.addEventListener("click", () => {
-      const song = this.app.dj.currentTrack;
-      if (!song) return;
-      delete this.app.engine.mixBySong[song.id];
-      this.app.engine.saveSongMix(song, this.app.engine.getSongMix(song));
-      this.app.engine.activeDeck?.applyStemGains();
-      this.app.engine.setBackNormalize(false);
-      this.renderMixer(song);
-      this.app.showToast("Volumen al 100%");
+      this.applyVocalPreset("all");
     });
+    this.el.vpresetBtns?.forEach((b) =>
+      b.addEventListener("click", () => this.applyVocalPreset(b.dataset.vpreset))
+    );
 
     this.el.blockFilters.addEventListener("click", (e) => {
       const chip = e.target.closest(".filter-chip");
@@ -350,25 +331,27 @@ export class PracticeUI {
   }
 
   switchMobileTab(tabName) {
-    this.mobileView = tabName;
-    this.el.tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
-    this.el.studioLayout.dataset.mobileView = tabName;
-    const showMini = tabName === "playlist" && this.app.dj.mode === "practice";
-    this.el.miniPlayer.classList.toggle("visible-on-mobile", showMini);
-    this.el.miniPlayer.classList.toggle("hidden", !showMini);
-    if (tabName === "playlist" && this.lyricsExpanded) {
+    this.mobileView = ["player", "lyrics", "playlist"].includes(tabName) ? tabName : "player";
+    this.el.tabBtns.forEach((b) => {
+      const act = b.dataset.tab === this.mobileView;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+    });
+    this.el.studioLayout.dataset.mobileView = this.mobileView;
+    if (this.mobileView !== "lyrics" && this.lyricsExpanded) {
       this.lyricsExpanded = false;
       this.el.panelLyrics.classList.remove("expanded");
-    } else if (tabName === "player") {
+    } else if (this.mobileView === "lyrics") {
       requestAnimationFrame(() => this.updateLyricHighlight(this.app.currentPosition(), true));
     }
+    this.app.updateGlobalMiniPlayer?.(this.app.currentPosition());
   }
 
   renderAll() {
     const song = this.app.dj.currentTrack;
     if (!song) return;
     this.renderNowPlaying(song);
-    this.renderPlaylist();
+    this.renderPlaylist(true);
     this.renderTransport();
     this.renderLoop();
     this.renderMixer(song);
@@ -395,10 +378,6 @@ export class PracticeUI {
       .join(" · ");
     this.el.timeTotal.textContent = fmtTime(this.app.currentDuration());
 
-    this.el.miniCover.src = `./${song.cover}`;
-    this.el.miniTitle.textContent = song.title;
-    this.el.miniArtist.textContent = song.artist || song.role;
-
     const wantQ = song.hasHifi ? this.app.engine.audioQuality : "mp3";
     const deck = this.app.engine.activeDeck;
     const ready = Boolean(
@@ -414,8 +393,6 @@ export class PracticeUI {
     const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
     this.el.iconPlay.classList.toggle("hidden", playing);
     this.el.iconPause.classList.toggle("hidden", !playing);
-    this.el.miniIconPlay.classList.toggle("hidden", playing);
-    this.el.miniIconPause.classList.toggle("hidden", !playing);
     this.el.btnPlay.classList.toggle("is-playing", playing);
     this.el.btnPlay.classList.toggle("is-loading", Boolean(this.app.dj.isLoadingTrack && !playing));
     this.el.btnCoverInfo.classList.toggle("is-playing", playing);
@@ -486,82 +463,48 @@ export class PracticeUI {
     this.el.seekTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
   }
 
-  renderPlaylist() {
+  renderPlaylist(preserveScroll = false) {
     const cat = this.app.catalog;
     if (!cat) return;
-    const allItems = [...cat.tracks, ...(cat.interludes || [])];
-    const q = this.searchQuery;
-    const items = allItems.filter((t) => {
-      if (this.filteredBlock === "all" && t.kind === "interlude" && !q) return false;
-      if (this.filteredBlock === "int" && t.kind !== "interlude") return false;
-      if (this.filteredBlock !== "all" && this.filteredBlock !== "int" && String(t.block) !== this.filteredBlock) return false;
-      if (q) {
-        const hay = `${t.title} ${t.artist} ${t.role} ${t.blockTitle}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
 
-    this.el.trackCountBadge.textContent = `${items.length} ${items.length === 1 ? "tema" : "temas"}`;
-    if (!items.length) {
-      this.el.playlistContainer.innerHTML = `<div class="queue-empty">Sin coincidencias</div>`;
+    const curId = this.app.dj.currentTrack?.id || "";
+    const isPlaying = Boolean(this.app.engine.activeDeck?.isPlaying);
+    const foldSig = Array.from(this.expandedBlocks).sort().join(",");
+    const sig = `${this.filteredBlock}|${this.searchQuery}|${foldSig}|${curId}`;
+
+    if (sig === this.lastPlaylistSig) {
+      this.updatePlaylistActiveIndicators();
       return;
     }
+    this.lastPlaylistSig = sig;
 
-    const grouped = new Map();
-    for (const t of items) {
-      if (!grouped.has(t.blockTitle)) grouped.set(t.blockTitle, []);
-      grouped.get(t.blockTitle).push(t);
-    }
-
-    const curId = this.app.dj.currentTrack?.id;
-    const isPlaying = Boolean(this.app.engine.activeDeck?.isPlaying);
-    const frag = document.createDocumentFragment();
-
-    for (const [bTitle, list] of grouped.entries()) {
-      const group = document.createElement("div");
-      const hdr = document.createElement("div");
-      hdr.className = "block-group-title";
-      hdr.innerHTML = `<svg class="block-star" viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg><span>${escapeHtml(bTitle)}</span>`;
-      group.appendChild(hdr);
-
-      for (const t of list) {
-        const isCurrent = t.id === curId;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.dataset.tid = t.id;
-        btn.className = `track-row${isCurrent ? " active" : ""}`;
-        const badgeTxt = t.kind === "interlude" ? "INT" : `#${t.order}`;
-        btn.innerHTML = `
-          <img class="track-thumb" src="./${escapeHtml(t.cover)}" alt="" loading="lazy" />
-          <div class="track-info">
-            <div class="track-title-line">
-              <span class="track-num">${badgeTxt}</span>
-              <span class="track-name">${escapeHtml(t.title)}</span>
-              ${
-                isCurrent && isPlaying
-                  ? '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>'
-                  : ""
-              }
-            </div>
-            <div class="track-sub">${escapeHtml(t.artist)} · ${escapeHtml(t.role)}</div>
-          </div>
-          <span class="track-dur">${fmtTime(t.duration)}</span>
-        `;
-        btn.addEventListener("click", () => {
-          this.app.engine.ensureContext(true);
-          this.loopA = null;
-          this.loopB = null;
-          this.app.dj.selectTrack(t, { autoPlay: navigator.onLine, fromGesture: true, resetQueue: true });
-          if (window.innerWidth <= 880) this.switchMobileTab("player");
-        });
-        group.appendChild(btn);
-      }
-      frag.appendChild(group);
-    }
-
-    this.el.playlistContainer.innerHTML = "";
-    this.el.playlistContainer.appendChild(frag);
+    const prevScroll = preserveScroll ? this.el.playlistContainer.scrollTop : 0;
+    const { visibleCount } = renderStructuredProgram(this.el.playlistContainer, {
+      catalog: cat,
+      filterBlock: this.filteredBlock,
+      searchQuery: this.searchQuery,
+      expandedBlocks: this.expandedBlocks,
+      selectedTrackId: curId,
+      playingTrackId: curId,
+      isPlaying,
+      variant: "practice",
+      onSelectTrack: (t) => {
+        this.app.engine.ensureContext(true);
+        this.loopA = null;
+        this.loopB = null;
+        this.app.markAudioSession("practice");
+        this.app.dj.selectTrack(t, { autoPlay: navigator.onLine, fromGesture: true, resetQueue: true });
+        if (window.innerWidth <= 900) this.switchMobileTab("player");
+      },
+      onToggleFold: (foldKey) => {
+        if (this.expandedBlocks.has(foldKey)) this.expandedBlocks.delete(foldKey);
+        else this.expandedBlocks.add(foldKey);
+        this.lastPlaylistSig = "";
+        this.renderPlaylist(true);
+      },
+    });
+    if (preserveScroll) this.el.playlistContainer.scrollTop = prevScroll;
+    this.el.trackCountBadge.textContent = `${visibleCount} ${visibleCount === 1 ? "tema" : "temas"}`;
   }
 
   updatePlaylistActiveIndicators() {
@@ -587,10 +530,84 @@ export class PracticeUI {
     });
   }
 
+  applyVocalPreset(presetKey) {
+    const song = this.app.dj.currentTrack;
+    if (!song) return;
+    this.app.engine.ensureContext(true);
+    const singleMixOnly = song.stems.length === 1 && song.stems[0].key === "mix";
+    if (presetKey === "all" || singleMixOnly) {
+      delete this.app.engine.mixBySong[song.id];
+      this.app.engine.saveSongMix(song, this.app.engine.getSongMix(song));
+      this.app.engine.activeDeck?.applyStemGains();
+      this.app.engine.setBackNormalize(false);
+      this.renderMixer(song);
+      this.app.showToast("Volumen al 100%");
+      return;
+    }
+    const cur = this.app.engine.getSongMix(song);
+    if (presetKey === "karaoke") {
+      if (cur.inst) {
+        cur.inst.enabled = true;
+        cur.inst.gainPct = 100;
+      }
+      if (cur.back) {
+        cur.back.enabled = true;
+        cur.back.gainPct = 100;
+      }
+      if (cur.lead) {
+        cur.lead.enabled = false;
+        cur.lead.gainPct = 0;
+      }
+      this.app.engine.saveSongMix(song, cur);
+      this.app.engine.activeDeck?.applyStemGains();
+      this.app.engine.setBackNormalize(Boolean(cur.back));
+      this.renderMixer(song);
+      this.app.showToast("Cantar encima (sin voz principal)");
+    } else if (presetKey === "vocal") {
+      if (cur.inst) {
+        cur.inst.enabled = true;
+        cur.inst.gainPct = 35;
+      }
+      if (cur.back) {
+        cur.back.enabled = true;
+        cur.back.gainPct = 25;
+      }
+      if (cur.lead) {
+        cur.lead.enabled = true;
+        cur.lead.gainPct = 100;
+      }
+      this.app.engine.saveSongMix(song, cur);
+      this.app.engine.activeDeck?.applyStemGains();
+      this.app.engine.setBackNormalize(false);
+      this.renderMixer(song);
+      this.app.showToast("Solo voz guía");
+    }
+  }
+
   renderMixer(song) {
     if (!song) return;
+    this.el.panelPlayer.dataset.backNorm = this.app.engine.backNormalize ? "1" : "0";
     const mix = this.app.engine.getSongMix(song);
     const singleMixOnly = song.stems.length === 1 && song.stems[0].key === "mix";
+
+    if (this.el.vocalQuickPresets) {
+      this.el.vocalQuickPresets.classList.toggle("hidden", singleMixOnly);
+      if (!singleMixOnly) {
+        const instOn = !mix.inst || (mix.inst.enabled && mix.inst.gainPct === 100);
+        const backFull = !mix.back || (mix.back.enabled && mix.back.gainPct === 100);
+        const leadOff = mix.lead && (!mix.lead.enabled || mix.lead.gainPct === 0);
+        const leadFull = mix.lead && mix.lead.enabled && mix.lead.gainPct === 100;
+        const isAll = instOn && backFull && leadFull;
+        const isKaraoke = instOn && backFull && Boolean(leadOff);
+        const isVocal = Boolean(mix.inst?.gainPct <= 40 && leadFull);
+        this.el.vpresetBtns?.forEach((b) => {
+          const vp = b.dataset.vpreset;
+          const act = (vp === "all" && isAll) || (vp === "karaoke" && isKaraoke) || (vp === "vocal" && isVocal);
+          b.classList.toggle("active", act);
+          b.setAttribute("aria-pressed", act ? "true" : "false");
+        });
+      }
+    }
 
     this.el.presetChips.innerHTML = "";
     this.el.presetChips.classList.toggle("hidden", singleMixOnly);
@@ -760,7 +777,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=13`);
+      const resp = await fetch(`./${song.lrc}?v=14`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

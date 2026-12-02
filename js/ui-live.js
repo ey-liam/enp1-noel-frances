@@ -1,5 +1,6 @@
-import { compatLabel, compatibilityScore } from "./dj.js?v=13";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=13";
+import { compatLabel, compatibilityScore } from "./dj.js?v=14";
+import { parseLrc } from "./lyrics.js?v=14";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=14";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -21,10 +22,18 @@ export class LiveUI {
     this.lastQueueSignature = "";
     this.isScrubbing = false;
     this.scrubOffset = 0;
+    this.mobileTab = "deck";
+    this.queueSearch = "";
+    this.queueExpanded = false;
+    this.liveLyricsTrackId = null;
+    this.liveLyrics = [];
+    this.liveLyricIdx = -2;
 
     this.el = {
       root: document.getElementById("view-live"),
       blockStrip: document.getElementById("live-block-strip"),
+      liveTabBtns: Array.from(document.querySelectorAll(".live-tab-btn")),
+      tabQueueCount: document.getElementById("live-tab-queue-count"),
       interludeCard: document.getElementById("live-interlude-card"),
       interludeSubtitle: document.getElementById("live-interlude-subtitle"),
       interludeSelect: document.getElementById("live-interlude-select"),
@@ -59,6 +68,13 @@ export class LiveUI {
       iconPause: document.getElementById("live-icon-pause"),
       btnMixNow: document.getElementById("btn-live-mix-now"),
       btnNext: document.getElementById("btn-live-next"),
+      mobileNextStrip: document.getElementById("live-mobile-next-strip"),
+      mobileNextName: document.getElementById("live-mobile-next-name"),
+      lyricsPreview: document.getElementById("live-lyrics-preview"),
+      lyricPrev: document.getElementById("live-lyric-prev"),
+      lyricCur: document.getElementById("live-lyric-cur"),
+      lyricNext: document.getElementById("live-lyric-next"),
+      btnFsInline: document.getElementById("btn-live-fs-inline"),
       btnCont: document.getElementById("btn-live-cont"),
       btnMixes: document.getElementById("btn-live-mixes"),
       btnFx: document.getElementById("btn-live-fx"),
@@ -77,13 +93,41 @@ export class LiveUI {
       nextCompat: document.getElementById("live-next-compat"),
       nextCountdown: document.getElementById("live-next-countdown"),
       queueTitle: document.getElementById("live-queue-title"),
+      queueSearch: document.getElementById("live-queue-search"),
       queueList: document.getElementById("live-queue-list"),
+      btnQueueMore: document.getElementById("btn-live-queue-more"),
     };
 
     this.wire();
   }
 
+  setMobileTab(tabName) {
+    this.mobileTab = tabName === "queue" ? "queue" : "deck";
+    if (this.el.root) this.el.root.dataset.liveMobile = this.mobileTab;
+    this.el.liveTabBtns.forEach((b) => {
+      const act = b.dataset.livetab === this.mobileTab;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+    });
+    this.app.updateGlobalMiniPlayer?.(this.app.currentPosition());
+  }
+
   wire() {
+    this.el.liveTabBtns.forEach((b) =>
+      b.addEventListener("click", () => this.setMobileTab(b.dataset.livetab))
+    );
+    this.el.mobileNextStrip?.addEventListener("click", () => this.setMobileTab("queue"));
+    this.el.btnFsInline?.addEventListener("click", () => this.app.fullscreenUI.open());
+    this.el.queueSearch?.addEventListener("input", (e) => {
+      this.queueSearch = e.target.value.trim().toLowerCase();
+      this.lastQueueSignature = "";
+      if (this.app.dj?.currentTrack) this.renderQueue(this.app.dj.currentTrack);
+    });
+    this.el.btnQueueMore?.addEventListener("click", () => {
+      this.queueExpanded = !this.queueExpanded;
+      this.lastQueueSignature = "";
+      if (this.app.dj?.currentTrack) this.renderQueue(this.app.dj.currentTrack);
+    });
     this.el.btnPlay.addEventListener("click", () => {
       this.app.engine.ensureContext(true);
       this.app.dj.playOrResume();
@@ -240,11 +284,11 @@ export class LiveUI {
           (dj.interludeReady && dj.interludeReady.nextBlockId === blk.id + 1) ||
           dj.activeInterludeTargetBlockId === blk.id + 1;
         const titleTip = intTrack
-          ? `Intermedio antes del Bloque ${blk.id + 1}: ${intTrack.title}`
+          ? `Intermedio ${blk.id} (entre Bloque ${blk.id} y ${blk.id === 5 ? "Gran Cierre" : `Bloque ${blk.id + 1}`}): ${intTrack.title}`
           : `Intermedio antes del Bloque ${blk.id + 1}`;
         parts.push(`
           <button class="live-int-chip${intActive ? " active" : ""}" data-intafter="${blk.id}" type="button" title="${escapeHtml(titleTip)}">
-            <span>Int.${intTrack ? "" : ""}</span>
+            <span>Int. ${blk.id}</span>
           </button>
         `);
       }
@@ -265,6 +309,15 @@ export class LiveUI {
         this.app.dj.prepareInterludeOrNextBlock(afterBlk);
       })
     );
+
+    const activeChip = this.el.blockStrip.querySelector(".live-int-chip.active, .live-blk-btn.active");
+    if (activeChip && this.el.blockStrip.scrollWidth > this.el.blockStrip.clientWidth) {
+      const targetLeft =
+        activeChip.offsetLeft -
+        this.el.blockStrip.clientWidth * 0.5 +
+        activeChip.offsetWidth * 0.5;
+      this.el.blockStrip.scrollLeft = Math.max(0, targetLeft);
+    }
   }
 
   render() {
@@ -361,9 +414,18 @@ export class LiveUI {
       this.el.btnOpenVote.classList.toggle("hidden", dj.b4Mode !== "vote" || !dj.queue.length);
     }
 
-    // Next up card
+    // Next up card & mobile strip
     const nextTrack = dj.getUpNextTrack();
     this.el.nextCard.classList.toggle("hidden", !nextTrack);
+    if (this.el.tabQueueCount) {
+      this.el.tabQueueCount.textContent = dj.queue.length ? `(${dj.queue.length})` : "";
+    }
+    if (this.el.mobileNextStrip) {
+      this.el.mobileNextStrip.classList.toggle("hidden", !nextTrack);
+      if (this.el.mobileNextName && nextTrack) {
+        this.el.mobileNextName.textContent = nextTrack.title;
+      }
+    }
     if (nextTrack) {
       this.el.nextCover.src = `./${nextTrack.cover}`;
       this.el.nextTitle.textContent = nextTrack.title;
@@ -401,9 +463,71 @@ export class LiveUI {
       this.el.btnMixNow.classList.remove("is-mixing");
     }
 
+    this.ensureLiveLyrics(track);
     this.renderQueue(track);
     this.renderTimeline(this.app.currentPosition());
     this.renderMixBanner();
+  }
+
+  async ensureLiveLyrics(track) {
+    if (!this.el.lyricsPreview) return;
+    if (!track || !track.lrc) {
+      this.liveLyricsTrackId = track?.id || null;
+      this.liveLyrics = [];
+      this.liveLyricIdx = -2;
+      this.el.lyricsPreview.classList.add("hidden");
+      return;
+    }
+    if (this.liveLyricsTrackId === track.id) {
+      this.el.lyricsPreview.classList.toggle("hidden", !this.liveLyrics.length);
+      this.updateLiveLyricsPreview(this.app.currentPosition(), true);
+      return;
+    }
+    this.liveLyricsTrackId = track.id;
+    this.liveLyrics = [];
+    this.liveLyricIdx = -2;
+    if (this.el.lyricPrev) this.el.lyricPrev.textContent = "";
+    if (this.el.lyricCur) this.el.lyricCur.textContent = "...";
+    if (this.el.lyricNext) this.el.lyricNext.textContent = "";
+    this.el.lyricsPreview.classList.remove("hidden");
+    try {
+      const resp = await fetch(`./${track.lrc}?v=14`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const raw = await resp.text();
+      if (this.liveLyricsTrackId !== track.id) return;
+      this.liveLyrics = parseLrc(raw).filter((it) => Boolean(it.text));
+      this.el.lyricsPreview.classList.toggle("hidden", !this.liveLyrics.length);
+      this.updateLiveLyricsPreview(this.app.currentPosition(), true);
+    } catch {
+      if (this.liveLyricsTrackId === track.id) {
+        this.liveLyrics = [];
+        this.el.lyricsPreview.classList.add("hidden");
+      }
+    }
+  }
+
+  updateLiveLyricsPreview(posSec, force = false) {
+    if (!this.el.lyricsPreview || !this.liveLyrics.length) return;
+    const song = this.app.dj?.currentTrack;
+    const offset = song ? this.app.offsetBySong[song.id] || 0 : 0;
+    const adj = posSec + offset;
+    let idx = -1;
+    for (let i = 0; i < this.liveLyrics.length; i++) {
+      if (this.liveLyrics[i].time <= adj + 0.2) idx = i;
+      else break;
+    }
+    if (!force && idx === this.liveLyricIdx) return;
+    this.liveLyricIdx = idx;
+
+    if (idx < 0) {
+      if (this.el.lyricPrev) this.el.lyricPrev.textContent = "";
+      if (this.el.lyricCur) this.el.lyricCur.textContent = this.liveLyrics[0]?.text || "";
+      if (this.el.lyricNext) this.el.lyricNext.textContent = this.liveLyrics[1]?.text || "";
+      return;
+    }
+    if (this.el.lyricPrev) this.el.lyricPrev.textContent = idx > 0 ? this.liveLyrics[idx - 1].text : "";
+    if (this.el.lyricCur) this.el.lyricCur.textContent = this.liveLyrics[idx]?.text || "";
+    if (this.el.lyricNext) this.el.lyricNext.textContent = this.liveLyrics[idx + 1]?.text || "";
   }
 
   renderMixBanner() {
@@ -438,37 +562,66 @@ export class LiveUI {
 
   renderQueue(curTrack) {
     const dj = this.app.dj;
-    const queueItems = dj.queue.map((id) => dj.trackById.get(id)).filter(Boolean);
-    const sig = `${dj.currentBlockId}|${curTrack.id}|${queueItems.map((x) => x.id).join(",")}`;
+    const allEntries = dj.queue
+      .map((id, origIdx) => ({ t: dj.trackById.get(id), origIdx }))
+      .filter((x) => Boolean(x.t));
+    const q = this.queueSearch;
+    const filtered = q
+      ? allEntries.filter(({ t }) => `${t.title} ${t.artist} ${t.role}`.toLowerCase().includes(q))
+      : allEntries;
+
+    const sig = `${dj.currentBlockId}|${curTrack.id}|${q}|${this.queueExpanded ? 1 : 0}|${allEntries.map((x) => x.t.id).join(",")}`;
     if (sig === this.lastQueueSignature) return;
     this.lastQueueSignature = sig;
 
     const blk = dj.getBlock(dj.currentBlockId);
-    this.el.queueTitle.textContent = `Cola · Bloque ${blk.id} (${queueItems.length})`;
+    this.el.queueTitle.textContent = `Cola · Bloque ${blk.id} (${allEntries.length})`;
+    if (this.el.tabQueueCount) {
+      this.el.tabQueueCount.textContent = allEntries.length ? `(${allEntries.length})` : "";
+    }
 
-    if (!queueItems.length) {
+    if (!allEntries.length) {
       const nextB = dj.currentBlockId < 6 ? `Intermedio antes del Bloque ${dj.currentBlockId + 1}` : "Final del evento";
       this.el.queueList.innerHTML = `<div class="queue-empty">Último tema del bloque. Sigue: <strong>${escapeHtml(nextB)}</strong>.</div>`;
+      this.el.btnQueueMore?.classList.add("hidden");
       return;
     }
 
+    if (!filtered.length) {
+      this.el.queueList.innerHTML = `<div class="queue-empty">Sin coincidencias en la cola</div>`;
+      this.el.btnQueueMore?.classList.add("hidden");
+      return;
+    }
+
+    const showLimit = !q && !this.queueExpanded && filtered.length > 10;
+    const visible = showLimit ? filtered.slice(0, 10) : filtered;
+    if (this.el.btnQueueMore) {
+      const showBtn = !q && filtered.length > 10;
+      this.el.btnQueueMore.classList.toggle("hidden", !showBtn);
+      if (showBtn) {
+        this.el.btnQueueMore.textContent = this.queueExpanded
+          ? "Mostrar primeros 10"
+          : `Ver los ${filtered.length} temas de la cola`;
+      }
+    }
+
     const frag = document.createDocumentFragment();
-    queueItems.forEach((t, idx) => {
+    visible.forEach(({ t, origIdx }) => {
       const score = compatibilityScore(curTrack, t);
       const row = document.createElement("div");
-      row.className = `queue-row${idx === 0 ? " is-up-next" : ""}`;
+      row.className = `queue-row${origIdx === 0 ? " is-up-next" : ""}`;
       row.innerHTML = `
         <button class="queue-main" type="button" title="Tocar ahora">
-          <img src="./${escapeHtml(t.cover)}" alt="" loading="lazy" />
+          <img src="./${escapeHtml(t.cover)}" alt="" width="38" height="38" loading="lazy" decoding="async" />
           <div class="queue-text">
             <strong>${escapeHtml(t.title)}</strong>
             <span>${escapeHtml(t.artist)} · ${escapeHtml(compatLabel(score))}</span>
           </div>
         </button>
         <div class="queue-actions">
-          ${idx > 0 ? `<button class="q-act-btn q-first" type="button" title="Poner siguiente">Siguiente</button>` : `<span class="up-next-pill">Sigue</span>`}
-          <button class="q-act-btn q-up" type="button" aria-label="Subir en la cola" ${idx === 0 ? "disabled" : ""}>↑</button>
-          <button class="q-act-btn q-down" type="button" aria-label="Bajar en la cola" ${idx === queueItems.length - 1 ? "disabled" : ""}>↓</button>
+          ${origIdx > 0 ? `<button class="q-act-btn q-first" type="button" title="Poner siguiente">Siguiente</button>` : `<span class="up-next-pill">Sigue</span>`}
+          <button class="q-act-btn q-up" type="button" aria-label="Subir en la cola" ${origIdx === 0 ? "disabled" : ""}>↑</button>
+          <button class="q-act-btn q-down" type="button" aria-label="Bajar en la cola" ${origIdx === allEntries.length - 1 ? "disabled" : ""}>↓</button>
         </div>
       `;
       row.querySelector(".queue-main").addEventListener("click", () => {
@@ -477,15 +630,15 @@ export class LiveUI {
         if (t.playToEnd) {
           dj.queue = [];
         } else if (dj.currentBlockId !== 4) {
-          dj.queue = dj.queue.slice(idx + 1);
+          dj.queue = dj.queue.slice(origIdx + 1);
         } else {
           dj.queue = dj.queue.filter((x) => x !== t.id);
         }
         dj.selectTrack(t, { autoPlay: true, fromGesture: true, resetQueue: false });
       });
       row.querySelector(".q-first")?.addEventListener("click", () => dj.promoteToNext(t.id));
-      row.querySelector(".q-up").addEventListener("click", () => dj.moveQueueItem(idx, -1));
-      row.querySelector(".q-down").addEventListener("click", () => dj.moveQueueItem(idx, 1));
+      row.querySelector(".q-up").addEventListener("click", () => dj.moveQueueItem(origIdx, -1));
+      row.querySelector(".q-down").addEventListener("click", () => dj.moveQueueItem(origIdx, 1));
       frag.appendChild(row);
     });
     this.el.queueList.innerHTML = "";
@@ -538,5 +691,6 @@ export class LiveUI {
       this.renderTimeline(posSec);
     }
     this.renderMixBanner();
+    this.updateLiveLyricsPreview(posSec);
   }
 }

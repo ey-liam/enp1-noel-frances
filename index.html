@@ -18,10 +18,10 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=5" />
   <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=5" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
   <script>
   (function () {
-    var APP_BUILD = "v13";
+    var APP_BUILD = "v14";
     var LS_KEY = "enp1_app_build";
     var getCookie = function (name) {
       var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -36,7 +36,8 @@
         prevCookie || prevLs ||
         localStorage.getItem("enp1_noel_live_v1") ||
         localStorage.getItem("enp1_noel_mix_v2") ||
-        localStorage.getItem("enp1_noel_lrc_offset_v1")
+        localStorage.getItem("enp1_noel_lrc_offset_v1") ||
+        localStorage.getItem("enp1_noel_app_mode_v1")
       );
     } catch (e) {}
     var hasSwCtrl = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
@@ -50,6 +51,7 @@
       }
       try {
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
+        localStorage.removeItem("enp1_noel_app_mode_v1");
         Object.keys(sessionStorage).forEach(function (k) {
           if (k.indexOf("enp1_reloaded_") === 0) sessionStorage.removeItem(k);
         });
@@ -62,13 +64,13 @@
     if (isUpgrade) {
       if ("caches" in window) {
         caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v13"; }).map(function (k) { return caches.delete(k); }));
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v14"; }).map(function (k) { return caches.delete(k); }));
         }).catch(function () {});
       }
       var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v13") === "1"; } catch (e) {}
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v14") === "1"; } catch (e) {}
       if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v13", "1"); } catch (e) {}
+        try { sessionStorage.setItem("enp1_hard_refresh_v14", "1"); } catch (e) {}
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(function (regs) {
             return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
@@ -106,7 +108,11 @@
       </div>
 
       <nav class="top-mode-tabs" role="tablist" aria-label="Modos de la aplicación">
-        <button class="top-mode-btn active" data-mode="practice" type="button" aria-pressed="true">
+        <button class="top-mode-btn active" data-mode="songbook" type="button" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>Cancionero</span>
+        </button>
+        <button class="top-mode-btn" data-mode="practice" type="button" aria-pressed="false">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
           <span>Ensayo</span>
           <span class="mode-live-dot hidden" aria-hidden="true"></span>
@@ -116,13 +122,17 @@
           <span>En vivo</span>
           <span class="mode-live-dot hidden" aria-hidden="true"></span>
         </button>
-        <button class="top-mode-btn" data-mode="songbook" type="button" aria-pressed="false">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-          <span>Cancionero</span>
-        </button>
       </nav>
 
       <div class="topbar-actions">
+        <button id="btn-open-guide" class="icon-pill guide-pill" type="button" title="Abrir guía de uso" aria-label="Abrir guía rápida de la aplicación">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <path d="M12 17h.01" />
+          </svg>
+          <span>Guía</span>
+        </button>
         <button id="btn-force-refresh" class="icon-pill refresh-pill" type="button" title="Actualizar aplicación y caché" aria-label="Actualizar versión">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -155,19 +165,71 @@
       </button>
     </div>
 
-    <!-- ==================== VIEW 1: ENSAYO ==================== -->
-    <div id="view-practice" class="mode-view">
-      <nav class="mobile-tabs" aria-label="Vistas de ensayo">
-        <button class="tab-btn active" data-tab="player" type="button">Reproductor</button>
-        <button class="tab-btn" data-tab="playlist" type="button">Repertorio</button>
+    <!-- ==================== VIEW 1 (DEFAULT): CANCIONERO ==================== -->
+    <section id="view-songbook" class="mode-view" data-sb-mobile="list" aria-label="Cancionero">
+      <nav class="mobile-tabs sb-mobile-tabs" aria-label="Vistas del cancionero">
+        <button class="tab-btn sb-tab-btn active" data-sbtab="list" type="button" aria-pressed="true">Programa</button>
+        <button class="tab-btn sb-tab-btn" data-sbtab="reader" type="button" aria-pressed="false">Letra</button>
       </nav>
 
-      <main id="studio-layout" class="studio-layout" data-mobile-view="player">
+      <div class="workspace-card songbook-grid">
+        <aside class="panel sb-sidebar">
+          <div class="panel-header">
+            <h2>Programa y Letras</h2>
+            <span id="sb-count-badge" class="pill-muted">Sin conexión</span>
+          </div>
+          <input id="songbook-search" class="sb-search" type="search" placeholder="Buscar canción, artista o bloque..." aria-label="Buscar canción" />
+          <div id="sb-block-filters" class="block-filters" role="tablist" aria-label="Filtrar programa">
+            <button class="filter-chip active" data-block="all" type="button">Todos</button>
+            <button class="filter-chip" data-block="1" type="button">B1</button>
+            <button class="filter-chip" data-block="2" type="button">B2</button>
+            <button class="filter-chip" data-block="3" type="button">B3</button>
+            <button class="filter-chip" data-block="4" type="button">B4</button>
+            <button class="filter-chip" data-block="5" type="button">B5</button>
+            <button class="filter-chip" data-block="6" type="button">B6</button>
+            <button class="filter-chip" data-block="int" type="button">Interm.</button>
+          </div>
+          <div id="sb-list" class="sb-list"></div>
+        </aside>
+
+        <article class="panel sb-reader">
+          <div class="sb-reader-top">
+            <div class="sb-reader-lead">
+              <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
+              <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=5" alt="Portada" width="56" height="56" />
+              <div class="sb-reader-title">
+                <span id="sb-block-badge" class="pill-accent">Programa</span>
+                <h2 id="sb-title">—</h2>
+                <p id="sb-artist">—</p>
+                <p id="sb-role" class="sb-role">—</p>
+              </div>
+            </div>
+            <div class="sb-reader-actions">
+              <button id="sb-btn-phonetics" class="tool-chip hidden" type="button" aria-pressed="false">Fonética</button>
+              <button id="sb-btn-play" class="tool-chip" type="button">Escuchar</button>
+              <button id="sb-btn-practice" class="tool-chip" type="button">Practicar en Ensayo</button>
+              <button id="sb-btn-fullscreen" class="btn-primary-pill" type="button">Pantalla completa</button>
+            </div>
+          </div>
+          <div id="sb-lyrics-scroll" class="lyrics-scroll sb-lyrics-scroll"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ENSAYO ==================== -->
+    <div id="view-practice" class="mode-view hidden">
+      <nav class="mobile-tabs" aria-label="Vistas de ensayo">
+        <button class="tab-btn active" data-tab="player" type="button" aria-pressed="true">Pistas y Audio</button>
+        <button class="tab-btn" data-tab="lyrics" type="button" aria-pressed="false">Letra</button>
+        <button class="tab-btn" data-tab="playlist" type="button" aria-pressed="false">Repertorio</button>
+      </nav>
+
+      <main id="studio-layout" class="workspace-card studio-layout" data-mobile-view="player">
         <!-- Column 1: Repertorio por Bloques -->
         <section id="panel-playlist" class="panel panel-playlist" aria-label="Repertorio por bloques">
           <div class="panel-header">
             <h2>Repertorio</h2>
-            <span id="track-count-badge" class="pill-muted">34 temas</span>
+            <span id="track-count-badge" class="pill-muted">51 temas</span>
           </div>
 
           <input id="practice-search" class="sb-search practice-search" type="search" placeholder="Buscar canción o artista..." aria-label="Buscar canción en el repertorio" />
@@ -186,7 +248,7 @@
           <div id="playlist-container" class="playlist-scroll"></div>
         </section>
 
-        <!-- Column 2: Reproductor + Mezclador -->
+        <!-- Column 2: Reproductor + Pistas -->
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
             <button id="btn-cover-info" class="cover-wrap" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
@@ -297,6 +359,12 @@
               </div>
             </div>
 
+            <div id="vocal-quick-presets" class="vocal-presets" role="group" aria-label="Atajos de ensayo">
+              <button class="tool-chip subtle vpreset-btn" data-vpreset="all" type="button">Completa</button>
+              <button class="tool-chip subtle vpreset-btn" data-vpreset="karaoke" type="button">Cantar encima</button>
+              <button class="tool-chip subtle vpreset-btn" data-vpreset="vocal" type="button">Solo voz guía</button>
+            </div>
+
             <div id="preset-chips" class="stem-toggle-row" role="group" aria-label="Activar o desactivar pistas"></div>
             <div id="stem-channels" class="stem-channels"></div>
           </div>
@@ -338,8 +406,8 @@
       </main>
     </div>
 
-    <!-- ==================== VIEW 2: EN VIVO ==================== -->
-    <section id="view-live" class="mode-view hidden" aria-label="Modo En vivo">
+    <!-- ==================== VIEW 3: EN VIVO ==================== -->
+    <section id="view-live" class="mode-view hidden" data-live-mobile="deck" aria-label="Modo En vivo">
       <div id="live-block-strip" class="live-block-strip" role="navigation" aria-label="Bloques e intermedios"></div>
 
       <div id="live-interlude-card" class="live-alert-card hidden">
@@ -364,7 +432,12 @@
         </div>
       </div>
 
-      <div class="live-stage-grid">
+      <nav id="live-mobile-tabs" class="mobile-tabs live-mobile-tabs" aria-label="Vistas de cabina en vivo">
+        <button class="tab-btn live-tab-btn active" data-livetab="deck" type="button" aria-pressed="true">Cabina</button>
+        <button class="tab-btn live-tab-btn" data-livetab="queue" type="button" aria-pressed="false">Cola <span id="live-tab-queue-count" class="tab-count-pill"></span></button>
+      </nav>
+
+      <div class="workspace-card live-stage-grid">
         <!-- Main Deck -->
         <section class="panel live-deck-panel">
           <div class="live-hero">
@@ -424,6 +497,23 @@
             <button id="btn-live-next" class="ctrl-btn" type="button" title="Saltar al siguiente" aria-label="Saltar">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
             </button>
+          </div>
+
+          <button id="live-mobile-next-strip" class="live-mobile-next-strip hidden" type="button">
+            <span>Sigue: <strong id="live-mobile-next-name">—</strong></span>
+            <span class="live-mobile-next-cta">Ver cola →</span>
+          </button>
+
+          <div id="live-lyrics-preview" class="live-lyrics-preview hidden" aria-label="Monitor de letra en cabina">
+            <div class="live-lp-hdr">
+              <span class="next-kicker">Monitor de letra</span>
+              <button id="btn-live-fs-inline" class="tool-chip subtle" type="button">Pantalla completa</button>
+            </div>
+            <div class="live-lp-lines">
+              <p id="live-lyric-prev" class="live-lp-line prev"></p>
+              <p id="live-lyric-cur" class="live-lp-line cur"></p>
+              <p id="live-lyric-next" class="live-lp-line next"></p>
+            </div>
           </div>
 
           <div class="live-switches">
@@ -486,48 +576,10 @@
           <div class="panel-header queue-hdr">
             <h2 id="live-queue-title">Cola del bloque</h2>
           </div>
+          <input id="live-queue-search" class="sb-search queue-search" type="search" placeholder="Filtrar cola del bloque..." aria-label="Filtrar cola del bloque" />
           <div id="live-queue-list" class="live-queue-list"></div>
+          <button id="btn-live-queue-more" class="queue-more-btn hidden" type="button"></button>
         </aside>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 3: CANCIONERO ==================== -->
-    <section id="view-songbook" class="mode-view hidden" aria-label="Cancionero">
-      <div class="songbook-grid">
-        <aside class="panel sb-sidebar">
-          <div class="panel-header">
-            <h2>Cancionero</h2>
-            <span class="pill-muted">Sin conexión</span>
-          </div>
-          <input id="songbook-search" class="sb-search" type="search" placeholder="Buscar canción o artista..." aria-label="Buscar canción" />
-          <div id="sb-block-filters" class="block-filters" role="tablist">
-            <button class="filter-chip active" data-block="all" type="button">Todos</button>
-            <button class="filter-chip" data-block="1" type="button">B1</button>
-            <button class="filter-chip" data-block="2" type="button">B2</button>
-            <button class="filter-chip" data-block="3" type="button">B3</button>
-            <button class="filter-chip" data-block="4" type="button">B4</button>
-            <button class="filter-chip" data-block="5" type="button">B5</button>
-            <button class="filter-chip" data-block="6" type="button">B6</button>
-            <button class="filter-chip" data-block="int" type="button">Interm.</button>
-          </div>
-          <div id="sb-list" class="sb-list"></div>
-        </aside>
-
-        <article class="panel sb-reader">
-          <div class="sb-reader-top">
-            <div class="sb-reader-title">
-              <h2 id="sb-title">—</h2>
-              <p id="sb-artist">—</p>
-              <p id="sb-role" class="sb-role">—</p>
-            </div>
-            <div class="sb-reader-actions">
-              <button id="sb-btn-phonetics" class="tool-chip hidden" type="button" aria-pressed="false">Fonética</button>
-              <button id="sb-btn-play" class="tool-chip" type="button">Escuchar</button>
-              <button id="sb-btn-fullscreen" class="btn-primary-pill" type="button">Pantalla completa</button>
-            </div>
-          </div>
-          <div id="sb-lyrics-scroll" class="lyrics-scroll sb-lyrics-scroll"></div>
-        </article>
       </div>
     </section>
 
@@ -540,23 +592,32 @@
       </p>
     </footer>
 
-    <!-- Mobile Persistent Mini-Player (Ensayo Repertorio tab) -->
-    <div id="mini-player" class="mini-player hidden" role="region" aria-label="Mini reproductor">
-      <button id="mini-open-player" class="mini-info" type="button">
-        <img id="mini-cover" src="./assets/icons/icon-192.png?v=5" alt="" />
-        <div class="mini-text">
-          <strong id="mini-title">—</strong>
-          <span id="mini-artist">—</span>
+    <!-- Persistent Global Mini-Player -->
+    <div id="mini-player" class="mini-player hidden" role="region" aria-label="Reproductor rápido">
+      <div class="mini-progress" aria-hidden="true">
+        <div id="mini-progress-fill" class="mini-progress-fill"></div>
+      </div>
+      <div class="mini-inner">
+        <button id="mini-open-player" class="mini-info" type="button">
+          <img id="mini-cover" src="./assets/icons/icon-192.png?v=5" alt="" />
+          <div class="mini-text">
+            <strong id="mini-title">—</strong>
+            <span id="mini-sub" class="mini-sub">—</span>
+            <span id="mini-artist">—</span>
+          </div>
+        </button>
+        <div class="mini-actions">
+          <button id="mini-play" class="mini-play-btn" type="button" aria-label="Reproducir o pausar">
+            <svg id="mini-icon-play" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            <svg id="mini-icon-pause" class="hidden" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button id="mini-next" class="mini-next-btn" type="button" aria-label="Siguiente canción">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
+          </button>
+          <button id="mini-fullscreen" class="mini-next-btn" type="button" title="Pantalla completa" aria-label="Abrir pantalla completa">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
         </div>
-      </button>
-      <div class="mini-actions">
-        <button id="mini-play" class="mini-play-btn" type="button" aria-label="Reproducir o pausar">
-          <svg id="mini-icon-play" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-          <svg id="mini-icon-pause" class="hidden" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
-        </button>
-        <button id="mini-next" class="mini-next-btn" type="button" aria-label="Siguiente canción">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
-        </button>
       </div>
     </div>
   </div>
@@ -720,8 +781,77 @@
     </div>
   </div>
 
+  <!-- Welcome Interactive Mini-Tutorial Modal -->
+  <div id="guide-modal" class="guide-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="guide-sheet">
+      <div class="guide-hdr">
+        <div class="guide-hdr-text">
+          <span class="pill-accent">Guía rápida</span>
+          <h3 id="guide-title">Cómo usar Noël ENP 1</h3>
+          <p class="guide-sub">Todo el programa navideño organizado en tres apartados conectados entre sí.</p>
+        </div>
+        <button id="btn-close-guide" class="modal-close" type="button" aria-label="Cerrar guía">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="guide-cards">
+        <article class="guide-card">
+          <div class="guide-card-head">
+            <span class="guide-num">1</span>
+            <div>
+              <span class="guide-kicker">Vista principal</span>
+              <h4>Cancionero</h4>
+            </div>
+          </div>
+          <p>Elige cualquier canción o <strong>Intermedio</strong> de la lista para leer la letra sin conexión. Toca los recuadros de <strong>Bloque 4 (Baile)</strong> o <strong>Bloque 6 (Gran Cierre)</strong> para desplegarlos, activa <strong>Fonética</strong> para pronunciar francés e inglés, o abre <strong>Pantalla completa</strong>.</p>
+          <button class="tool-chip guide-go-btn" data-guide-mode="songbook" type="button">Ver Cancionero</button>
+        </article>
+
+        <article class="guide-card">
+          <div class="guide-card-head">
+            <span class="guide-num">2</span>
+            <div>
+              <span class="guide-kicker">Preparación</span>
+              <h4>Ensayo</h4>
+            </div>
+          </div>
+          <p>Practica con los botones <strong>Cantar encima</strong> y <strong>Solo voz guía</strong>, ajusta <strong>Instrumental</strong>, <strong>Fondo</strong> y <strong>Voz</strong> por separado, activa <strong>Normalizar fondo</strong>, cambia la velocidad con precisión o marca bucles <strong>A–B</strong> para repetir un fragmento.</p>
+          <button class="tool-chip guide-go-btn" data-guide-mode="practice" type="button">Ir a Ensayo</button>
+        </article>
+
+        <article class="guide-card">
+          <div class="guide-card-head">
+            <span class="guide-num">3</span>
+            <div>
+              <span class="guide-kicker">Presentación</span>
+              <h4>En vivo</h4>
+            </div>
+          </div>
+          <p>Cambia de bloque o lanza un <strong>Intermedio</strong> desde la barra superior (al terminar cada bloque el siguiente intermedio espera tu toque). Usa <strong>Mezclar ahora</strong> al ritmo, reordena la cola y elige <strong>Orden</strong>, <strong>Aleatorio</strong> o <strong>Votación</strong> en el Bloque 4.</p>
+          <button class="tool-chip guide-go-btn" data-guide-mode="live" type="button">Ir a En vivo</button>
+        </article>
+      </div>
+
+      <div class="guide-tip">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+        <p>Cuando reproduzcas una canción, la barra inferior rápida te acompaña aunque cambies al Cancionero o a la Cola. Puedes reabrir esta guía cuando quieras tocando <strong>Guía</strong> arriba a la derecha.</p>
+      </div>
+
+      <div class="guide-footer">
+        <button id="btn-guide-start" class="btn-primary-pill" type="button">Entendido, ver Cancionero</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=13"></script>
+  <script type="module" src="./js/main.js?v=14"></script>
 </body>
 </html>

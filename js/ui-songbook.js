@@ -1,25 +1,35 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=13";
-import { escapeHtml } from "./ui-practice.js?v=13";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=14";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=14";
+import { escapeHtml } from "./ui-practice.js?v=14";
 
 export class SongbookUI {
   constructor(app) {
     this.app = app;
     this.filterBlock = "all";
     this.searchQuery = "";
+    this.expandedBlocks = new Set();
+    this.mobileTab = "list";
     this.selectedTrack = null;
     this.lyrics = [];
     this.activeIdx = -1;
+    this._listSig = "";
 
     this.el = {
       root: document.getElementById("view-songbook"),
+      countBadge: document.getElementById("sb-count-badge"),
       searchInput: document.getElementById("songbook-search"),
       blockFilters: document.getElementById("sb-block-filters"),
       list: document.getElementById("sb-list"),
+      mobileTabBtns: Array.from(document.querySelectorAll(".sb-tab-btn")),
+      btnBackList: document.getElementById("sb-btn-back-list"),
+      cover: document.getElementById("sb-cover"),
+      blockBadge: document.getElementById("sb-block-badge"),
       title: document.getElementById("sb-title"),
       artist: document.getElementById("sb-artist"),
       role: document.getElementById("sb-role"),
       btnPhonetics: document.getElementById("sb-btn-phonetics"),
       btnPlayHere: document.getElementById("sb-btn-play"),
+      btnPractice: document.getElementById("sb-btn-practice"),
       btnFullscreen: document.getElementById("sb-btn-fullscreen"),
       reader: document.getElementById("sb-lyrics-scroll"),
     };
@@ -28,6 +38,11 @@ export class SongbookUI {
   }
 
   wire() {
+    this.el.mobileTabBtns.forEach((b) =>
+      b.addEventListener("click", () => this.setMobileTab(b.dataset.sbtab))
+    );
+    this.el.btnBackList?.addEventListener("click", () => this.setMobileTab("list"));
+
     this.el.searchInput.addEventListener("input", () => {
       this.searchQuery = this.el.searchInput.value.trim().toLowerCase();
       this.renderList();
@@ -51,7 +66,25 @@ export class SongbookUI {
     this.el.btnPlayHere.addEventListener("click", () => {
       if (!this.selectedTrack) return;
       this.app.engine.ensureContext(true);
-      this.app.dj.selectTrack(this.selectedTrack, { autoPlay: true, fromGesture: true, resetQueue: true });
+      const dj = this.app.dj;
+      const deck = this.app.engine.activeDeck;
+      if (dj.currentTrack?.id === this.selectedTrack.id && deck && !deck.disposed && deck.isLoaded()) {
+        dj.playOrResume();
+        return;
+      }
+      this.app.markAudioSession("practice");
+      dj.selectTrack(this.selectedTrack, { autoPlay: true, fromGesture: true, resetQueue: true });
+    });
+
+    this.el.btnPractice?.addEventListener("click", async () => {
+      if (!this.selectedTrack) return;
+      this.app.engine.ensureContext(true);
+      const song = this.selectedTrack;
+      if (this.app.dj.currentTrack?.id !== song.id || !this.app.engine.activeDeck) {
+        await this.app.dj.selectTrack(song, { autoPlay: false, resetQueue: true });
+      }
+      this.app.setAppMode("practice");
+      this.app.practiceUI.switchMobileTab("player");
     });
 
     this.el.btnFullscreen.addEventListener("click", () => {
@@ -63,66 +96,110 @@ export class SongbookUI {
     });
   }
 
-  ensureInitialSelection() {
-    if (!this.selectedTrack && this.app.catalog) {
-      this.openTrack(this.app.dj.currentTrack || this.app.catalog.tracks[0]);
-    } else {
-      this.renderList();
+  setMobileTab(tab) {
+    this.mobileTab = tab === "reader" ? "reader" : "list";
+    if (this.el.root) this.el.root.dataset.sbMobile = this.mobileTab;
+    this.el.mobileTabBtns.forEach((b) => {
+      const act = b.dataset.sbtab === this.mobileTab;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+    });
+    if (this.mobileTab === "reader") {
+      requestAnimationFrame(() => this.tick(this.app.currentPosition()));
     }
   }
 
-  renderList() {
+  ensureInitialSelection() {
     const cat = this.app.catalog;
     if (!cat) return;
-    const all = [...cat.tracks, ...(cat.interludes || [])];
-    const q = this.searchQuery;
-
-    const filtered = all.filter((t) => {
-      if (this.filterBlock !== "all") {
-        if (this.filterBlock === "int" && t.kind !== "interlude") return false;
-        if (this.filterBlock !== "int" && String(t.block) !== this.filterBlock) return false;
-      }
-      if (q) {
-        const hay = `${t.title} ${t.artist} ${t.role} ${t.blockTitle}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    const frag = document.createDocumentFragment();
-    if (!filtered.length) {
-      this.el.list.innerHTML = `<div class="queue-empty">Sin coincidencias</div>`;
-      return;
+    if (this.el.countBadge) {
+      const nT = cat.tracks?.length || 0;
+      const nI = cat.interludes?.length || 0;
+      this.el.countBadge.textContent = `${nT} temas · ${nI} interm.`;
     }
-
-    for (const t of filtered) {
-      const isAct = this.selectedTrack?.id === t.id;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `sb-item${isAct ? " active" : ""}`;
-      btn.dataset.tid = t.id;
-      btn.innerHTML = `
-        <img src="./${escapeHtml(t.cover)}" alt="" loading="lazy" />
-        <div class="sb-item-text">
-          <strong>${escapeHtml(t.title)}</strong>
-          <span>${t.kind === "interlude" ? "Intermedio" : `B${t.block}`} · ${escapeHtml(t.artist)}</span>
-        </div>
-      `;
-      btn.addEventListener("click", () => this.openTrack(t));
-      frag.appendChild(btn);
+    if (!this.selectedTrack) {
+      const initial =
+        cat.tracks.find((t) => t.id === "02-vive-le-vent") ||
+        cat.tracks.find((t) => Boolean(t.lrc)) ||
+        cat.tracks[0];
+      this.openTrack(initial, { fromUserClick: false });
+    } else {
+      this.renderList();
+      this.syncReaderButtons();
     }
-
-    this.el.list.innerHTML = "";
-    this.el.list.appendChild(frag);
   }
 
-  async openTrack(track) {
-    this.selectedTrack = track;
+  syncReaderButtons() {
+    if (!this.selectedTrack || !this.el.btnPlayHere) return;
+    const isSamePlaying =
+      this.app.dj?.currentTrack?.id === this.selectedTrack.id &&
+      Boolean(this.app.engine?.activeDeck?.isPlaying);
+    this.el.btnPlayHere.textContent = isSamePlaying ? "Pausar" : "Escuchar";
+    this.el.btnPlayHere.classList.toggle("active", isSamePlaying);
+    this.el.btnPlayHere.setAttribute("aria-pressed", isSamePlaying ? "true" : "false");
     this.renderList();
+  }
 
+  renderList(preserveScroll = false) {
+    const cat = this.app.catalog;
+    if (!cat) return;
+
+    const playingId = this.app.dj?.currentTrack?.id || "";
+    const isPlaying = Boolean(this.app.engine?.activeDeck?.isPlaying);
+    const foldSig = Array.from(this.expandedBlocks).sort().join(",");
+    const sig = `${this.filterBlock}|${this.searchQuery}|${foldSig}|${this.selectedTrack?.id || ""}|${playingId}|${isPlaying ? 1 : 0}`;
+    if (sig === this._listSig) return;
+    this._listSig = sig;
+
+    const prevScroll = preserveScroll ? this.el.list.scrollTop : 0;
+    renderStructuredProgram(this.el.list, {
+      catalog: cat,
+      filterBlock: this.filterBlock,
+      searchQuery: this.searchQuery,
+      expandedBlocks: this.expandedBlocks,
+      selectedTrackId: this.selectedTrack?.id || "",
+      playingTrackId: playingId,
+      isPlaying,
+      variant: "songbook",
+      onSelectTrack: (t) => this.openTrack(t, { fromUserClick: true }),
+      onToggleFold: (foldKey) => {
+        if (this.expandedBlocks.has(foldKey)) this.expandedBlocks.delete(foldKey);
+        else this.expandedBlocks.add(foldKey);
+        this._listSig = "";
+        this.renderList(true);
+      },
+    });
+    if (preserveScroll) this.el.list.scrollTop = prevScroll;
+  }
+
+  async openTrack(track, { fromUserClick = false } = {}) {
+    if (!track) return;
+    this.selectedTrack = track;
+    if (fromUserClick && window.innerWidth <= 900) {
+      this.setMobileTab("reader");
+    }
+    this._listSig = "";
+    this.renderList(true);
+
+    if (this.el.cover && track.cover) {
+      this.el.cover.src = `./${track.cover}`;
+    }
+    if (this.el.blockBadge) {
+      if (track.kind === "interlude") {
+        const { byId } = buildInterludePlanMap(this.app.catalog);
+        const afterBlk = byId.get(track.id);
+        this.el.blockBadge.textContent = afterBlk ? getInterludeKicker(afterBlk) : "Intermedio";
+      } else {
+        this.el.blockBadge.textContent =
+          track.block === 4 || track.block === 6
+            ? `Bloque ${track.block} · Baile`
+            : `Bloque ${track.block}`;
+      }
+    }
     this.el.title.textContent = track.title;
     this.el.artist.textContent = track.artist || "—";
     this.el.role.textContent = `${track.blockTitle} · ${track.role}`;
+    this.syncReaderButtons();
 
     const hasPhon = Boolean(track.hasPhonetics || this.app.phonetics?.[track.id]);
     this.el.btnPhonetics.classList.toggle("hidden", !hasPhon);
@@ -143,7 +220,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=13`);
+      const resp = await fetch(`./${track.lrc}?v=14`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;

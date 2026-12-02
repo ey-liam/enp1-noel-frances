@@ -1,11 +1,11 @@
-import { DJController } from "./dj.js?v=13";
-import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=13";
-import { initSnowCanvas } from "./snow.js?v=13";
-import { FullscreenUI } from "./ui-fullscreen.js?v=13";
-import { LiveUI } from "./ui-live.js?v=13";
-import { escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=13";
-import { SongbookUI } from "./ui-songbook.js?v=13";
-import { VoteUI } from "./ui-vote.js?v=13";
+import { DJController } from "./dj.js?v=14";
+import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=14";
+import { initSnowCanvas } from "./snow.js?v=14";
+import { FullscreenUI } from "./ui-fullscreen.js?v=14";
+import { LiveUI } from "./ui-live.js?v=14";
+import { escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=14";
+import { SongbookUI } from "./ui-songbook.js?v=14";
+import { VoteUI } from "./ui-vote.js?v=14";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -28,18 +28,40 @@ class NoelApp {
 
     this.offsetBySong = loadJsonStorage(STORAGE_OFFSET_KEY, {});
     this.showPhonetics = loadSimpleStorage(STORAGE_PHONETICS_KEY) === "1";
+    this.initialAudioLoaded = false;
+    this._loadingInitialAudio = false;
+    this.hasAudioSession = false;
+    this.lastPlayOriginMode = "practice";
+    this._lastIdleUiMs = 0;
 
     this.el = {
       snowCanvas: document.getElementById("snow-canvas"),
       eventSubtitle: document.getElementById("event-subtitle"),
       modeBtns: Array.from(document.querySelectorAll(".top-mode-btn")),
+      viewSongbook: document.getElementById("view-songbook"),
       viewPractice: document.getElementById("view-practice"),
       viewLive: document.getElementById("view-live"),
-      viewSongbook: document.getElementById("view-songbook"),
+      btnOpenGuide: document.getElementById("btn-open-guide"),
       btnIosTip: document.getElementById("btn-ios-tip"),
       btnForceRefresh: document.getElementById("btn-force-refresh"),
       iosBanner: document.getElementById("ios-install-banner"),
       btnCloseBanner: document.getElementById("btn-close-banner"),
+      miniPlayer: document.getElementById("mini-player"),
+      miniProgressFill: document.getElementById("mini-progress-fill"),
+      miniOpenPlayer: document.getElementById("mini-open-player"),
+      miniCover: document.getElementById("mini-cover"),
+      miniTitle: document.getElementById("mini-title"),
+      miniSub: document.getElementById("mini-sub"),
+      miniArtist: document.getElementById("mini-artist"),
+      miniPlay: document.getElementById("mini-play"),
+      miniIconPlay: document.getElementById("mini-icon-play"),
+      miniIconPause: document.getElementById("mini-icon-pause"),
+      miniNext: document.getElementById("mini-next"),
+      miniFullscreen: document.getElementById("mini-fullscreen"),
+      guideModal: document.getElementById("guide-modal"),
+      btnCloseGuide: document.getElementById("btn-close-guide"),
+      btnGuideStart: document.getElementById("btn-guide-start"),
+      guideModeBtns: Array.from(document.querySelectorAll("[data-guide-mode]")),
       metaModal: document.getElementById("meta-modal"),
       btnCloseMeta: document.getElementById("btn-close-meta"),
       modalCover: document.getElementById("modal-cover"),
@@ -77,6 +99,31 @@ class NoelApp {
     const deck = this.engine.activeDeck;
     if (deck) return deck.effectiveDuration();
     return this.dj?.currentTrack?.duration || 0;
+  }
+
+  markAudioSession(originMode = null) {
+    this.hasAudioSession = true;
+    this.initialAudioLoaded = true;
+    if (originMode === "live" || originMode === "practice") {
+      this.lastPlayOriginMode = originMode;
+    }
+  }
+
+  async ensureInitialAudioLoaded(preferredTrack = null) {
+    if (!this.dj || !this.catalog) return;
+    if (this.initialAudioLoaded || this.engine.activeDeck || this.dj.isLoadingTrack) {
+      this.initialAudioLoaded = true;
+      return;
+    }
+    if (this._loadingInitialAudio || !navigator.onLine) return;
+    this._loadingInitialAudio = true;
+    try {
+      const target = preferredTrack || this.dj.currentTrack || this.catalog.tracks[0];
+      await this.dj.selectTrack(target, { autoPlay: false, resetQueue: true });
+      this.initialAudioLoaded = true;
+    } finally {
+      this._loadingInitialAudio = false;
+    }
   }
 
   togglePhonetics() {
@@ -122,7 +169,6 @@ class NoelApp {
   setAppMode(nextMode) {
     if (!["practice", "live", "songbook"].includes(nextMode)) return;
     this.dj.mode = nextMode;
-    saveSimpleStorage(STORAGE_APP_MODE_KEY, nextMode);
 
     this.el.modeBtns.forEach((b) => {
       const act = b.dataset.mode === nextMode;
@@ -130,19 +176,31 @@ class NoelApp {
       b.setAttribute("aria-pressed", act ? "true" : "false");
     });
 
+    this.el.viewSongbook.classList.toggle("hidden", nextMode !== "songbook");
     this.el.viewPractice.classList.toggle("hidden", nextMode !== "practice");
     this.el.viewLive.classList.toggle("hidden", nextMode !== "live");
-    this.el.viewSongbook.classList.toggle("hidden", nextMode !== "songbook");
-    this.practiceUI.switchMobileTab(this.practiceUI.mobileView);
 
     if (nextMode === "live") {
+      this.ensureInitialAudioLoaded();
       this.liveUI.render();
       if (this.engine.activeDeck?.isPlaying) this.dj.startMonitor();
     } else if (nextMode === "songbook") {
       this.songbookUI.ensureInitialSelection();
+      this.songbookUI.syncReaderButtons();
     } else {
+      this.ensureInitialAudioLoaded();
+      this.practiceUI.switchMobileTab(this.practiceUI.mobileView);
       this.practiceUI.renderAll();
     }
+    this.updateGlobalMiniPlayer(this.currentPosition());
+  }
+
+  openGuideModal() {
+    this.el.guideModal?.classList.remove("hidden");
+  }
+
+  closeGuideModal() {
+    this.el.guideModal?.classList.add("hidden");
   }
 
   openMetadataModal() {
@@ -220,10 +278,86 @@ class NoelApp {
     } catch {}
   }
 
+  updateGlobalMiniPlayer(posSec = 0) {
+    const mini = this.el.miniPlayer;
+    if (!mini || !this.dj) return;
+    const isPlaying = Boolean(this.engine.activeDeck?.isPlaying);
+    const activeSession = isPlaying || this.hasAudioSession;
+    const mode = this.dj.mode;
+    const mobile = window.innerWidth <= 900;
+
+    let show = false;
+    if (activeSession && this.dj.currentTrack && !this.fullscreenUI?.isOpen) {
+      if (mode === "songbook") show = true;
+      else if (mode === "practice" && mobile && this.practiceUI.mobileView !== "player") show = true;
+      else if (mode === "live" && mobile && this.liveUI.mobileTab === "queue") show = true;
+    }
+
+    mini.classList.toggle("hidden", !show);
+    document.body.classList.toggle("has-mini-player", show);
+    if (!show) return;
+
+    const song = this.dj.currentTrack;
+    if (this.el.miniCover.getAttribute("src") !== `./${song.cover}`) {
+      this.el.miniCover.src = `./${song.cover}`;
+    }
+    this.el.miniTitle.textContent = song.title;
+    const modeTag = this.lastPlayOriginMode === "live" || song.kind === "interlude" ? "En vivo" : "Ensayo";
+    const blkTag = song.kind === "interlude" ? "Intermedio" : `Bloque ${song.block}`;
+    if (this.el.miniSub) this.el.miniSub.textContent = `${modeTag} · ${blkTag}`;
+    this.el.miniArtist.textContent = song.artist || song.role || "—";
+
+    this.el.miniIconPlay.classList.toggle("hidden", isPlaying);
+    this.el.miniIconPause.classList.toggle("hidden", !isPlaying);
+
+    const dur = this.currentDuration();
+    const pct = dur > 0 ? Math.max(0, Math.min(100, (posSec / dur) * 100)) : 0;
+    if (this.el.miniProgressFill) {
+      this.el.miniProgressFill.style.width = `${pct.toFixed(1)}%`;
+    }
+  }
+
   wireGlobal() {
     this.el.modeBtns.forEach((b) =>
       b.addEventListener("click", () => this.setAppMode(b.dataset.mode))
     );
+
+    this.el.btnOpenGuide?.addEventListener("click", () => this.openGuideModal());
+    this.el.btnCloseGuide?.addEventListener("click", () => this.closeGuideModal());
+    this.el.btnGuideStart?.addEventListener("click", () => this.closeGuideModal());
+    this.el.guideModal?.addEventListener("click", (e) => {
+      if (e.target === this.el.guideModal) this.closeGuideModal();
+    });
+    this.el.guideModeBtns.forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const targetMode = btn.dataset.guideMode;
+        if (targetMode) this.setAppMode(targetMode);
+        this.closeGuideModal();
+      })
+    );
+
+    this.el.miniOpenPlayer?.addEventListener("click", () => {
+      const target = this.lastPlayOriginMode === "live" ? "live" : "practice";
+      this.setAppMode(target);
+      if (target === "practice") this.practiceUI.switchMobileTab("player");
+      else this.liveUI.setMobileTab("deck");
+    });
+    this.el.miniPlay?.addEventListener("click", async () => {
+      this.engine.ensureContext(true);
+      await this.ensureInitialAudioLoaded();
+      this.markAudioSession(this.dj.mode === "live" ? "live" : this.lastPlayOriginMode);
+      this.dj.playOrResume();
+    });
+    this.el.miniNext?.addEventListener("click", () => {
+      this.engine.ensureContext(true);
+      this.practiceUI.loopA = null;
+      this.practiceUI.loopB = null;
+      this.dj.skipToNext();
+    });
+    this.el.miniFullscreen?.addEventListener("click", () => {
+      this.fullscreenUI.open();
+    });
+
     this.el.btnForceRefresh?.addEventListener("click", async () => {
       try {
         document.cookie.split(";").forEach((c) => {
@@ -232,9 +366,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v13; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v14; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
-        localStorage.setItem("enp1_app_build", "v13");
+        localStorage.removeItem(STORAGE_APP_MODE_KEY);
+        localStorage.setItem("enp1_app_build", "v14");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -246,6 +381,7 @@ class NoelApp {
       } catch {}
       window.location.reload();
     });
+
     const resumeSuspendedCtx = () => {
       const ctx = this.engine.ctx;
       if (ctx && ctx.state !== "running" && this.engine.activeDeck?.isPlaying) {
@@ -254,6 +390,7 @@ class NoelApp {
     };
     window.addEventListener("pointerdown", resumeSuspendedCtx, { passive: true });
     window.addEventListener("keydown", resumeSuspendedCtx, { passive: true });
+
     this.el.btnCloseMeta.addEventListener("click", () => this.closeMetadataModal());
     this.el.metaModal.addEventListener("click", (e) => {
       if (e.target === this.el.metaModal) this.closeMetadataModal();
@@ -276,15 +413,20 @@ class NoelApp {
     document.addEventListener("keydown", (e) => {
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
       if (e.code === "Escape") {
-        if (this.fullscreenUI.isOpen) this.fullscreenUI.close();
-        else this.closeMetadataModal();
-      } else if (e.code === "Space" && this.dj.mode !== "songbook") {
+        if (this.el.guideModal && !this.el.guideModal.classList.contains("hidden")) {
+          this.closeGuideModal();
+        } else if (this.fullscreenUI.isOpen) {
+          this.fullscreenUI.close();
+        } else {
+          this.closeMetadataModal();
+        }
+      } else if (e.code === "Space" && this.dj?.mode !== "songbook") {
         e.preventDefault();
         this.engine.ensureContext(true);
         this.dj.playOrResume();
-      } else if (e.code === "ArrowLeft" && this.dj.mode !== "songbook") {
+      } else if (e.code === "ArrowLeft" && this.dj?.mode !== "songbook") {
         this.dj.seekActive(Math.max(0, this.currentPosition() - 5));
-      } else if (e.code === "ArrowRight" && this.dj.mode !== "songbook") {
+      } else if (e.code === "ArrowRight" && this.dj?.mode !== "songbook") {
         this.dj.seekActive(this.currentPosition() + 5);
       }
     });
@@ -294,8 +436,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v13")) {
-        sessionStorage.setItem("enp1_reloaded_v13", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v14")) {
+        sessionStorage.setItem("enp1_reloaded_v14", "1");
         window.location.reload();
       }
     });
@@ -312,30 +454,43 @@ class NoelApp {
 
   updateModeLiveDot() {
     const playing = Boolean(this.engine.activeDeck?.isPlaying);
-    const liveMode = this.dj?.mode === "live";
+    const liveOrigin = this.lastPlayOriginMode === "live" || this.dj?.mode === "live";
     this.el.modeBtns.forEach((b) => {
       const dot = b.querySelector(".mode-live-dot");
       if (!dot) return;
-      const show = playing && ((b.dataset.mode === "live" && liveMode) || (b.dataset.mode === "practice" && !liveMode));
+      const show = playing && ((b.dataset.mode === "live" && liveOrigin) || (b.dataset.mode === "practice" && !liveOrigin));
       dot.classList.toggle("hidden", !show);
     });
   }
 
-  tickLoop() {
+  tickLoop(now = performance.now()) {
     this.engine.checkTransitionClock();
-    this.updateModeLiveDot();
-    const pos = this.currentPosition();
-    if (this.dj?.mode === "practice") {
-      this.practiceUI.tick(pos);
-    } else if (this.dj?.mode === "live") {
-      this.liveUI.tick(pos);
-    } else if (this.dj?.mode === "songbook") {
-      this.songbookUI.tick(pos);
+    const isPlaying = Boolean(this.engine.activeDeck?.isPlaying);
+    const activeMotion =
+      isPlaying ||
+      Boolean(this.engine.transition) ||
+      this.practiceUI.isScrubbing ||
+      this.liveUI.isScrubbing ||
+      this.fullscreenUI.isScrubbing;
+
+    if (activeMotion || now - this._lastIdleUiMs >= 120) {
+      this._lastIdleUiMs = now;
+      this.updateModeLiveDot();
+      const pos = this.currentPosition();
+      if (this.dj?.mode === "practice") {
+        this.practiceUI.tick(pos);
+      } else if (this.dj?.mode === "live") {
+        this.liveUI.tick(pos);
+      } else if (this.dj?.mode === "songbook") {
+        this.songbookUI.tick(pos);
+      }
+      if (this.fullscreenUI.isOpen) {
+        this.fullscreenUI.tick(pos);
+      }
+      this.updateGlobalMiniPlayer(pos);
     }
-    if (this.fullscreenUI.isOpen) {
-      this.fullscreenUI.tick(pos);
-    }
-    requestAnimationFrame(() => this.tickLoop());
+
+    requestAnimationFrame((t) => this.tickLoop(t));
   }
 
   exposeDebugHook() {
@@ -346,6 +501,9 @@ class NoelApp {
       seekActive: (sec) => this.dj.seekActive(Number(sec)),
       mixNow: () => this.dj.mixNow(),
       openVote: () => this.dj.openVote(),
+      closeGuide: () => this.closeGuideModal(),
+      openGuide: () => this.openGuideModal(),
+      guideOpen: () => Boolean(this.el.guideModal && !this.el.guideModal.classList.contains("hidden")),
       setVoteSeconds: (n) => {
         this.dj.voteSeconds = Math.max(1, Number(n));
         if (this.dj.voteOpen) this.dj.voteRemaining = this.dj.voteSeconds;
@@ -371,6 +529,8 @@ class NoelApp {
         mode: this.dj.mode,
         activeTrackId: this.dj.currentTrack?.id || null,
         isPlaying: Boolean(this.engine.activeDeck?.isPlaying),
+        initialAudioLoaded: this.initialAudioLoaded,
+        hasAudioSession: this.hasAudioSession,
         continuous: this.dj.continuous,
         mixes: this.dj.mixes,
         fxMode: this.dj.fxMode,
@@ -423,8 +583,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json?v=13", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=13", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=14", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=14", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();
@@ -451,26 +611,38 @@ class NoelApp {
       this.voteUI = new VoteUI(this);
 
       this.dj.onStateChange = () => {
+        if (this.engine.activeDeck?.isPlaying || (this.dj.isLoadingTrack && this.dj.pendingAutoPlay)) {
+          this.markAudioSession(this.dj.mode === "live" || this.dj.currentTrack?.kind === "interlude" ? "live" : "practice");
+        }
         if (this.dj.mode === "practice") this.practiceUI.renderAll();
         else if (this.dj.mode === "live") this.liveUI.render();
+        else if (this.dj.mode === "songbook") this.songbookUI.syncReaderButtons();
         if (this.fullscreenUI.isOpen) this.fullscreenUI.syncWithTrack();
+        this.updateGlobalMiniPlayer(this.currentPosition());
         this.updateMediaSession();
       };
       this.dj.onVoteChange = () => this.voteUI.render();
 
-      const savedMode = loadSimpleStorage(STORAGE_APP_MODE_KEY);
-      this.dj.mode = ["practice", "live", "songbook"].includes(savedMode) ? savedMode : "practice";
-      this.setAppMode(this.dj.mode);
+      const params = new URLSearchParams(window.location.search);
+      const reqMode = params.get("mode");
+      const initialMode = ["practice", "live", "songbook"].includes(reqMode) ? reqMode : "songbook";
+      this.dj.mode = initialMode;
+      this.setAppMode(initialMode);
       this.exposeDebugHook();
 
-      if (navigator.onLine) {
-        await this.dj.selectTrack(this.catalog.tracks[0], { autoPlay: false });
-      } else {
-        this.practiceUI.el.offlineNotice.classList.remove("hidden");
-        this.practiceUI.renderAll();
-      }
       this.songbookUI.ensureInitialSelection();
-      requestAnimationFrame(() => this.tickLoop());
+      if (!navigator.onLine) {
+        this.practiceUI.el.offlineNotice.classList.remove("hidden");
+      } else if (initialMode !== "songbook") {
+        await this.ensureInitialAudioLoaded();
+      }
+
+      // Open interactive welcome tutorial modal every time the site loads
+      if (params.get("noguide") !== "1") {
+        this.openGuideModal();
+      }
+
+      requestAnimationFrame((t) => this.tickLoop(t));
     } catch (err) {
       console.error(err);
       this.practiceUI.el.offlineNotice.classList.remove("hidden");
