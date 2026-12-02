@@ -1,5 +1,5 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js";
-import { escapeHtml } from "./ui-practice.js";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=13";
+import { escapeHtml } from "./ui-practice.js?v=13";
 
 export class SongbookUI {
   constructor(app) {
@@ -143,7 +143,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}`);
+      const resp = await fetch(`./${track.lrc}?v=13`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;

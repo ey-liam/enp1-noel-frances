@@ -53,23 +53,24 @@ export function parseLrc(raw) {
 
   entries.sort((a, b) => a.time - b.time);
 
-  // Fill estimated word intervals using next line start (capped at 8s per line)
+  // Fill estimated word intervals capped to realistic singing speed when explicit tags are absent
   for (let i = 0; i < entries.length; i++) {
     const cur = entries[i];
     if (!cur.text) continue;
     const next = entries[i + 1];
-    const rawDur = next ? Math.max(0.6, next.time - cur.time) : 5.0;
-    const lineDur = Math.min(8.0, rawDur);
-    cur.endTime = cur.time + lineDur;
-
+    const rawDur = next ? Math.max(0.5, next.time - cur.time) : 4.5;
     if (cur.explicitWords && cur.words.length > 0) {
       const lastW = cur.words[cur.words.length - 1];
-      lastW.e = Math.max(lastW.s + 0.12, cur.endTime);
+      cur.endTime = Math.max(cur.time + 0.5, Math.min(cur.time + rawDur, lastW.e));
       continue;
     }
 
     const tokens = cur.text.split(/\s+/).filter(Boolean);
     if (!tokens.length) continue;
+    const cleanChars = cur.text.replace(/\s+/g, "").length;
+    const estDur = Math.max(0.85, Math.min(4.8, cleanChars * 0.09 + tokens.length * 0.16));
+    const lineDur = Math.min(estDur, Math.max(0.5, rawDur - 0.12));
+    cur.endTime = cur.time + lineDur;
     const weights = tokens.map((w) => w.length + 1);
     const totalW = weights.reduce((a, b) => a + b, 0) || 1;
     let acc = 0;
@@ -86,6 +87,17 @@ export function parseLrc(raw) {
   }
 
   return entries;
+}
+
+function lookupPhonetic(phoneticsMap, lineText) {
+  if (!phoneticsMap || !lineText) return null;
+  if (phoneticsMap[lineText]) return phoneticsMap[lineText];
+  const norm = (s) => s.trim().replace(/\s+/g, " ").toLowerCase();
+  const target = norm(lineText);
+  for (const [k, v] of Object.entries(phoneticsMap)) {
+    if (norm(k) === target) return v;
+  }
+  return null;
 }
 
 export function buildLyricsFragment(lyrics, options = {}) {
@@ -126,7 +138,7 @@ export function buildLyricsFragment(lyrics, options = {}) {
     });
     btn.appendChild(origSpan);
 
-    const phonText = phoneticsMap ? phoneticsMap[item.text] : null;
+    const phonText = lookupPhonetic(phoneticsMap, item.text);
     if (phonText) {
       const phonSpan = document.createElement("span");
       phonSpan.className = "lyric-phonetic";
@@ -156,7 +168,7 @@ export function updateLyricsView(container, lyrics, adjSec, options = {}) {
 
   let idx = -1;
   for (let i = 0; i < lyrics.length; i++) {
-    if (lyrics[i].time <= adjSec + 0.08) idx = i;
+    if (lyrics[i].time <= adjSec + 0.20) idx = i;
     else break;
   }
 

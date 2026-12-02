@@ -1,5 +1,5 @@
-import { SPEED_STEPS } from "./engine.js";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js";
+import { SPEED_STEPS } from "./engine.js?v=13";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=13";
 
 const STEM_SHORT_LABEL = {
   inst: "Instrumental",
@@ -32,6 +32,7 @@ export class PracticeUI {
   constructor(app) {
     this.app = app;
     this.filteredBlock = "all";
+    this.searchQuery = "";
     this.mobileView = "player";
     this.lyricsExpanded = false;
     this.isScrubbing = false;
@@ -49,6 +50,7 @@ export class PracticeUI {
       panelPlayer: document.getElementById("panel-player"),
       panelLyrics: document.getElementById("panel-lyrics"),
       blockFilters: document.getElementById("block-filters"),
+      practiceSearch: document.getElementById("practice-search"),
       trackCountBadge: document.getElementById("track-count-badge"),
       playlistContainer: document.getElementById("playlist-container"),
       npCover: document.getElementById("np-cover"),
@@ -247,6 +249,10 @@ export class PracticeUI {
         .forEach((c) => c.classList.toggle("active", c === chip));
       this.renderPlaylist();
     });
+    this.el.practiceSearch?.addEventListener("input", () => {
+      this.searchQuery = this.el.practiceSearch.value.trim().toLowerCase();
+      this.renderPlaylist();
+    });
 
     const markManual = () => {
       this.manualScrollUntil = Date.now() + 4500;
@@ -380,6 +386,7 @@ export class PracticeUI {
     this.el.npTitle.textContent = song.title;
     this.el.npArtist.textContent = song.artist || "—";
     this.el.npSubline.textContent = [
+      this.app.dj.isLoadingTrack ? "Cargando audio..." : null,
       song.kind === "interlude" ? "Intermedio" : `Bloque ${song.block}`,
       song.role,
       song.key,
@@ -410,6 +417,7 @@ export class PracticeUI {
     this.el.miniIconPlay.classList.toggle("hidden", playing);
     this.el.miniIconPause.classList.toggle("hidden", !playing);
     this.el.btnPlay.classList.toggle("is-playing", playing);
+    this.el.btnPlay.classList.toggle("is-loading", Boolean(this.app.dj.isLoadingTrack && !playing));
     this.el.btnCoverInfo.classList.toggle("is-playing", playing);
 
     // Speed
@@ -482,13 +490,23 @@ export class PracticeUI {
     const cat = this.app.catalog;
     if (!cat) return;
     const allItems = [...cat.tracks, ...(cat.interludes || [])];
+    const q = this.searchQuery;
     const items = allItems.filter((t) => {
-      if (this.filteredBlock === "all") return t.kind !== "interlude";
-      if (this.filteredBlock === "int") return t.kind === "interlude";
-      return String(t.block) === this.filteredBlock;
+      if (this.filteredBlock === "all" && t.kind === "interlude" && !q) return false;
+      if (this.filteredBlock === "int" && t.kind !== "interlude") return false;
+      if (this.filteredBlock !== "all" && this.filteredBlock !== "int" && String(t.block) !== this.filteredBlock) return false;
+      if (q) {
+        const hay = `${t.title} ${t.artist} ${t.role} ${t.blockTitle}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
 
     this.el.trackCountBadge.textContent = `${items.length} ${items.length === 1 ? "tema" : "temas"}`;
+    if (!items.length) {
+      this.el.playlistContainer.innerHTML = `<div class="queue-empty">Sin coincidencias</div>`;
+      return;
+    }
 
     const grouped = new Map();
     for (const t of items) {
@@ -630,6 +648,7 @@ export class PracticeUI {
 
       const pctLabel = row.querySelector(".stem-pct");
       const slider = row.querySelector(".stem-slider");
+      slider.style.setProperty("--val", `${m.gainPct}%`);
       const toggleBtn = this.el.presetChips.querySelector(`.stem-toggle-btn[data-stem="${st.key}"]`);
 
       if (isBack) {
@@ -655,6 +674,7 @@ export class PracticeUI {
 
       slider.addEventListener("input", () => {
         const val = parseInt(slider.value, 10);
+        slider.style.setProperty("--val", `${val}%`);
         const cur = this.app.engine.getSongMix(song);
         cur[st.key].gainPct = val;
         cur[st.key].enabled = singleMixOnly ? true : val > 0;
@@ -740,7 +760,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}`);
+      const resp = await fetch(`./${song.lrc}?v=13`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

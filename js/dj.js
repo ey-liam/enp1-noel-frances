@@ -1,4 +1,4 @@
-import { computeTransitionPlan, loadJsonStorage, saveJsonStorage } from "./engine.js";
+import { computeTransitionPlan, loadJsonStorage, saveJsonStorage } from "./engine.js?v=13";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 
@@ -181,7 +181,27 @@ export class DJController {
       segStart,
       inSegment: targetNext ? this.getEffectiveSegment(targetNext, nextBlk.transition) : "full",
     });
-    return plan.rampStart ?? plan.Ts;
+    return plan.Ts ?? endPos;
+  }
+
+  getRampStartTime(track, cfg, nextTrack = null) {
+    const an = track?.analysis;
+    if (!an) return track?.duration || 0;
+    const endPos = this.getSegmentEnd(track, cfg);
+    if (!this.mixes) return endPos;
+    const isQuick = this.getEffectiveSegment(track, cfg) === "quick";
+    const segStart = isQuick ? (an.cueIn || 0) : 0;
+    const targetNext = nextTrack === undefined ? null : (nextTrack || this.getUpNextTrack());
+    const nextBlk =
+      this.activeInterludeTargetBlockId != null
+        ? this.getBlock(this.activeInterludeTargetBlockId)
+        : this.getBlock(this.currentBlockId);
+    const plan = computeTransitionPlan(track, targetNext, cfg, this.fxMode, {
+      outEndOverride: endPos,
+      segStart,
+      inSegment: targetNext ? this.getEffectiveSegment(targetNext, nextBlk.transition) : "full",
+    });
+    return plan.rampStart ?? plan.Ts ?? endPos;
   }
 
   getTransitionPlanPreview(track, cfg, nextTrack = null) {
@@ -487,7 +507,7 @@ export class DJController {
     }
     if (this.isLoadingTrack) {
       this.engine.ensureContext(true);
-      this.pendingAutoPlay = !this.pendingAutoPlay;
+      this.pendingAutoPlay = true;
       this.emitState();
       return;
     }
@@ -627,6 +647,24 @@ export class DJController {
 
   async handleNaturalEnd(deck) {
     if (this.finishingBlockOut || this.transitionScheduledKey) return;
+    if (this.mode === "practice") {
+      const allTracks = this.catalog.tracks || [];
+      const curIdx = allTracks.findIndex((t) => t.id === deck.track.id);
+      if (curIdx >= 0 && curIdx + 1 < allTracks.length) {
+        await this.selectTrack(allTracks[curIdx + 1], {
+          autoPlay: this.continuous,
+          fromGesture: false,
+          resetQueue: true,
+        });
+      } else if (allTracks.length) {
+        await this.selectTrack(allTracks[0], {
+          autoPlay: false,
+          fromGesture: false,
+          resetQueue: true,
+        });
+      }
+      return;
+    }
     if (deck.track.kind === "interlude" && this.activeInterludeTargetBlockId != null) {
       await this.selectBlockStart(this.activeInterludeTargetBlockId, this.continuous);
       return;
@@ -690,7 +728,7 @@ export class DJController {
       const inTrimQuick = nextTrack.kind !== "interlude" && this.mode === "live" && this.mixes && inSeg === "quick";
       const inSegEnd = this.getSegmentEnd(nextTrack, targetBlk.transition);
 
-      const inDeck = await this.engine.loadDeck(nextTrack, {
+      const loadP = this.engine.loadDeck(nextTrack, {
         trimQuick: inTrimQuick,
         quickTrimEnd: inSegEnd,
         quickMixTail: 16,
@@ -698,6 +736,10 @@ export class DJController {
         keepOtherId: outDeck.key,
         emitProgress: true,
       });
+      const timeoutP = new Promise((_, rej) =>
+        setTimeout(() => rej(new Error("Tiempo de espera agotado al preparar mezcla")), 15000)
+      );
+      const inDeck = await Promise.race([loadP, timeoutP]);
       if (!inDeck || this.engine.activeDeck !== outDeck || !outDeck.isPlaying) return;
 
       const curCfg = this.getActiveTransitionConfig();
@@ -723,6 +765,10 @@ export class DJController {
       });
       if (!tr) {
         await this.selectTrack(nextTrack, { autoPlay: true, fromGesture: true, resetQueue: false });
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        this.engine.onLoadError?.(err);
       }
     } finally {
       this.isMixingNow = false;
@@ -919,11 +965,12 @@ export class DJController {
   }
 
   async monitorTick() {
+    this.engine.checkTransitionClock?.();
     const deck = this.engine.activeDeck;
     if (!deck || !deck.isPlaying || deck.track?.id !== this.currentTrack?.id || this.engine.transition || this.finishingBlockOut || this.isMixingNow) return;
     if (this.mode === "songbook") return;
 
-    // Practice mode: simple sequential or loop
+    // Practice mode: simple sequential when mixes disabled
     if (this.mode === "practice" && !this.mixes) return;
 
     const track = deck.track;
@@ -936,7 +983,9 @@ export class DJController {
     // Check vote auto-trigger 30s before Ts in Bloque 4
     const nextTrack = this.getUpNextTrack();
     const ts = this.getTransitionStartTime(track, cfg, nextTrack);
+    const rampStart = this.getRampStartTime(track, cfg, nextTrack);
     const timeToTs = (ts - curPos) / Math.max(0.1, rate);
+    const timeToRamp = (rampStart - curPos) / Math.max(0.1, rate);
 
     if (
       this.mode === "live" &&
@@ -955,7 +1004,7 @@ export class DJController {
     // Check end of block or end of Block 6 final song
     const isInterlude = track.kind === "interlude";
     if (!isInterlude && this.queue.length === 0) {
-      if (track.playToEnd) return;
+      if (this.mode === "practice" || track.playToEnd) return;
       const stopTarget = this.getSegmentEnd(track, cfg);
       const bar = 4 * 60 / Math.max(40, an.bpm);
       const fadeStart = Math.max(curPos, stopTarget - 2.0 * bar);
@@ -985,13 +1034,12 @@ export class DJController {
 
     if (!this.mixes) return;
 
-    // Preload 45s ahead (so seek right to Ts - 2 immediately triggers load + mix)
-    if (timeToTs <= 45) {
+    // Preload ahead and schedule transition before tempo alignment starts
+    if (timeToRamp <= 55) {
       this.preloadNext(nextTrack);
     }
 
-    // Schedule transition once nextDeck is decoded and within 14s of Ts
-    if (timeToTs <= 14 && this.transitionScheduledKey !== nextTrack.id) {
+    if (timeToRamp <= 6 && this.transitionScheduledKey !== nextTrack.id) {
       const targetBlk =
         this.activeInterludeTargetBlockId != null
           ? this.getBlock(this.activeInterludeTargetBlockId)

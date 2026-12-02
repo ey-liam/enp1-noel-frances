@@ -760,38 +760,50 @@ def analyze_track_audio(audio_path, mixdown_paths, lrc_lines, block_id, track_id
     active_db = rms_db[rms_db > -45.0]
     med_db = float(np.median(active_db)) if len(active_db) else -20.0
 
-    # Cue Out Full
+    # Cue Out Full: preserve real song ending until sustained final fadeout (never chop instrumental/chorus outros)
+    cue_out_full = snap(audio_end)
+    tail_start_s = max(cue_in + 8.0 * bar, audio_end - 18.0)
     if non_empty_lrc:
-        last_verse_end = non_empty_lrc[-1][0] + 4.0
-        cue_out_full = snap(min(audio_end, last_verse_end + bar))
-        if cue_out_full < last_verse_end and cue_out_full + bar <= dur:
-            cue_out_full = round(cue_out_full + bar, 3)
-        # Check >12 dB drop after last verse
-        for wi in range(int(last_verse_end * 2), n_win):
-            if rms_db[wi] < med_db - 12.0:
-                drop_t = snap(wi * 0.5)
-                if drop_t >= last_verse_end:
-                    cue_out_full = min(cue_out_full, drop_t)
-                break
-    else:
-        cue_out_full = snap(audio_end)
-        for wi in range(max(0, int((audio_end - 20.0) * 2)), n_win):
-            if rms_db[wi] < med_db - 12.0:
-                drop_t = snap(wi * 0.5)
-                if drop_t >= cue_in + 8.0 * bar:
-                    cue_out_full = drop_t
-                    break
+        last_verse_end = min(audio_end, non_empty_lrc[-1][0] + 4.0)
+        tail_start_s = max(tail_start_s, last_verse_end)
+    for wi in range(max(0, int(tail_start_s * 2)), n_win):
+        if rms_db[wi] < med_db - 12.0 and float(np.max(rms_db[wi:])) < med_db - 10.0:
+            drop_t = snap(wi * 0.5)
+            if drop_t >= cue_in + 8.0 * bar:
+                cue_out_full = min(cue_out_full, drop_t)
+            break
+    if non_empty_lrc:
+        cue_out_full = max(cue_out_full, min(dur, non_empty_lrc[-1][0] + 4.0))
 
     cue_out_full = round(max(min(dur, cue_out_full), min(dur, cue_in + 4.0 * bar)), 3)
 
-    # Chorus timestamps, Cue Out Quick (extended for Bloque 4), and Cue Out Short
+    # Chorus timestamps, Cue Out Quick (4-bar phrase aligned), and Cue Out Short
     chorus = detect_chorus_timestamps(lrc_lines)
+    phrase = 4.0 * bar
+
+    def snap_phrase_low_rms(t_cand, lo_bound, hi_bound):
+        snapped = beat0 + round((t_cand - beat0) / phrase) * phrase
+        while snapped < lo_bound and snapped + bar <= hi_bound:
+            snapped += bar
+        while snapped > hi_bound and snapped - bar >= lo_bound:
+            snapped -= bar
+        best_t = snapped
+        best_e = 999.0
+        for d_bar in (-1, 0, 1):
+            c = round(snapped + d_bar * bar, 3)
+            if lo_bound <= c <= hi_bound:
+                wi = max(0, min(n_win - 1, int(c * 2)))
+                if rms_db[wi] < best_e:
+                    best_e = float(rms_db[wi])
+                    best_t = c
+        return round(best_t, 3)
 
     def pick_cue_segment(min_seg, max_seg, prefer_full_if_under=None):
         if prefer_full_if_under is not None and (cue_out_full - cue_in) <= prefer_full_if_under:
             return round(cue_out_full, 3)
         if not non_empty_lrc:
-            return snap(min(cue_out_full, cue_in + max(32.0 * bar, 0.5 * (min_seg + max_seg))))
+            raw_q = min(cue_out_full, cue_in + max(32.0 * bar, 0.5 * (min_seg + max_seg)))
+            return snap_phrase_low_rms(raw_q, cue_in + min_seg, cue_out_full)
         cand = None
         if min_seg < 130.0 and len(chorus) >= 2:
             c2 = chorus[1]
@@ -829,7 +841,7 @@ def analyze_track_audio(audio_path, mixdown_paths, lrc_lines, block_id, track_id
                 cand = min(in_range, key=lambda v: abs(v - target_mid))
             else:
                 cand = snap(min(cue_out_full, max(cue_in + min_seg, min(cue_in + max_seg, cand))))
-        return round(min(cue_out_full, cand), 3)
+        return snap_phrase_low_rms(min(cue_out_full, cand), min(cue_out_full, cue_in + min_seg), cue_out_full)
 
     if block_id == 6:
         cue_out_quick = pick_cue_segment(65.0, 95.0)

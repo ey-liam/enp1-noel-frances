@@ -1,5 +1,5 @@
-import { compatLabel, compatibilityScore } from "./dj.js";
-import { escapeHtml, fmtTime } from "./ui-practice.js";
+import { compatLabel, compatibilityScore } from "./dj.js?v=13";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=13";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -299,13 +299,21 @@ export class LiveUI {
 
     // Current track card
     this.el.cover.src = `./${track.cover}`;
-    this.el.blockPill.textContent =
-      track.kind === "interlude"
-        ? `Intermedio · Sigue Bloque ${dj.activeInterludeTargetBlockId || ""}`
-        : `Bloque ${track.block}`;
+    if (track.kind === "interlude") {
+      this.el.blockPill.textContent = `Intermedio · Sigue Bloque ${dj.activeInterludeTargetBlockId || ""}`;
+    } else if (track.playToEnd) {
+      this.el.blockPill.textContent = "Bloque 6 · Cierre completo";
+    } else {
+      const blkObj = dj.getBlock(track.block);
+      const posIdx = blkObj.trackIds.indexOf(track.id);
+      const posTxt = posIdx >= 0 ? ` · Tema ${posIdx + 1} de ${blkObj.trackIds.length}` : "";
+      this.el.blockPill.textContent = `Bloque ${track.block}${posTxt}`;
+    }
     const styleMap = { smooth: "Transición suave", dj: "Mezcla DJ", megamix: "Cierre continuo" };
     const cfg = dj.getActiveTransitionConfig();
-    this.el.feelBadge.textContent = dj.mixes
+    this.el.feelBadge.textContent = dj.isLoadingTrack
+      ? "Cargando audio..."
+      : dj.mixes
       ? track.analysis?.beatSync
         ? `${styleMap[cfg.style] || "En vivo"} · Ritmo sincronizado`
         : styleMap[cfg.style] || "En vivo"
@@ -319,6 +327,7 @@ export class LiveUI {
     this.el.iconPlay.classList.toggle("hidden", playing);
     this.el.iconPause.classList.toggle("hidden", !playing);
     this.el.btnPlay.classList.toggle("is-playing", playing);
+    this.el.btnPlay.classList.toggle("is-loading", Boolean(dj.isLoadingTrack && !playing));
 
     this.el.btnCont.setAttribute("aria-pressed", dj.continuous ? "true" : "false");
     this.el.btnCont.classList.toggle("active", dj.continuous);
@@ -419,7 +428,8 @@ export class LiveUI {
     if (tr.outTrack?.cover) this.el.mixOutCover.src = `./${tr.outTrack.cover}`;
     if (tr.inTrack?.cover) this.el.mixInCover.src = `./${tr.inTrack.cover}`;
     this.el.mixPair.textContent = `${tr.outTrack?.title || "Saliente"} → ${tr.inTrack?.title || "Entrante"}`;
-    this.el.mixFx.textContent = tr.fxLabel;
+    const barTag = tr.barIndex > 0 ? `Compás ${tr.barIndex} de ${tr.bars} · ` : "";
+    this.el.mixFx.textContent = `${barTag}${tr.fxLabel}`;
     const pct = Math.round(tr.progress * 100);
     this.el.mixPct.textContent = `${pct}%`;
     this.el.mixFill.style.width = `${pct}%`;
@@ -505,10 +515,16 @@ export class LiveUI {
       this.el.seekMixZone.style.width = `${Math.max(0, 100 - zoneLeft)}%`;
       this.el.seekMixZone.classList.remove("hidden");
 
+      const trProg = this.app.engine.getTransitionProgress();
       const leftToMix = Math.max(0, ts - pos);
-      const txt = leftToMix > 0.5 ? `Mezcla en ${fmtTime(leftToMix)}` : "Mezclando...";
+      let txt = "Mezclando...";
+      let nextTxt = "Entrando...";
+      if (leftToMix > 0.5) {
+        txt = trProg?.phase === "pending" && trProg.rampProgress > 0 ? `Igualando pulso · ${fmtTime(leftToMix)}` : `Mezcla en ${fmtTime(leftToMix)}`;
+        nextTxt = trProg?.phase === "pending" && trProg.rampProgress > 0 ? `Igualando pulso · ${fmtTime(leftToMix)}` : `Entra en ${fmtTime(leftToMix)}`;
+      }
       this.el.countdownMix.textContent = txt;
-      this.el.nextCountdown.textContent = leftToMix > 0.5 ? `Entra en ${fmtTime(leftToMix)}` : "Entrando...";
+      this.el.nextCountdown.textContent = nextTxt;
     } else {
       this.el.seekMixZone.classList.add("hidden");
       const rem = Math.max(0, end - pos);

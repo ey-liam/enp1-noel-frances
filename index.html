@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="theme-color" content="#d4eafe" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -15,7 +18,68 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=5" />
   <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=5" />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
+  <script>
+  (function () {
+    var APP_BUILD = "v13";
+    var LS_KEY = "enp1_app_build";
+    var getCookie = function (name) {
+      var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+      return m ? decodeURIComponent(m[1]) : "";
+    };
+    var prevCookie = getCookie("enp1_build");
+    var prevLs = "";
+    try { prevLs = localStorage.getItem(LS_KEY) || ""; } catch (e) {}
+    var hasLegacyState = false;
+    try {
+      hasLegacyState = Boolean(
+        prevCookie || prevLs ||
+        localStorage.getItem("enp1_noel_live_v1") ||
+        localStorage.getItem("enp1_noel_mix_v2") ||
+        localStorage.getItem("enp1_noel_lrc_offset_v1")
+      );
+    } catch (e) {}
+    var hasSwCtrl = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+    var isUpgrade = (hasLegacyState || hasSwCtrl) && (prevCookie !== APP_BUILD || prevLs !== APP_BUILD);
+
+    if (isUpgrade) {
+      var names = document.cookie.split(";").map(function (c) { return c.split("=")[0].trim(); }).filter(Boolean);
+      for (var i = 0; i < names.length; i++) {
+        document.cookie = names[i] + "=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        document.cookie = names[i] + "=; path=" + location.pathname + "; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      }
+      try {
+        localStorage.removeItem("enp1_noel_lrc_offset_v1");
+        Object.keys(sessionStorage).forEach(function (k) {
+          if (k.indexOf("enp1_reloaded_") === 0) sessionStorage.removeItem(k);
+        });
+      } catch (e) {}
+    }
+
+    document.cookie = "enp1_build=" + APP_BUILD + "; path=/; max-age=31536000; SameSite=Lax";
+    try { localStorage.setItem(LS_KEY, APP_BUILD); } catch (e) {}
+
+    if (isUpgrade) {
+      if ("caches" in window) {
+        caches.keys().then(function (keys) {
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v13"; }).map(function (k) { return caches.delete(k); }));
+        }).catch(function () {});
+      }
+      var swReloaded = false;
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v13") === "1"; } catch (e) {}
+      if (hasSwCtrl && !swReloaded) {
+        try { sessionStorage.setItem("enp1_hard_refresh_v13", "1"); } catch (e) {}
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
+          }).finally(function () { window.location.reload(); });
+        } else {
+          window.location.reload();
+        }
+      }
+    }
+  })();
+  </script>
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -42,12 +106,32 @@
       </div>
 
       <nav class="top-mode-tabs" role="tablist" aria-label="Modos de la aplicación">
-        <button class="top-mode-btn active" data-mode="practice" type="button" aria-pressed="true">Ensayo</button>
-        <button class="top-mode-btn" data-mode="live" type="button" aria-pressed="false">En vivo</button>
-        <button class="top-mode-btn" data-mode="songbook" type="button" aria-pressed="false">Cancionero</button>
+        <button class="top-mode-btn active" data-mode="practice" type="button" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Ensayo</span>
+          <span class="mode-live-dot hidden" aria-hidden="true"></span>
+        </button>
+        <button class="top-mode-btn" data-mode="live" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H4v-7Zm14 0h2v7h-2a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z"/><path d="M4 14v-2a8 8 0 0 1 16 0v2"/></svg>
+          <span>En vivo</span>
+          <span class="mode-live-dot hidden" aria-hidden="true"></span>
+        </button>
+        <button class="top-mode-btn" data-mode="songbook" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>Cancionero</span>
+        </button>
       </nav>
 
       <div class="topbar-actions">
+        <button id="btn-force-refresh" class="icon-pill refresh-pill" type="button" title="Actualizar aplicación y caché" aria-label="Actualizar versión">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M21 21v-5h-5" />
+          </svg>
+          <span>Actualizar</span>
+        </button>
         <button id="btn-ios-tip" class="icon-pill hidden" type="button" title="Instalar en iPhone" aria-label="Instalar como app en iPhone">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12" />
@@ -85,6 +169,8 @@
             <h2>Repertorio</h2>
             <span id="track-count-badge" class="pill-muted">34 temas</span>
           </div>
+
+          <input id="practice-search" class="sb-search practice-search" type="search" placeholder="Buscar canción o artista..." aria-label="Buscar canción en el repertorio" />
 
           <div id="block-filters" class="block-filters" role="tablist" aria-label="Filtrar por bloque">
             <button class="filter-chip active" data-block="all" type="button">Todos</button>
@@ -193,16 +279,21 @@
           </div>
 
           <div id="mixer-section" class="mixer-section">
+            <div class="practice-opts-bar" aria-label="Opciones de reproducción">
+              <div class="practice-opts-group">
+                <button id="btn-prac-cont" class="tool-chip subtle" type="button" aria-pressed="true" title="Continuar al siguiente tema">Continuo</button>
+                <button id="btn-prac-mix" class="tool-chip subtle" type="button" aria-pressed="true" title="Hacer transición mezclada entre temas">Mezclas</button>
+              </div>
+              <div class="quality-switch" role="group" aria-label="Calidad de audio">
+                <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
+                <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
+              </div>
+            </div>
+
             <div class="mixer-header">
               <h3>Pistas</h3>
               <div class="mixer-actions">
-                <button id="btn-prac-cont" class="tool-chip subtle" type="button" aria-pressed="true" title="Continuar al siguiente tema del bloque">Continuo</button>
-                <button id="btn-prac-mix" class="tool-chip subtle" type="button" aria-pressed="true" title="Hacer transición mezclada entre temas">Mezclas</button>
-                <div class="quality-switch" role="group" aria-label="Calidad de audio">
-                  <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
-                  <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
-                </div>
-                <button id="btn-reset-mix" class="tool-chip subtle" type="button" title="Restablecer al 100%">100%</button>
+                <button id="btn-reset-mix" class="tool-chip subtle" type="button" title="Restablecer pistas al 100%">100%</button>
               </div>
             </div>
 
@@ -336,15 +427,22 @@
           </div>
 
           <div class="live-switches">
-            <button id="btn-live-cont" class="tool-chip active" type="button" aria-pressed="true">Continuo</button>
-            <button id="btn-live-mixes" class="tool-chip active" type="button" aria-pressed="true">Mezclas</button>
-            <button id="btn-live-fx" class="tool-chip" type="button" aria-pressed="false" title="Efecto en las transiciones">FX: Auto</button>
-            <button id="btn-live-level" class="tool-chip active" type="button" aria-pressed="true">Nivelar volumen</button>
-            <div class="quality-switch" role="group" aria-label="Calidad de audio en vivo">
-              <button id="btn-live-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
-              <button id="btn-live-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
+            <div class="live-switch-group">
+              <button id="btn-live-cont" class="tool-chip active" type="button" aria-pressed="true">Continuo</button>
+              <button id="btn-live-mixes" class="tool-chip active" type="button" aria-pressed="true">Mezclas</button>
+              <button id="btn-live-fx" class="tool-chip" type="button" aria-pressed="false" title="Efecto en las transiciones">FX: Auto</button>
             </div>
-            <button id="btn-live-fullscreen" class="tool-chip" type="button">Pantalla completa</button>
+            <div class="live-switch-group">
+              <button id="btn-live-level" class="tool-chip active" type="button" aria-pressed="true">Nivelar volumen</button>
+              <div class="quality-switch" role="group" aria-label="Calidad de audio en vivo">
+                <button id="btn-live-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
+                <button id="btn-live-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
+              </div>
+            </div>
+            <button id="btn-live-fullscreen" class="tool-chip fs-launch-btn" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+              <span>Pantalla completa</span>
+            </button>
           </div>
 
           <div id="live-b4-bar" class="live-b4-bar hidden">
@@ -515,10 +613,19 @@
     </div>
 
     <div id="fs-lyrics-scroll" class="fs-lyrics-scroll"></div>
+    <button id="fs-sync-follow" class="fs-sync-follow hidden" type="button">Seguir letra</button>
 
     <div id="fs-controls" class="fs-controls">
       <div id="fs-mixer-drawer" class="fs-mixer-drawer hidden">
         <div id="fs-sliders" class="fs-sliders"></div>
+        <div id="fs-offset-bar" class="fs-offset-bar">
+          <span class="fs-sl-lbl">Sincronía letra</span>
+          <div class="compact-stepper fs-offset-stepper" title="Ajustar adelanto o atraso de la letra">
+            <button id="fs-lrc-minus" type="button" aria-label="Adelantar letra 0.5 segundos">−0.5s</button>
+            <span id="fs-lrc-val">0.0s</span>
+            <button id="fs-lrc-plus" type="button" aria-label="Atrasar letra 0.5 segundos">+0.5s</button>
+          </div>
+        </div>
       </div>
       <div class="fs-seek-wrap">
         <div id="fs-seek-track" class="seek-track fs-seek-track" role="slider" aria-label="Progreso en pantalla completa" tabindex="0">
@@ -615,6 +722,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=12"></script>
+  <script type="module" src="./js/main.js?v=13"></script>
 </body>
 </html>

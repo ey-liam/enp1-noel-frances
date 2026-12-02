@@ -25,6 +25,7 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
     this.playing = false;
     this.disposed = false;
     this.startFrame = 0;
+    this.stopFrame = Infinity;
     this.readPos = 0;
     this.nominalPos = 0;
     this.lastBestPos = 0;
@@ -87,6 +88,7 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
         this.length = msg.length || 0;
         this.initGeometry(msg.sampleRate || sampleRate, this.stems.length);
         this.playing = false;
+        this.stopFrame = Infinity;
         this.outAvail = 0;
         this.outIdx = 0;
         this.wsolaPrimed = false;
@@ -97,6 +99,7 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
       case "start": {
         this.activeGen = msg.gen || 0;
         this.startFrame = msg.startFrame || 0;
+        this.stopFrame = Infinity;
         const off = Math.max(0, Math.min(msg.offsetSample || 0, Math.max(0, this.length - 1)));
         this.readPos = off;
         this.nominalPos = off;
@@ -139,6 +142,12 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
         kept.sort((a, b) => a.frame - b.frame);
         this.rateSteps = kept;
         this.rateStepIdx = 0;
+        break;
+      }
+      case "stopAt": {
+        if (msg.gen === this.activeGen) {
+          this.stopFrame = Math.max(0, msg.frame || 0);
+        }
         break;
       }
       case "stop": {
@@ -339,6 +348,10 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
 
     while (i < nFrames && this.playing) {
       const fNow = currentFrame + i;
+      if (fNow >= this.stopFrame) {
+        this.playing = false;
+        break;
+      }
       while (this.rateStepIdx < this.rateSteps.length && this.rateSteps[this.rateStepIdx].frame <= fNow) {
         this.currentRate = this.rateSteps[this.rateStepIdx].rate;
         this.rateStepIdx++;

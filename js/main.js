@@ -1,11 +1,11 @@
-import { DJController } from "./dj.js";
-import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js";
-import { initSnowCanvas } from "./snow.js";
-import { FullscreenUI } from "./ui-fullscreen.js";
-import { LiveUI } from "./ui-live.js";
-import { escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js";
-import { SongbookUI } from "./ui-songbook.js";
-import { VoteUI } from "./ui-vote.js";
+import { DJController } from "./dj.js?v=13";
+import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=13";
+import { initSnowCanvas } from "./snow.js?v=13";
+import { FullscreenUI } from "./ui-fullscreen.js?v=13";
+import { LiveUI } from "./ui-live.js?v=13";
+import { escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=13";
+import { SongbookUI } from "./ui-songbook.js?v=13";
+import { VoteUI } from "./ui-vote.js?v=13";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -37,6 +37,7 @@ class NoelApp {
       viewLive: document.getElementById("view-live"),
       viewSongbook: document.getElementById("view-songbook"),
       btnIosTip: document.getElementById("btn-ios-tip"),
+      btnForceRefresh: document.getElementById("btn-force-refresh"),
       iosBanner: document.getElementById("ios-install-banner"),
       btnCloseBanner: document.getElementById("btn-close-banner"),
       metaModal: document.getElementById("meta-modal"),
@@ -92,7 +93,11 @@ class NoelApp {
     this.offsetBySong[song.id] = next;
     saveJsonStorage(STORAGE_OFFSET_KEY, this.offsetBySong);
     this.practiceUI.el.lrcOffsetVal.textContent = `${next >= 0 ? "+" : ""}${next.toFixed(1)}s`;
+    this.fullscreenUI?.syncOffsetDisplay?.();
     this.practiceUI.updateLyricHighlight(this.currentPosition(), true);
+    if (this.fullscreenUI?.isOpen) {
+      this.fullscreenUI.tick(this.currentPosition(), true);
+    }
   }
 
   async setAudioQuality(nextQuality) {
@@ -219,6 +224,36 @@ class NoelApp {
     this.el.modeBtns.forEach((b) =>
       b.addEventListener("click", () => this.setAppMode(b.dataset.mode))
     );
+    this.el.btnForceRefresh?.addEventListener("click", async () => {
+      try {
+        document.cookie.split(";").forEach((c) => {
+          const name = c.split("=")[0].trim();
+          if (!name) return;
+          document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+          document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        });
+        document.cookie = "enp1_build=v13; path=/; max-age=31536000; SameSite=Lax";
+        localStorage.removeItem("enp1_noel_lrc_offset_v1");
+        localStorage.setItem("enp1_app_build", "v13");
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+        }
+      } catch {}
+      window.location.reload();
+    });
+    const resumeSuspendedCtx = () => {
+      const ctx = this.engine.ctx;
+      if (ctx && ctx.state !== "running" && this.engine.activeDeck?.isPlaying) {
+        ctx.resume().catch(() => {});
+      }
+    };
+    window.addEventListener("pointerdown", resumeSuspendedCtx, { passive: true });
+    window.addEventListener("keydown", resumeSuspendedCtx, { passive: true });
     this.el.btnCloseMeta.addEventListener("click", () => this.closeMetadataModal());
     this.el.metaModal.addEventListener("click", (e) => {
       if (e.target === this.el.metaModal) this.closeMetadataModal();
@@ -259,8 +294,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v12")) {
-        sessionStorage.setItem("enp1_reloaded_v12", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v13")) {
+        sessionStorage.setItem("enp1_reloaded_v13", "1");
         window.location.reload();
       }
     });
@@ -275,7 +310,20 @@ class NoelApp {
       .catch(() => {});
   }
 
+  updateModeLiveDot() {
+    const playing = Boolean(this.engine.activeDeck?.isPlaying);
+    const liveMode = this.dj?.mode === "live";
+    this.el.modeBtns.forEach((b) => {
+      const dot = b.querySelector(".mode-live-dot");
+      if (!dot) return;
+      const show = playing && ((b.dataset.mode === "live" && liveMode) || (b.dataset.mode === "practice" && !liveMode));
+      dot.classList.toggle("hidden", !show);
+    });
+  }
+
   tickLoop() {
+    this.engine.checkTransitionClock();
+    this.updateModeLiveDot();
     const pos = this.currentPosition();
     if (this.dj?.mode === "practice") {
       this.practiceUI.tick(pos);
@@ -375,8 +423,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json", { cache: "no-cache" }),
-        fetch("./data/phonetics.json", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=13", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=13", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();

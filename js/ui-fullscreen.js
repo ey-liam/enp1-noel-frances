@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js";
-import { escapeHtml, fmtTime } from "./ui-practice.js";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=13";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=13";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=13";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -47,9 +47,13 @@ export class FullscreenUI {
       mixPct: document.getElementById("fs-mix-pct"),
       mixFill: document.getElementById("fs-mix-fill"),
       lyricsScroll: document.getElementById("fs-lyrics-scroll"),
+      syncFollow: document.getElementById("fs-sync-follow"),
       controls: document.getElementById("fs-controls"),
       mixerDrawer: document.getElementById("fs-mixer-drawer"),
       sliders: document.getElementById("fs-sliders"),
+      btnLrcMinus: document.getElementById("fs-lrc-minus"),
+      lrcOffsetVal: document.getElementById("fs-lrc-val"),
+      btnLrcPlus: document.getElementById("fs-lrc-plus"),
       seekTrack: document.getElementById("fs-seek-track"),
       mixZone: document.getElementById("fs-mix-zone"),
       seekFill: document.getElementById("fs-seek-fill"),
@@ -123,6 +127,20 @@ export class FullscreenUI {
       this.el.btnMixer.setAttribute("aria-pressed", this.drawerOpen ? "true" : "false");
       this.bumpIdle();
     });
+    this.el.btnLrcMinus?.addEventListener("click", () => {
+      this.bumpIdle();
+      this.app.changeLrcOffset(-0.5);
+    });
+    this.el.btnLrcPlus?.addEventListener("click", () => {
+      this.bumpIdle();
+      this.app.changeLrcOffset(0.5);
+    });
+    this.el.syncFollow?.addEventListener("click", () => {
+      this.manualScrollUntil = 0;
+      this.el.syncFollow.classList.add("hidden");
+      this.bumpIdle();
+      this.tick(this.app.currentPosition(), true);
+    });
 
     // Tap empty background to toggle controls
     this.el.modal.addEventListener("click", (e) => {
@@ -145,6 +163,7 @@ export class FullscreenUI {
       "wheel",
       () => {
         this.manualScrollUntil = Date.now() + 4000;
+        if (this.lyrics.length) this.el.syncFollow?.classList.remove("hidden");
         this.bumpIdle();
       },
       { passive: true }
@@ -153,6 +172,7 @@ export class FullscreenUI {
       "touchmove",
       () => {
         this.manualScrollUntil = Date.now() + 4000;
+        if (this.lyrics.length) this.el.syncFollow?.classList.remove("hidden");
         this.bumpIdle();
       },
       { passive: true }
@@ -363,6 +383,7 @@ export class FullscreenUI {
     this.el.iconPause.classList.toggle("hidden", !playing);
 
     this.syncMixControls();
+    this.syncOffsetDisplay();
     this.renderSliders(song);
     this.renderTimeline(this.app.currentPosition());
     this.renderMixHud(this.app.currentPosition());
@@ -370,6 +391,8 @@ export class FullscreenUI {
     if (this.trackId !== song.id) {
       this.trackId = song.id;
       this.activeIdx = -1;
+      this.manualScrollUntil = 0;
+      this.el.syncFollow?.classList.add("hidden");
       if (preloadedLyrics) {
         this.lyrics = preloadedLyrics;
         this.renderLyrics(true);
@@ -382,7 +405,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}`);
+          const resp = await fetch(`./${song.lrc}?v=13`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -459,6 +482,13 @@ export class FullscreenUI {
     this.tick(this.app.currentPosition(), forceScroll);
   }
 
+  syncOffsetDisplay() {
+    if (!this.el.lrcOffsetVal) return;
+    const song = this.displayedSong();
+    const cur = song ? this.app.offsetBySong[song.id] || 0 : 0;
+    this.el.lrcOffsetVal.textContent = `${cur >= 0 ? "+" : ""}${cur.toFixed(1)}s`;
+  }
+
   renderSliders(song) {
     const mix = this.app.engine.getSongMix(song);
     const singleMix = song.stems.length === 1 && song.stems[0].key === "mix";
@@ -476,9 +506,11 @@ export class FullscreenUI {
       `;
       const range = item.querySelector(".fs-sl-range");
       const pct = item.querySelector(".fs-sl-pct");
+      range.style.setProperty("--val", `${m.gainPct}%`);
       range.addEventListener("input", () => {
         this.bumpIdle();
         const val = parseInt(range.value, 10);
+        range.style.setProperty("--val", `${val}%`);
         const cur = this.app.engine.getSongMix(song);
         cur[st.key].gainPct = val;
         cur[st.key].enabled = singleMix ? true : val > 0;
@@ -561,7 +593,8 @@ export class FullscreenUI {
         if (tr.outTrack?.cover) this.el.mixOutCover.src = `./${tr.outTrack.cover}`;
         if (tr.inTrack?.cover) this.el.mixInCover.src = `./${tr.inTrack.cover}`;
         this.el.mixPair.textContent = `${tr.outTrack?.title || "Saliente"} → ${tr.inTrack?.title || "Entrante"}`;
-        this.el.mixFx.textContent = tr.fxLabel;
+        const barTag = tr.barIndex > 0 ? `Compás ${tr.barIndex} de ${tr.bars} · ` : "";
+        this.el.mixFx.textContent = `${barTag}${tr.fxLabel}`;
         const pct = Math.round(tr.progress * 100);
         this.el.mixPct.textContent = `${pct}%`;
         this.el.mixFill.style.width = `${pct}%`;
@@ -582,7 +615,13 @@ export class FullscreenUI {
       if (song && dj.currentTrack?.id === song.id && dj.mixes && dj.continuous) {
         const ts = dj.getTransitionStartTime(song, dj.getActiveTransitionConfig(), nextTrack);
         const rem = Math.max(0, ts - posSec);
-        this.el.mixCountdown.textContent = rem > 0.5 ? `Mezcla en ${fmtTime(rem)}` : "Mezclando...";
+        if (rem <= 0.5) {
+          this.el.mixCountdown.textContent = "Mezclando...";
+        } else if (tr && tr.phase === "pending" && tr.rampProgress > 0) {
+          this.el.mixCountdown.textContent = `Igualando pulso · ${fmtTime(rem)}`;
+        } else {
+          this.el.mixCountdown.textContent = `Mezcla en ${fmtTime(rem)}`;
+        }
       } else if (song) {
         const end = this.segmentEnd(song);
         this.el.mixCountdown.textContent = dj.continuous ? `Sigue en ${fmtTime(Math.max(0, end - posSec))}` : "En espera";
@@ -599,6 +638,11 @@ export class FullscreenUI {
       this.renderTimeline(posSec);
     }
     this.renderMixHud(posSec);
+
+    if (this.manualScrollUntil > 0 && Date.now() > this.manualScrollUntil) {
+      this.manualScrollUntil = 0;
+      this.el.syncFollow?.classList.add("hidden");
+    }
 
     if (!this.lyrics.length) return;
     const song = this.displayedSong();
