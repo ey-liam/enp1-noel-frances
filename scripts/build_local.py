@@ -11,6 +11,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 import build_v8 as bv
+import optimize_covers
 
 LOCAL_DIR = os.path.join(os.path.dirname(PROJECT_DIR), "enp1-noel-frances-local")
 HIFI_DIR = bv.HIFI_REPO_DIR
@@ -580,6 +581,8 @@ def main():
         for tid in midi_ids
         if tid != "05-voila"
     ), "Other main MIDI slots must remain in maintenance mode"
+
+    optimize_covers.optimize_covers_dir(os.path.join(LOCAL_DIR, "assets", "covers"))
 
     for item in ordered_tracks + interludes:
         assert item.get("hasHifi") is True, f"Expected hasHifi=True for {item['id']}"

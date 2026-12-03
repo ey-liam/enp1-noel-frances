@@ -1,4 +1,4 @@
-import { computeTransitionPlan, loadJsonStorage, saveJsonStorage } from "./engine.js?v=19";
+import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=20";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 
@@ -429,11 +429,16 @@ export class DJController {
         ? track.analysis?.cueIn || 0
         : 0;
 
-    // Clear playing state while loading and detach stale active deck
+    // Clear playing state and immediately release previous deck memory before decoding next track
     if (this.engine.activeDeck) {
-      this.engine.activeDeck.pause();
-      if (this.engine.activeDeck.track?.id !== track.id || preserveQualitySwitch) {
+      const prevDeck = this.engine.activeDeck;
+      prevDeck.pause();
+      if (prevDeck.track?.id !== track.id || preserveQualitySwitch) {
         this.engine.activeDeck = null;
+        if (prevDeck.track?.id !== track.id || preserveQualitySwitch) {
+          prevDeck.dispose();
+          this.engine.decks.delete(prevDeck.key);
+        }
       }
     }
     this.emitState();
@@ -1034,8 +1039,16 @@ export class DJController {
 
     if (!this.mixes) return;
 
-    // Preload ahead and schedule transition before tempo alignment starts
-    if (timeToRamp <= 55) {
+    // Device-aware background preload so constrained mobile RAM does not hold two heavy multi-stem decks early
+    const preloadWindow =
+      this.mode === "practice" && isIOSDevice
+        ? -1
+        : isIOSDevice
+          ? 12
+          : this.mode === "practice"
+            ? 16
+            : 24;
+    if (preloadWindow > 0 && timeToRamp <= preloadWindow) {
       this.preloadNext(nextTrack);
     }
 

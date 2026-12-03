@@ -1,7 +1,7 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=19";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=19";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=19";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=19";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=20";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=20";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=20";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=20";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -26,6 +26,8 @@ export class FullscreenUI {
     this.scrubOffset = 0;
     this.midiVisVisible = true;
     this._lastFsMidiSig = "";
+    this._tlCache = {};
+    this._zoneCache = {};
 
     this.el = {
       modal: document.getElementById("fullscreen-modal"),
@@ -237,6 +239,7 @@ export class FullscreenUI {
       this.scrubOffset = calcFromEvent(e);
       this.renderTimeline(this.scrubOffset);
       this.bumpIdle();
+      this.app.wakeTickLoop?.();
     });
 
     this.el.seekTrack.addEventListener("pointermove", (e) => {
@@ -309,6 +312,7 @@ export class FullscreenUI {
 
     await this.syncWithTrack(preloadedLyrics);
     this.bumpIdle();
+    this.app.wakeTickLoop?.();
 
     if (typeof document.documentElement.requestFullscreen === "function" && !document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
@@ -442,7 +446,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=19`);
+          const resp = await fetch(`./${song.lrc}?v=20`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -755,22 +759,45 @@ export class FullscreenUI {
     const start = this.segmentStart(song);
     const end = this.segmentEnd(song);
     const span = Math.max(1, end - start);
-    const pct = Math.max(0, Math.min(100, ((pos - start) / span) * 100));
+    const pctTenth = Math.max(0, Math.min(1000, Math.round(((pos - start) / span) * 1000)));
+    const curTxt = fmtTime(Math.max(0, pos - start));
+    const remTxt = `-${fmtTime(Math.max(0, end - pos))}`;
 
-    this.el.timeCur.textContent = fmtTime(Math.max(0, pos - start));
-    this.el.timeRem.textContent = `-${fmtTime(Math.max(0, end - pos))}`;
-    this.el.seekFill.style.width = `${pct}%`;
-    this.el.seekThumb.style.left = `${pct}%`;
+    const tc = this._tlCache;
+    if (tc.curTxt !== curTxt) {
+      tc.curTxt = curTxt;
+      this.el.timeCur.textContent = curTxt;
+    }
+    if (tc.remTxt !== remTxt) {
+      tc.remTxt = remTxt;
+      this.el.timeRem.textContent = remTxt;
+    }
+    if (tc.pctTenth !== pctTenth) {
+      tc.pctTenth = pctTenth;
+      const pctStr = `${pctTenth / 10}%`;
+      this.el.seekFill.style.width = pctStr;
+      this.el.seekThumb.style.left = pctStr;
+    }
 
     const nextTrack = dj.getUpNextTrack();
-    if (sameTrack && dj.mixes && nextTrack && dj.continuous) {
-      const cfg = dj.getActiveTransitionConfig();
-      const ts = dj.getTransitionStartTime(song, cfg, nextTrack);
-      const zoneLeft = Math.max(0, Math.min(100, ((ts - start) / span) * 100));
-      this.el.mixZone.style.left = `${zoneLeft}%`;
-      this.el.mixZone.style.width = `${Math.max(0, 100 - zoneLeft)}%`;
-      this.el.mixZone.classList.remove("hidden");
-    } else {
+    const showZone = Boolean(sameTrack && dj.mixes && nextTrack && dj.continuous);
+    if (showZone) {
+      const zSig = `${song.id}|${nextTrack.id}|${dj.fxMode}|${dj.b4Length}|${start}|${end}|${dj.activeInterludeTargetBlockId ?? ""}`;
+      if (this._zoneCache.sig !== zSig) {
+        this._zoneCache.sig = zSig;
+        const cfg = dj.getActiveTransitionConfig();
+        const ts = dj.getTransitionStartTime(song, cfg, nextTrack);
+        const zoneLeft = Math.max(0, Math.min(100, ((ts - start) / span) * 100));
+        this.el.mixZone.style.left = `${zoneLeft}%`;
+        this.el.mixZone.style.width = `${Math.max(0, 100 - zoneLeft)}%`;
+      }
+      if (!this._zoneCache.visible) {
+        this._zoneCache.visible = true;
+        this.el.mixZone.classList.remove("hidden");
+      }
+    } else if (this._zoneCache.visible !== false) {
+      this._zoneCache.visible = false;
+      this._zoneCache.sig = "";
       this.el.mixZone.classList.add("hidden");
     }
   }

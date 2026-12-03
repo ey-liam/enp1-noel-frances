@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=19";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=19";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=19";
-import { renderStructuredProgram } from "./program-view.js?v=19";
+import { SPEED_STEPS } from "./engine.js?v=20";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=20";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=20";
+import { renderStructuredProgram } from "./program-view.js?v=20";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -60,6 +60,7 @@ export class PracticeUI {
     this.midiVisVisible = true;
     this._lastMidiSig = "";
     this._lastMidiNotesSig = "";
+    this._tlCache = {};
 
     this.el = {
       studioLayout: document.getElementById("studio-layout"),
@@ -393,6 +394,7 @@ export class PracticeUI {
       this.scrubOffset = calcFromEvent(e);
       this.renderTimeline(this.scrubOffset);
       this.updateLyricHighlight(this.scrubOffset);
+      this.app.wakeTickLoop?.();
     });
 
     this.el.seekTrack.addEventListener("pointermove", (e) => {
@@ -584,12 +586,30 @@ export class PracticeUI {
 
   renderTimeline(pos) {
     const dur = this.app.currentDuration();
-    const pct = dur > 0 ? Math.max(0, Math.min(100, (pos / dur) * 100)) : 0;
-    this.el.timeCurrent.textContent = fmtTime(pos);
-    this.el.timeTotal.textContent = fmtTime(dur);
-    this.el.seekFill.style.width = `${pct}%`;
-    this.el.seekThumb.style.left = `${pct}%`;
-    this.el.seekTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
+    const pctTenth = dur > 0 ? Math.max(0, Math.min(1000, Math.round((pos / dur) * 1000))) : 0;
+    const pct = pctTenth / 10;
+    const pctInt = Math.round(pct);
+    const curTxt = fmtTime(pos);
+    const totTxt = fmtTime(dur);
+    const tc = this._tlCache;
+    if (tc.curTxt !== curTxt) {
+      tc.curTxt = curTxt;
+      this.el.timeCurrent.textContent = curTxt;
+    }
+    if (tc.totTxt !== totTxt) {
+      tc.totTxt = totTxt;
+      this.el.timeTotal.textContent = totTxt;
+    }
+    if (tc.pctTenth !== pctTenth) {
+      tc.pctTenth = pctTenth;
+      const pctStr = `${pct}%`;
+      this.el.seekFill.style.width = pctStr;
+      this.el.seekThumb.style.left = pctStr;
+    }
+    if (tc.pctInt !== pctInt) {
+      tc.pctInt = pctInt;
+      this.el.seekTrack.setAttribute("aria-valuenow", String(pctInt));
+    }
   }
 
   renderPlaylist(preserveScroll = false) {
@@ -1093,7 +1113,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=19`);
+      const resp = await fetch(`./${song.lrc}?v=20`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

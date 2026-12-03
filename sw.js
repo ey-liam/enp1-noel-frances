@@ -1,29 +1,29 @@
-const CACHE_NAME = "noel-enp1-v19";
+const CACHE_NAME = "noel-enp1-v20";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=19",
-  "./js/main.js?v=19",
-  "./js/timestretch-worklet.js?v=19",
-  "./js/engine.js?v=19",
-  "./js/midi-guide.js?v=19",
-  "./js/midi-visualizer.js?v=19",
-  "./js/dj.js?v=19",
-  "./js/lyrics.js?v=19",
-  "./js/program-view.js?v=19",
-  "./js/snow.js?v=19",
-  "./js/ui-practice.js?v=19",
-  "./js/ui-live.js?v=19",
-  "./js/ui-songbook.js?v=19",
-  "./js/ui-fullscreen.js?v=19",
-  "./js/ui-vote.js?v=19",
+  "./styles.css?v=20",
+  "./js/main.js?v=20",
+  "./js/timestretch-worklet.js?v=20",
+  "./js/engine.js?v=20",
+  "./js/midi-guide.js?v=20",
+  "./js/midi-visualizer.js?v=20",
+  "./js/dj.js?v=20",
+  "./js/lyrics.js?v=20",
+  "./js/program-view.js?v=20",
+  "./js/snow.js?v=20",
+  "./js/ui-practice.js?v=20",
+  "./js/ui-live.js?v=20",
+  "./js/ui-songbook.js?v=20",
+  "./js/ui-fullscreen.js?v=20",
+  "./js/ui-vote.js?v=20",
   "./manifest.webmanifest",
-  "./data/catalog.json?v=19",
-  "./data/phonetics.json?v=19",
-  "./assets/icons/apple-touch-icon.png?v=19",
-  "./assets/icons/icon-192.png?v=19",
-  "./assets/icons/icon-512.png?v=19",
-  "./assets/icons/favicon.png?v=19",
+  "./data/catalog.json?v=20",
+  "./data/phonetics.json?v=20",
+  "./assets/icons/apple-touch-icon.png?v=20",
+  "./assets/icons/icon-192.png?v=20",
+  "./assets/icons/icon-512.png?v=20",
+  "./assets/icons/favicon.png?v=20",
 ];
 
 self.addEventListener("install", (event) => {
@@ -33,21 +33,21 @@ self.addEventListener("install", (event) => {
         APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
       );
       try {
-        const resp = await fetch("./data/catalog.json?v=19", { cache: "reload" });
+        const resp = await fetch("./data/catalog.json?v=20", { cache: "reload" });
         if (resp.ok) {
           const cat = await resp.json();
           const dataUrls = [];
           const seen = new Set();
           for (const t of [...(cat.tracks || []), ...(cat.interludes || [])]) {
             if (t.lrc) {
-              const u = `./${t.lrc}?v=19`;
+              const u = `./${t.lrc}?v=20`;
               if (!seen.has(u)) {
                 seen.add(u);
                 dataUrls.push(u);
               }
             }
             if (t.midi && t.midi.src && !t.midi.maintenance) {
-              const mu = `./${t.midi.src}?v=19`;
+              const mu = `./${t.midi.src}?v=20`;
               if (!seen.has(mu)) {
                 seen.add(mu);
                 dataUrls.push(mu);

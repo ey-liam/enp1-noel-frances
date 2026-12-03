@@ -1,4 +1,4 @@
-import { createSoftLimiterShaper, loadJsonStorage, saveJsonStorage } from "./engine.js?v=19";
+import { createSoftLimiterShaper, loadJsonStorage, saveJsonStorage } from "./engine.js?v=20";
 
 const STORAGE_MIDI_KEY = "enp1_noel_midi_v1";
 
@@ -177,7 +177,7 @@ export class MidiGuideController {
       return this.pendingLoads.get(track.id);
     }
 
-    const p = fetch(`./${track.midi.src}?v=19`, { cache: "no-cache" })
+    const p = fetch(`./${track.midi.src}?v=20`, { cache: "no-cache" })
       .then((resp) => {
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         return resp.json();

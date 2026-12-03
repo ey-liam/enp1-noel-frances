@@ -1,6 +1,6 @@
-import { compatLabel, compatibilityScore } from "./dj.js?v=19";
-import { parseLrc } from "./lyrics.js?v=19";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=19";
+import { compatLabel, compatibilityScore } from "./dj.js?v=20";
+import { parseLrc } from "./lyrics.js?v=20";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=20";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -28,6 +28,8 @@ export class LiveUI {
     this.liveLyricsTrackId = null;
     this.liveLyrics = [];
     this.liveLyricIdx = -2;
+    this._tlCache = {};
+    this._zoneCache = {};
 
     this.el = {
       root: document.getElementById("view-live"),
@@ -233,6 +235,7 @@ export class LiveUI {
       this.isScrubbing = true;
       this.scrubOffset = calcFromEvent(e);
       this.renderTimeline(this.scrubOffset);
+      this.app.wakeTickLoop?.();
     });
     this.el.seekTrack.addEventListener("pointermove", (e) => {
       if (!this.isScrubbing) return;
@@ -495,7 +498,7 @@ export class LiveUI {
     if (this.el.lyricNext) this.el.lyricNext.textContent = "";
     this.el.lyricsPreview.classList.remove("hidden");
     try {
-      const resp = await fetch(`./${track.lrc}?v=19`);
+      const resp = await fetch(`./${track.lrc}?v=20`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.liveLyricsTrackId !== track.id) return;
@@ -538,30 +541,43 @@ export class LiveUI {
     const dj = this.app.dj;
     const tr = this.app.engine.getTransitionProgress();
     const show = Boolean(dj.isMixingNow || (tr && tr.phase === "mixing"));
-    this.el.mixBanner.classList.toggle("hidden", !show);
+    const tl = this._tlCache;
+    if (tl.mixShow !== show) {
+      tl.mixShow = show;
+      this.el.mixBanner.classList.toggle("hidden", !show);
+    }
     if (!show) return;
 
     if (dj.isMixingNow && (!tr || tr.phase !== "mixing")) {
       const next = dj.getUpNextTrack();
-      if (dj.currentTrack?.cover) this.el.mixOutCover.src = `./${dj.currentTrack.cover}`;
-      if (next?.cover) this.el.mixInCover.src = `./${next.cover}`;
-      this.el.mixPair.textContent = `${dj.currentTrack?.title || "Actual"} → ${next?.title || "Siguiente"}`;
-      this.el.mixFx.textContent = "Cargando audio para mezclar...";
-      this.el.mixPct.textContent = "...";
-      this.el.mixFill.style.width = "14%";
-      this.el.mixBeatLed.classList.remove("pulse");
+      const outSrc = dj.currentTrack?.cover ? `./${dj.currentTrack.cover}` : "";
+      const inSrc = next?.cover ? `./${next.cover}` : "";
+      const pairTxt = `${dj.currentTrack?.title || "Actual"} → ${next?.title || "Siguiente"}`;
+      if (outSrc && tl.mixOutSrc !== outSrc) { tl.mixOutSrc = outSrc; this.el.mixOutCover.src = outSrc; }
+      if (inSrc && tl.mixInSrc !== inSrc) { tl.mixInSrc = inSrc; this.el.mixInCover.src = inSrc; }
+      if (tl.mixPair !== pairTxt) { tl.mixPair = pairTxt; this.el.mixPair.textContent = pairTxt; }
+      if (tl.mixFx !== "Cargando audio para mezclar...") { tl.mixFx = "Cargando audio para mezclar..."; this.el.mixFx.textContent = tl.mixFx; }
+      if (tl.mixPct !== "...") { tl.mixPct = "..."; this.el.mixPct.textContent = "..."; }
+      if (tl.mixFill !== "14%") { tl.mixFill = "14%"; this.el.mixFill.style.width = "14%"; }
+      if (tl.mixPulse !== false) { tl.mixPulse = false; this.el.mixBeatLed.classList.remove("pulse"); }
       return;
     }
 
-    if (tr.outTrack?.cover) this.el.mixOutCover.src = `./${tr.outTrack.cover}`;
-    if (tr.inTrack?.cover) this.el.mixInCover.src = `./${tr.inTrack.cover}`;
-    this.el.mixPair.textContent = `${tr.outTrack?.title || "Saliente"} → ${tr.inTrack?.title || "Entrante"}`;
+    const outSrc = tr.outTrack?.cover ? `./${tr.outTrack.cover}` : "";
+    const inSrc = tr.inTrack?.cover ? `./${tr.inTrack.cover}` : "";
+    const pairTxt = `${tr.outTrack?.title || "Saliente"} → ${tr.inTrack?.title || "Entrante"}`;
     const barTag = tr.barIndex > 0 ? `Compás ${tr.barIndex} de ${tr.bars} · ` : "";
-    this.el.mixFx.textContent = `${barTag}${tr.fxLabel}`;
+    const fxTxt = `${barTag}${tr.fxLabel}`;
     const pct = Math.round(tr.progress * 100);
-    this.el.mixPct.textContent = `${pct}%`;
-    this.el.mixFill.style.width = `${pct}%`;
-    this.el.mixBeatLed.classList.toggle("pulse", tr.beatPhase < 0.35);
+    const pctTxt = `${pct}%`;
+    const pulse = tr.beatPhase < 0.35;
+    if (outSrc && tl.mixOutSrc !== outSrc) { tl.mixOutSrc = outSrc; this.el.mixOutCover.src = outSrc; }
+    if (inSrc && tl.mixInSrc !== inSrc) { tl.mixInSrc = inSrc; this.el.mixInCover.src = inSrc; }
+    if (tl.mixPair !== pairTxt) { tl.mixPair = pairTxt; this.el.mixPair.textContent = pairTxt; }
+    if (tl.mixFx !== fxTxt) { tl.mixFx = fxTxt; this.el.mixFx.textContent = fxTxt; }
+    if (tl.mixPct !== pctTxt) { tl.mixPct = pctTxt; this.el.mixPct.textContent = pctTxt; }
+    if (tl.mixFill !== pctTxt) { tl.mixFill = pctTxt; this.el.mixFill.style.width = pctTxt; }
+    if (tl.mixPulse !== pulse) { tl.mixPulse = pulse; this.el.mixBeatLed.classList.toggle("pulse", pulse); }
   }
 
   renderQueue(curTrack) {
@@ -658,35 +674,75 @@ export class LiveUI {
     const span = Math.max(1, end - start);
     const pct = Math.max(0, Math.min(100, ((pos - start) / span) * 100));
 
-    this.el.timeCur.textContent = fmtTime(Math.max(0, pos - start));
-    this.el.timeEnd.textContent = fmtTime(span);
-    this.el.seekFill.style.width = `${pct}%`;
-    this.el.seekThumb.style.left = `${pct}%`;
+    const tl = this._tlCache;
+    const curTxt = fmtTime(Math.max(0, pos - start));
+    const endTxt = fmtTime(span);
+    const pctTenth = Math.round(pct * 10);
+    if (tl.curTxt !== curTxt) {
+      tl.curTxt = curTxt;
+      this.el.timeCur.textContent = curTxt;
+    }
+    if (tl.endTxt !== endTxt) {
+      tl.endTxt = endTxt;
+      this.el.timeEnd.textContent = endTxt;
+    }
+    if (tl.pctTenth !== pctTenth) {
+      tl.pctTenth = pctTenth;
+      const pctCss = `${(pctTenth / 10).toFixed(1)}%`;
+      this.el.seekFill.style.width = pctCss;
+      this.el.seekThumb.style.left = pctCss;
+    }
 
-    const cfg = dj.getActiveTransitionConfig();
     const nextTrack = dj.getUpNextTrack();
+    let cTxt;
+    let nTxt;
     if (dj.mixes && nextTrack && dj.continuous) {
-      const ts = dj.getTransitionStartTime(track, cfg, nextTrack);
-      const zoneLeft = Math.max(0, Math.min(100, ((ts - start) / span) * 100));
-      this.el.seekMixZone.style.left = `${zoneLeft}%`;
-      this.el.seekMixZone.style.width = `${Math.max(0, 100 - zoneLeft)}%`;
-      this.el.seekMixZone.classList.remove("hidden");
+      const decDur = Math.round((this.app.engine.decks.get(track.id)?.decodedDuration || 0) * 10);
+      const zoneKey = `${track.id}|${nextTrack.id}|${dj.fxMode}|${dj.b4Length}|${start}|${end}|${decDur}|${dj.activeInterludeTargetBlockId ?? ""}`;
+      let zc = this._zoneCache;
+      if (zc.key !== zoneKey) {
+        const cfg = dj.getActiveTransitionConfig();
+        const ts = dj.getTransitionStartTime(track, cfg, nextTrack);
+        const zoneLeft = Math.max(0, Math.min(100, ((ts - start) / span) * 100));
+        zc = {
+          key: zoneKey,
+          ts,
+          left: `${zoneLeft.toFixed(2)}%`,
+          width: `${Math.max(0, 100 - zoneLeft).toFixed(2)}%`,
+        };
+        this._zoneCache = zc;
+        this.el.seekMixZone.style.left = zc.left;
+        this.el.seekMixZone.style.width = zc.width;
+      }
+      if (tl.zoneShown !== true) {
+        tl.zoneShown = true;
+        this.el.seekMixZone.classList.remove("hidden");
+      }
 
       const trProg = this.app.engine.getTransitionProgress();
-      const leftToMix = Math.max(0, ts - pos);
-      let txt = "Mezclando...";
-      let nextTxt = "Entrando...";
+      const leftToMix = Math.max(0, zc.ts - pos);
+      cTxt = "Mezclando...";
+      nTxt = "Entrando...";
       if (leftToMix > 0.5) {
-        txt = trProg?.phase === "pending" && trProg.rampProgress > 0 ? `Igualando pulso · ${fmtTime(leftToMix)}` : `Mezcla en ${fmtTime(leftToMix)}`;
-        nextTxt = trProg?.phase === "pending" && trProg.rampProgress > 0 ? `Igualando pulso · ${fmtTime(leftToMix)}` : `Entra en ${fmtTime(leftToMix)}`;
+        cTxt = trProg?.phase === "pending" && trProg.rampProgress > 0 ? `Igualando pulso · ${fmtTime(leftToMix)}` : `Mezcla en ${fmtTime(leftToMix)}`;
+        nTxt = trProg?.phase === "pending" && trProg.rampProgress > 0 ? `Igualando pulso · ${fmtTime(leftToMix)}` : `Entra en ${fmtTime(leftToMix)}`;
       }
-      this.el.countdownMix.textContent = txt;
-      this.el.nextCountdown.textContent = nextTxt;
     } else {
-      this.el.seekMixZone.classList.add("hidden");
+      if (tl.zoneShown !== false) {
+        tl.zoneShown = false;
+        this.el.seekMixZone.classList.add("hidden");
+      }
       const rem = Math.max(0, end - pos);
-      this.el.countdownMix.textContent = dj.continuous ? `Restan ${fmtTime(rem)}` : "Se pausa al terminar";
-      this.el.nextCountdown.textContent = dj.continuous ? `Sigue en ${fmtTime(rem)}` : "En espera";
+      cTxt = dj.continuous ? `Restan ${fmtTime(rem)}` : "Se pausa al terminar";
+      nTxt = dj.continuous ? `Sigue en ${fmtTime(rem)}` : "En espera";
+    }
+    if (tl.cTxt !== cTxt) {
+      tl.cTxt = cTxt;
+      this.el.countdownMix.textContent = cTxt;
+    }
+    if (tl.nTxt !== nTxt) {
+      tl.nTxt = nTxt;
+      this.el.nextCountdown.textContent = nTxt;
     }
   }
 

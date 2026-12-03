@@ -1,4 +1,4 @@
-import { formatLatinNote } from "./midi-guide.js?v=19";
+import { formatLatinNote } from "./midi-guide.js?v=20";
 
 export const VOICE_PALETTE = [
   {
@@ -257,7 +257,8 @@ export class MidiRollVisualizer {
     const rect = host.getBoundingClientRect();
     const w = Math.max(0, Math.round(rect.width));
     const h = Math.max(0, Math.round(rect.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = this.compact || w <= 460 ? 1.5 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     if (w <= 0 || h <= 0) return false;
     if (w === this.cssWidth && h === this.cssHeight && dpr === this.dpr) {
       return false;
@@ -370,9 +371,10 @@ export class MidiRollVisualizer {
       glow: theme.glow,
     });
     if (this.reducedMotion) return;
+    const maxPts = this.compact || this.cssWidth <= 460 ? 24 : 44;
     const count = this.compact ? 4 : 6;
     for (let i = 0; i < count; i += 1) {
-      if (this.particles.length >= 52) this.particles.shift();
+      if (this.particles.length >= maxPts) this.particles.shift();
       const ang = -Math.PI * 0.42 + (i / Math.max(1, count - 1)) * Math.PI * 0.84;
       const side = i % 2 === 0 ? -1 : 1;
       const spd = 22 + (i % 3) * 16;
@@ -391,7 +393,8 @@ export class MidiRollVisualizer {
   }
 
   spawnSustainEmber(x, y, theme) {
-    if (this.reducedMotion || this.particles.length >= 52) return;
+    const maxPts = this.compact || this.cssWidth <= 460 ? 24 : 44;
+    if (this.reducedMotion || this.particles.length >= maxPts) return;
     this.particles.push({
       x: x - 1,
       y: y + (Math.random() - 0.5) * 6,
@@ -770,13 +773,10 @@ export class MidiRollVisualizer {
           ctx.stroke();
           ctx.setLineDash([]);
         } else if (isActive) {
-          // Outer neon halo
-          ctx.shadowColor = theme.glow;
-          ctx.shadowBlur = this.compact ? 11 : 16;
-          drawRoundedRect(ctx, x0, y0, drawW, capH, radius);
-          ctx.fillStyle = theme.soft;
+          // Outer soft neon halo (fast zero-blur radial expand)
+          drawRoundedRect(ctx, x0 - 3, y0 - 3, drawW + 6, capH + 6, radius + 2);
+          ctx.fillStyle = `rgba(${theme.rgb}, 0.24)`;
           ctx.fill();
-          ctx.shadowBlur = 0;
 
           // Bright gradient fill + extra highlight for elapsed progress up to playheadX
           drawRoundedRect(ctx, x0, y0, drawW, capH, radius);
@@ -801,14 +801,16 @@ export class MidiRollVisualizer {
           ctx.lineWidth = 1.6;
           ctx.stroke();
 
-          // Glowing playhead contact orb
-          ctx.shadowColor = theme.glow;
-          ctx.shadowBlur = 12;
+          // Glowing playhead contact orb (layered halo without costly shadowBlur)
+          const orbR = this.compact ? 3.5 : 4.2;
+          ctx.fillStyle = `rgba(${theme.rgb}, 0.36)`;
+          ctx.beginPath();
+          ctx.arc(playheadX, cy, orbR + 4, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
-          ctx.arc(playheadX, cy, this.compact ? 3.5 : 4.2, 0, Math.PI * 2);
+          ctx.arc(playheadX, cy, orbR, 0, Math.PI * 2);
           ctx.fill();
-          ctx.shadowBlur = 0;
 
           floatingBadges.push({
             x: playheadX + 8,

@@ -2,6 +2,11 @@ const STORAGE_BACK_NORM_KEY = "enp1_noel_back_norm_v1";
 const STORAGE_MIX_KEY = "enp1_noel_mix_v2";
 const BACK_NORM_FRAME_SEC = 0.025;
 
+export const isIOSDevice =
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
 export const SPEED_STEPS = [0.5, 0.65, 0.75, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.25, 1.5];
 
 export function loadSimpleStorage(key) {
@@ -202,6 +207,9 @@ export class Deck {
     this.trimStart = 0;
     this.isQuickTrimmed = false;
     this.rawDuration = track.duration || 0;
+    this.decodedDuration = 0;
+    this.loadedStemCount = 0;
+    this.buffersReleased = false;
     this.trimmedEnd = this.rawDuration;
 
     this.nodes = null;
@@ -234,14 +242,18 @@ export class Deck {
 
   isLoaded(requireFull = false, minEndSec = 0) {
     if (this.disposed) return false;
-    const count = Object.keys(this.buffers).length;
-    if (count !== this.track.stems.length) return false;
+    const need = this.track?.stems?.length || 0;
+    const count = this.stretchLoaded ? this.loadedStemCount : Object.keys(this.buffers).length;
+    if (count !== need) return false;
     if (requireFull && (this.isQuickTrimmed || this.trimStart > 0.05)) return false;
     if (minEndSec > 0 && this.isQuickTrimmed && this.trimmedEnd < minEndSec) return false;
     return true;
   }
 
   effectiveDuration() {
+    if (this.decodedDuration > 0 && !this.isQuickTrimmed && this.trimStart === 0) {
+      return this.decodedDuration;
+    }
     const bufs = Object.values(this.buffers);
     if (bufs.length > 0 && !this.isQuickTrimmed && this.trimStart === 0) {
       return Math.min(...bufs.map((b) => b.duration));
@@ -253,7 +265,6 @@ export class Deck {
   }
 
   applyQuickTrim() {
-    // Keep full decoded buffers in RAM (capped at <=2 decks) so scrubbing/length changes never stall or clip
     this.isQuickTrimmed = false;
     this.trimStart = 0;
   }
@@ -287,26 +298,12 @@ export class Deck {
     const deckFader = ctx.createGain();
     deckFader.gain.value = 1.0;
 
-    const echoSend = ctx.createGain();
-    echoSend.gain.value = 0.0;
-    const reverbSend = ctx.createGain();
-    reverbSend.gain.value = 0.0;
-
     trimGain.connect(bassShelf);
     bassShelf.connect(midPeak);
     midPeak.connect(highpass);
     highpass.connect(lowpass);
     lowpass.connect(deckFader);
     deckFader.connect(this.engine.masterGain);
-
-    if (this.engine.echoInput) {
-      lowpass.connect(echoSend);
-      echoSend.connect(this.engine.echoInput);
-    }
-    if (this.engine.reverbInput) {
-      lowpass.connect(reverbSend);
-      reverbSend.connect(this.engine.reverbInput);
-    }
 
     let backNormGain = null;
     let backSafetyShaper = null;
@@ -338,12 +335,33 @@ export class Deck {
       midPeak,
       highpass,
       lowpass,
-      echoSend,
-      reverbSend,
+      echoSend: null,
+      reverbSend: null,
+      fxConnected: false,
       deckFader,
     };
     this.applyTrimGain();
     return this.nodes;
+  }
+
+  connectFxBuses() {
+    const nodes = this.ensureNodes();
+    if (!nodes || nodes.fxConnected || !this.engine.ctx) return nodes;
+    this.engine.ensureFxBuses();
+    if (!nodes.echoSend && this.engine.echoInput) {
+      nodes.echoSend = this.engine.ctx.createGain();
+      nodes.echoSend.gain.value = 0.0;
+      nodes.lowpass.connect(nodes.echoSend);
+      nodes.echoSend.connect(this.engine.echoInput);
+    }
+    if (!nodes.reverbSend && this.engine.reverbInput) {
+      nodes.reverbSend = this.engine.ctx.createGain();
+      nodes.reverbSend.gain.value = 0.0;
+      nodes.lowpass.connect(nodes.reverbSend);
+      nodes.reverbSend.connect(this.engine.reverbInput);
+    }
+    nodes.fxConnected = true;
+    return nodes;
   }
 
   resetMixNodesToNeutral(ctx, levelVolume = true) {
@@ -369,10 +387,11 @@ export class Deck {
       highpass.Q,
       lowpass.frequency,
       lowpass.Q,
-      echoSend.gain,
-      reverbSend.gain,
+      echoSend?.gain,
+      reverbSend?.gain,
       deckFader.gain,
     ]) {
+      if (!param) continue;
       try {
         param.cancelScheduledValues(now);
       } catch {}
@@ -384,8 +403,8 @@ export class Deck {
     highpass.Q.setValueAtTime(0.707, now);
     lowpass.frequency.setValueAtTime(20000, now);
     lowpass.Q.setValueAtTime(0.707, now);
-    echoSend.gain.setValueAtTime(0, now);
-    reverbSend.gain.setValueAtTime(0, now);
+    echoSend?.gain.setValueAtTime(0, now);
+    reverbSend?.gain.setValueAtTime(0, now);
     deckFader.gain.setValueAtTime(1.0, now);
   }
 
@@ -758,15 +777,33 @@ export class Deck {
     const minLen = Math.min(...stems.map((st) => this.buffers[st.key]?.length || 0));
     if (!minLen) return null;
 
+    this.decodedDuration = Math.min(...stems.map((st) => this.buffers[st.key]?.duration || 0));
     const CHUNK = 2500000;
     this.stretchNodePromise = (async () => {
-      const copyChannelYielding = async (src) => {
-        if (minLen <= CHUNK) return src.slice(0, minLen);
+      if (this.hasBackStem() && this.buffers.back && !this.backNormCurve) {
+        await this.warmBackNorm();
+      }
+      if (this.disposed) return null;
+
+      const copyChannelYielding = async (src, srcR = null) => {
+        if (!srcR) {
+          if (minLen <= CHUNK) return src.slice(0, minLen);
+          const dst = new Float32Array(minLen);
+          for (let off = 0; off < minLen; off += CHUNK) {
+            if (this.disposed) return null;
+            const end = Math.min(minLen, off + CHUNK);
+            dst.set(src.subarray(off, end), off);
+            if (end < minLen) await yieldToMainThread();
+          }
+          return dst;
+        }
         const dst = new Float32Array(minLen);
         for (let off = 0; off < minLen; off += CHUNK) {
           if (this.disposed) return null;
           const end = Math.min(minLen, off + CHUNK);
-          dst.set(src.subarray(off, end), off);
+          for (let i = off; i < end; i++) {
+            dst[i] = (src[i] + srcR[i]) * 0.5;
+          }
           if (end < minLen) await yieldToMainThread();
         }
         return dst;
@@ -778,20 +815,33 @@ export class Deck {
         if (this.disposed) return null;
         const buf = this.buffers[st.key];
         if (!buf) return null;
-        const l = await copyChannelYielding(buf.getChannelData(0));
+
+        const downmixVocalMono = isIOSDevice && stems.length >= 3 && st.key !== "inst" && buf.numberOfChannels > 1;
+        const l = downmixVocalMono
+          ? await copyChannelYielding(buf.getChannelData(0), buf.getChannelData(1))
+          : await copyChannelYielding(buf.getChannelData(0));
         if (!l || this.disposed) return null;
         transfers.push(l.buffer);
+
         let r = null;
-        if (buf.numberOfChannels > 1) {
+        if (!downmixVocalMono && buf.numberOfChannels > 1) {
           await yieldToMainThread();
           r = await copyChannelYielding(buf.getChannelData(1));
           if (!r || this.disposed) return null;
           transfers.push(r.buffer);
         }
+        // Release decoded AudioBuffer immediately so old + worklet PCM never double up in RAM
+        delete this.buffers[st.key];
         payloadStems.push({ l, r });
         await yieldToMainThread();
       }
-      return this._attachStretchNode(payloadStems, transfers, minLen);
+      const node = this._attachStretchNode(payloadStems, transfers, minLen);
+      if (node) {
+        this.loadedStemCount = stems.length;
+        this.buffers = {};
+        this.buffersReleased = true;
+      }
+      return node;
     })().finally(() => {
       this.stretchNodePromise = null;
     });
@@ -1007,6 +1057,9 @@ export class Deck {
       this.nodes = null;
     }
     this.buffers = {};
+    this.loadedStemCount = 0;
+    this.decodedDuration = 0;
+    this.buffersReleased = false;
     this.backNormCurve = null;
   }
 }
@@ -1413,7 +1466,11 @@ export class AudioEngine {
 
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new Ctx();
+      try {
+        this.ctx = new Ctx({ sampleRate: 44100, latencyHint: "playback" });
+      } catch {
+        this.ctx = new Ctx();
+      }
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 1.0;
       this.masterSafetyShaper = createSoftLimiterShaper(this.ctx, 0.90, 0.985);
@@ -1427,45 +1484,6 @@ export class AudioEngine {
       if (this.metroLimiter) {
         this.metroLimiter.connect(this.ctx.destination);
       }
-
-      // Sync-capable Echo Return Bus
-      this.echoInput = this.ctx.createGain();
-      this.echoInput.gain.value = 1.0;
-      this.echoBandpass = this.ctx.createBiquadFilter();
-      this.echoBandpass.type = "bandpass";
-      this.echoBandpass.frequency.value = 1400;
-      this.echoBandpass.Q.value = 0.8;
-      this.echoDelay = this.ctx.createDelay(2.0);
-      this.echoDelay.delayTime.value = 0.36;
-      this.echoFeedback = this.ctx.createGain();
-      this.echoFeedback.gain.value = 0.44;
-      this.echoWet = this.ctx.createGain();
-      this.echoWet.gain.value = 0.56;
-
-      this.echoInput.connect(this.echoBandpass);
-      this.echoBandpass.connect(this.echoDelay);
-      this.echoDelay.connect(this.echoWet);
-      this.echoWet.connect(this.masterGain);
-      this.echoDelay.connect(this.echoFeedback);
-      this.echoFeedback.connect(this.echoBandpass);
-
-      // Concert Hall Reverb Bus
-      this.reverbInput = this.ctx.createGain();
-      this.reverbInput.gain.value = 1.0;
-      this.reverbConvolver = this.ctx.createConvolver();
-      this.reverbConvolver.buffer = createHallReverbImpulse(this.ctx, 1.8);
-      this.reverbLPF = this.ctx.createBiquadFilter();
-      this.reverbLPF.type = "lowpass";
-      this.reverbLPF.frequency.value = 5400;
-      this.reverbWet = this.ctx.createGain();
-      this.reverbWet.gain.value = 0.36;
-
-      this.reverbInput.connect(this.reverbConvolver);
-      this.reverbConvolver.connect(this.reverbLPF);
-      this.reverbLPF.connect(this.reverbWet);
-      this.reverbWet.connect(this.masterGain);
-
-      this.noiseBuffer = createNoiseBuffer(this.ctx, 2.0);
     }
 
     if (!this.workletPromise) {
@@ -1489,6 +1507,48 @@ export class AudioEngine {
     return this.ctx;
   }
 
+  ensureFxBuses() {
+    if (!this.ctx || this.reverbConvolver) return;
+    // Sync-capable Echo Return Bus (created lazily on first transition)
+    this.echoInput = this.ctx.createGain();
+    this.echoInput.gain.value = 1.0;
+    this.echoBandpass = this.ctx.createBiquadFilter();
+    this.echoBandpass.type = "bandpass";
+    this.echoBandpass.frequency.value = 1400;
+    this.echoBandpass.Q.value = 0.8;
+    this.echoDelay = this.ctx.createDelay(2.0);
+    this.echoDelay.delayTime.value = 0.36;
+    this.echoFeedback = this.ctx.createGain();
+    this.echoFeedback.gain.value = 0.44;
+    this.echoWet = this.ctx.createGain();
+    this.echoWet.gain.value = 0.56;
+
+    this.echoInput.connect(this.echoBandpass);
+    this.echoBandpass.connect(this.echoDelay);
+    this.echoDelay.connect(this.echoWet);
+    this.echoWet.connect(this.masterGain);
+    this.echoDelay.connect(this.echoFeedback);
+    this.echoFeedback.connect(this.echoBandpass);
+
+    // Concert Hall Reverb Bus
+    this.reverbInput = this.ctx.createGain();
+    this.reverbInput.gain.value = 1.0;
+    this.reverbConvolver = this.ctx.createConvolver();
+    this.reverbConvolver.buffer = createHallReverbImpulse(this.ctx, 1.8);
+    this.reverbLPF = this.ctx.createBiquadFilter();
+    this.reverbLPF.type = "lowpass";
+    this.reverbLPF.frequency.value = 5400;
+    this.reverbWet = this.ctx.createGain();
+    this.reverbWet.gain.value = 0.36;
+
+    this.reverbInput.connect(this.reverbConvolver);
+    this.reverbConvolver.connect(this.reverbLPF);
+    this.reverbLPF.connect(this.reverbWet);
+    this.reverbWet.connect(this.masterGain);
+
+    this.noiseBuffer = createNoiseBuffer(this.ctx, 2.0);
+  }
+
   async ensureWorklet() {
     if (!this.ctx || !this.ctx.audioWorklet) {
       this.workletReady = false;
@@ -1497,7 +1557,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=19")
+      .addModule("./js/timestretch-worklet.js?v=20")
       .then(() => {
         this.workletReady = true;
         return true;
@@ -1709,58 +1769,100 @@ export class AudioEngine {
 
     state.promise = (async () => {
       try {
-        const pairs = await Promise.all(
-          track.stems.map(async (st, idx) => {
-            const onProg = (frac) => {
-              stemProgress[idx] = frac * 0.8;
-              if (state.emitProgress) {
-                const avg = stemProgress.reduce((a, b) => a + b, 0) / track.stems.length;
-                this.onLoadProgress?.(Math.max(4, Math.min(100, Math.round(avg * 100))));
-              }
-            };
-            const rawUrl = wantQuality === "hifi" && st.srcHifi ? st.srcHifi : st.src;
-            const fetchUrl = resolveUrl(rawUrl);
-            const fallbackUrl = resolveUrl(st.src);
-            let ab;
-            try {
-              ab = await fetchArrayBufferWithProgress(fetchUrl, ac.signal, onProg);
-            } catch (err) {
-              if (ac.signal.aborted || fetchUrl === fallbackUrl) throw err;
-              deck.quality = "mp3";
-              ab = await fetchArrayBufferWithProgress(fallbackUrl, ac.signal, onProg);
-            }
-            if (ac.signal.aborted) return null;
-            const decoded = await decodeAudioCompat(ctx, ab);
-            stemProgress[idx] = 1.0;
+        const downloadStem = async (st, idx) => {
+          const onProg = (frac) => {
+            stemProgress[idx] = frac * 0.72;
             if (state.emitProgress) {
               const avg = stemProgress.reduce((a, b) => a + b, 0) / track.stems.length;
               this.onLoadProgress?.(Math.max(4, Math.min(100, Math.round(avg * 100))));
             }
-            return [st.key, decoded];
-          })
-        );
+          };
+          const rawUrl = wantQuality === "hifi" && st.srcHifi ? st.srcHifi : st.src;
+          const fetchUrl = resolveUrl(rawUrl);
+          const fallbackUrl = resolveUrl(st.src);
+          try {
+            return await fetchArrayBufferWithProgress(fetchUrl, ac.signal, onProg);
+          } catch (err) {
+            if (ac.signal.aborted || fetchUrl === fallbackUrl) throw err;
+            deck.quality = "mp3";
+            return await fetchArrayBufferWithProgress(fallbackUrl, ac.signal, onProg);
+          }
+        };
+
+        const emitDecodeProgress = () => {
+          if (state.emitProgress) {
+            const avg = stemProgress.reduce((a, b) => a + b, 0) / track.stems.length;
+            this.onLoadProgress?.(Math.max(4, Math.min(100, Math.round(avg * 100))));
+          }
+        };
+
+        const fetchPromises = isIOSDevice
+          ? null
+          : track.stems.map((st, idx) =>
+              downloadStem(st, idx).then(
+                (ab) => ({ ab, err: null }),
+                (err) => ({ ab: null, err }),
+              )
+            );
+        for (let idx = 0; idx < track.stems.length; idx++) {
+          const st = track.stems[idx];
+          let ab;
+          if (fetchPromises) {
+            const res = await fetchPromises[idx];
+            fetchPromises[idx] = null;
+            if (ac.signal.aborted) {
+              deck.dispose();
+              this.pendingLoads.delete(loadKey);
+              return null;
+            }
+            if (res.err) throw res.err;
+            ab = res.ab;
+          } else {
+            ab = await downloadStem(st, idx);
+            if (ac.signal.aborted) {
+              deck.dispose();
+              this.pendingLoads.delete(loadKey);
+              return null;
+            }
+          }
+          const decoded = await decodeAudioCompat(ctx, ab);
+          ab = null;
+          if (ac.signal.aborted) {
+            deck.dispose();
+            this.pendingLoads.delete(loadKey);
+            return null;
+          }
+          deck.buffers[st.key] = decoded;
+          stemProgress[idx] = 1.0;
+          emitDecodeProgress();
+        }
 
         await workletP;
-        if (ac.signal.aborted) return null;
+        if (ac.signal.aborted) {
+          deck.dispose();
+          this.pendingLoads.delete(loadKey);
+          return null;
+        }
         this.pendingLoads.delete(loadKey);
 
-        for (const p of pairs) {
-          if (p) deck.buffers[p[0]] = p[1];
-        }
+        const bufs = Object.values(deck.buffers);
+        deck.decodedDuration = bufs.length ? Math.min(...bufs.map((b) => b.duration)) : track.duration || 0;
+        deck.loadedStemCount = track.stems.length;
         if (trimQuick && track.analysis) {
           deck.applyQuickTrim(track.analysis.cueIn, quickTrimEnd ?? track.analysis.cueOutQuick, quickMixTail);
         }
-        if (this.backNormalize && deck.hasBackStem()) {
+        await deck.ensureStretchNodeAsync();
+        if (this.backNormalize && deck.hasBackStem() && !deck.backNormCurve) {
           await deck.warmBackNorm();
         }
-        await deck.ensureStretchNodeAsync();
 
         this.decks.set(track.id, deck);
         this.enforceMaxDecks([this.activeDeck?.key, keepOtherId, track.id]);
         return deck;
       } catch (err) {
+        deck.dispose();
         this.pendingLoads.delete(loadKey);
-        if (err.name === "AbortError") return null;
+        if (ac.signal.aborted || err?.name === "AbortError") return null;
         throw err;
       }
     })();
@@ -2004,8 +2106,8 @@ export class AudioEngine {
     const barReal = plan.barOut / effOutRate;
     const beatReal = Math.min(0.6, Math.max(0.25, barReal / 4));
 
-    const outNodes = outDeck.ensureNodes();
-    const inNodes = inDeck.ensureNodes();
+    const outNodes = outDeck.connectFxBuses();
+    const inNodes = inDeck.connectFxBuses();
     inDeck.resetMixNodesToNeutral?.(ctx, this.levelVolume);
     inDeck.applyTrimGain(tStart);
     outDeck.applyTrimGain(tStart);
@@ -2309,7 +2411,7 @@ export class AudioEngine {
     if (!this.ctx || !deck || deck.disposed) return;
     if (this.fadeEndTimer) clearTimeout(this.fadeEndTimer);
     const now = this.ctx.currentTime;
-    const nodes = deck.ensureNodes();
+    const nodes = deck.connectFxBuses();
     const fader = nodes.deckFader.gain;
     const curVal = fader.value;
     fader.cancelScheduledValues(now);

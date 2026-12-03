@@ -1,14 +1,26 @@
 export function initSnowCanvas(canvas, getMotionState) {
   if (!canvas) return;
-  const ctx2d = canvas.getContext("2d");
+  const ctx2d = canvas.getContext("2d", { alpha: true });
   if (!ctx2d) return;
 
   const reducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reducedMotion) return;
 
-  // Pre-render the 6-branch crystal sprite once onto an offscreen canvas (avoids shadowBlur/stroke cost every frame)
-  const SPRITE_SIZE = 48;
+  // Pre-render the snow dot once onto an offscreen sprite (avoids arc/fill paths each frame)
+  const dotSprite = document.createElement("canvas");
+  dotSprite.width = 12;
+  dotSprite.height = 12;
+  const dctx = dotSprite.getContext("2d");
+  if (dctx) {
+    dctx.fillStyle = "rgba(248, 252, 255, 0.94)";
+    dctx.beginPath();
+    dctx.arc(6, 6, 4.4, 0, Math.PI * 2);
+    dctx.fill();
+  }
+
+  // Pre-render the 6-branch crystal sprite once onto an offscreen canvas
+  const SPRITE_SIZE = 44;
   const sprite = document.createElement("canvas");
   sprite.width = SPRITE_SIZE;
   sprite.height = SPRITE_SIZE;
@@ -16,11 +28,11 @@ export function initSnowCanvas(canvas, getMotionState) {
   if (sctx) {
     sctx.translate(SPRITE_SIZE / 2, SPRITE_SIZE / 2);
     sctx.strokeStyle = "rgba(248, 252, 255, 0.96)";
-    sctx.shadowColor = "rgba(26, 88, 148, 0.36)";
-    sctx.shadowBlur = 4;
-    sctx.lineWidth = 2.2;
+    sctx.shadowColor = "rgba(26, 88, 148, 0.32)";
+    sctx.shadowBlur = 3;
+    sctx.lineWidth = 2.1;
     sctx.lineCap = "round";
-    const rBase = 16;
+    const rBase = 15;
     for (let i = 0; i < 6; i++) {
       sctx.rotate(Math.PI / 3);
       sctx.beginPath();
@@ -38,16 +50,16 @@ export function initSnowCanvas(canvas, getMotionState) {
 
   let width = 0;
   let height = 0;
-  let dpr = 1;
   let dots = [];
   let crystals = [];
+  let rafId = null;
 
   function makeDot(randomY = false) {
     return {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -10,
-      r: 1.9 + Math.random() * 2.3,
-      vy: 17 + Math.random() * 22,
+      r: 2.0 + Math.random() * 2.2,
+      vy: 17 + Math.random() * 21,
       drift: 8 + Math.random() * 14,
       phase: Math.random() * Math.PI * 2,
       alpha: 0.72 + Math.random() * 0.22,
@@ -58,36 +70,27 @@ export function initSnowCanvas(canvas, getMotionState) {
     return {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -20,
-      r: 7 + Math.random() * 6.5,
+      r: 7 + Math.random() * 6,
       vy: 13 + Math.random() * 15,
-      drift: 10 + Math.random() * 16,
+      drift: 10 + Math.random() * 15,
       phase: Math.random() * Math.PI * 2,
       rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.22 + Math.random() * 0.45),
-      alpha: 0.7 + Math.random() * 0.24,
+      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.22 + Math.random() * 0.42),
+      alpha: 0.68 + Math.random() * 0.24,
     };
   }
 
-  function drawCrystal(c, xDraw) {
-    const drawSize = (c.r / 16) * SPRITE_SIZE;
-    ctx2d.save();
-    ctx2d.globalAlpha = c.alpha;
-    ctx2d.translate(xDraw, c.y);
-    ctx2d.rotate(c.rot);
-    ctx2d.drawImage(sprite, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
-    ctx2d.restore();
-  }
-
   function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 1x backing store cuts pixel fill by 75% on Retina screens while soft flakes stay crisp
+    canvas.width = Math.max(1, Math.round(width));
+    canvas.height = Math.max(1, Math.round(height));
+    ctx2d.setTransform(1, 0, 0, 1, 0, 0);
 
-    const dotTarget = width <= 900 ? 30 : 48;
-    const crystalTarget = width <= 900 ? 9 : 15;
+    const mobile = width <= 900;
+    const dotTarget = mobile ? 14 : 26;
+    const crystalTarget = mobile ? 5 : 9;
     while (dots.length < dotTarget) dots.push(makeDot(true));
     if (dots.length > dotTarget) dots.length = dotTarget;
     while (crystals.length < crystalTarget) crystals.push(makeCrystal(true));
@@ -97,21 +100,29 @@ export function initSnowCanvas(canvas, getMotionState) {
   let lastTs = performance.now();
   let lastDrawTs = 0;
 
+  function scheduleNext() {
+    if (rafId !== null || document.hidden) return;
+    rafId = requestAnimationFrame(frame);
+  }
+
   function frame(ts) {
-    if (document.hidden || document.body.classList.contains("has-fullscreen")) {
+    rafId = null;
+    if (document.hidden) return;
+
+    if (document.body.classList.contains("has-fullscreen")) {
       lastTs = ts;
-      requestAnimationFrame(frame);
+      scheduleNext();
       return;
     }
 
-    // Throttle to ~30 fps on mobile/tablet to leave full headroom for audio & scrolling
-    if (width <= 900 && ts - lastDrawTs < 32) {
-      requestAnimationFrame(frame);
+    const minStepMs = width <= 900 ? 48 : 34;
+    if (ts - lastDrawTs < minStepMs) {
+      scheduleNext();
       return;
     }
     lastDrawTs = ts;
 
-    const dt = Math.min(0.06, Math.max(0.001, (ts - lastTs) / 1000));
+    const dt = Math.min(0.08, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
 
     const ms = getMotionState ? getMotionState() : { bpm: 95, rate: 1, isPlaying: false };
@@ -120,7 +131,6 @@ export function initSnowCanvas(canvas, getMotionState) {
 
     ctx2d.clearRect(0, 0, width, height);
 
-    ctx2d.fillStyle = "rgba(248, 252, 255, 0.9)";
     for (let i = 0; i < dots.length; i++) {
       const f = dots[i];
       f.y += f.vy * playBoost * dt;
@@ -130,12 +140,10 @@ export function initSnowCanvas(canvas, getMotionState) {
         dots[i] = makeDot(false);
         continue;
       }
+      const dSize = f.r * 2.4;
       ctx2d.globalAlpha = f.alpha;
-      ctx2d.beginPath();
-      ctx2d.arc(xDraw, f.y, f.r, 0, Math.PI * 2);
-      ctx2d.fill();
+      ctx2d.drawImage(dotSprite, xDraw - dSize * 0.5, f.y - dSize * 0.5, dSize, dSize);
     }
-    ctx2d.globalAlpha = 1;
 
     for (let i = 0; i < crystals.length; i++) {
       const c = crystals[i];
@@ -147,13 +155,26 @@ export function initSnowCanvas(canvas, getMotionState) {
         crystals[i] = makeCrystal(false);
         continue;
       }
-      drawCrystal(c, xDraw);
+      const drawSize = (c.r / 15) * SPRITE_SIZE;
+      ctx2d.save();
+      ctx2d.globalAlpha = c.alpha;
+      ctx2d.translate(xDraw, c.y);
+      ctx2d.rotate(c.rot);
+      ctx2d.drawImage(sprite, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+      ctx2d.restore();
     }
+    ctx2d.globalAlpha = 1;
 
-    requestAnimationFrame(frame);
+    scheduleNext();
   }
 
   resize();
-  window.addEventListener("resize", resize);
-  requestAnimationFrame(frame);
+  window.addEventListener("resize", resize, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      lastTs = performance.now();
+      scheduleNext();
+    }
+  });
+  scheduleNext();
 }

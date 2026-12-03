@@ -127,6 +127,7 @@ export function buildLyricsFragment(lyrics, options = {}) {
 
     const origSpan = document.createElement("span");
     origSpan.className = "lyric-orig";
+    const lwCache = [];
     item.words.forEach((w, wIdx) => {
       if (wIdx > 0) origSpan.appendChild(document.createTextNode(" "));
       const wSpan = document.createElement("span");
@@ -135,8 +136,10 @@ export function buildLyricsFragment(lyrics, options = {}) {
       wSpan.dataset.e = w.e.toFixed(3);
       wSpan.textContent = w.text;
       origSpan.appendChild(wSpan);
+      lwCache.push({ el: wSpan, s: w.s, e: w.e, st: 0, pct: -1 });
     });
     btn.appendChild(origSpan);
+    btn._lwCache = lwCache;
 
     const phonText = lookupPhonetic(phoneticsMap, item.text);
     if (phonText) {
@@ -152,6 +155,32 @@ export function buildLyricsFragment(lyrics, options = {}) {
     frag.appendChild(btn);
   });
   return frag;
+}
+
+function setLineWordsStatic(node, isPastLine) {
+  if (!node) return;
+  const targetSt = isPastLine ? 2 : 0;
+  const cache = node._lwCache;
+  if (cache) {
+    const pctVal = isPastLine ? "100%" : "0%";
+    const pctNum = isPastLine ? 100 : 0;
+    for (let i = 0; i < cache.length; i++) {
+      const item = cache[i];
+      if (item.st === targetSt && item.pct === pctNum) continue;
+      item.st = targetSt;
+      item.pct = pctNum;
+      item.el.classList.toggle("done", isPastLine);
+      item.el.classList.remove("cur");
+      item.el.style.setProperty("--p", pctVal);
+    }
+    return;
+  }
+  const words = node.querySelectorAll(".lw");
+  for (const ws of words) {
+    ws.classList.toggle("done", isPastLine);
+    ws.classList.remove("cur");
+    ws.style.setProperty("--p", isPastLine ? "100%" : "0%");
+  }
 }
 
 export function updateLyricsView(container, lyrics, adjSec, options = {}) {
@@ -172,7 +201,11 @@ export function updateLyricsView(container, lyrics, adjSec, options = {}) {
     else break;
   }
 
-  container.classList.toggle("reading-mode", !isPlaying && idx < 0);
+  const readMode = !isPlaying && idx < 0;
+  if (container._lastReadMode !== readMode) {
+    container._lastReadMode = readMode;
+    container.classList.toggle("reading-mode", readMode);
+  }
   const nodes = container.children;
 
   if (idx !== prevActiveIdx || forceScroll) {
@@ -184,23 +217,45 @@ export function updateLyricsView(container, lyrics, adjSec, options = {}) {
       }
     }
 
-    for (let i = 0; i < nodes.length; i++) {
-      const node = nodes[i];
-      if (!node.classList.contains(lineClass)) continue;
-      const isAct = i === idx;
-      node.classList.toggle("active", isAct);
-      node.classList.toggle("past", idx >= 0 && i < idx);
-      node.classList.toggle("next", idx >= 0 && i === nextLineIdx);
-      if (!isAct) {
-        const words = node.querySelectorAll(".lw");
+    const canIncremental =
+      !forceScroll &&
+      prevActiveIdx >= 0 &&
+      idx === prevActiveIdx + 1 &&
+      prevActiveIdx < nodes.length;
+
+    if (canIncremental) {
+      const prevNode = nodes[prevActiveIdx];
+      if (prevNode?.classList.contains(lineClass)) {
+        prevNode.classList.remove("active", "next");
+        prevNode.classList.add("past");
+        setLineWordsStatic(prevNode, true);
+      }
+      if (container._prevNextIdx >= 0 && container._prevNextIdx < nodes.length) {
+        const oldNext = nodes[container._prevNextIdx];
+        if (oldNext && container._prevNextIdx !== idx) oldNext.classList.remove("next");
+      }
+      const curNode = nodes[idx];
+      if (curNode?.classList.contains(lineClass)) {
+        curNode.classList.remove("past", "next");
+        curNode.classList.add("active");
+      }
+      if (nextLineIdx >= 0 && nodes[nextLineIdx]) {
+        nodes[nextLineIdx].classList.remove("past", "active");
+        nodes[nextLineIdx].classList.add("next");
+      }
+    } else {
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        if (!node.classList.contains(lineClass)) continue;
+        const isAct = i === idx;
         const isPastLine = idx >= 0 && i < idx;
-        for (const ws of words) {
-          ws.classList.toggle("done", isPastLine);
-          ws.classList.remove("cur");
-          ws.style.setProperty("--p", isPastLine ? "100%" : "0%");
-        }
+        node.classList.toggle("active", isAct);
+        node.classList.toggle("past", isPastLine);
+        node.classList.toggle("next", idx >= 0 && i === nextLineIdx);
+        if (!isAct) setLineWordsStatic(node, isPastLine);
       }
     }
+    container._prevNextIdx = nextLineIdx;
 
     if (idx >= 0 && nodes[idx] && (forceScroll || Date.now() > manualScrollUntil)) {
       const targetNode = nodes[idx];
@@ -214,24 +269,58 @@ export function updateLyricsView(container, lyrics, adjSec, options = {}) {
     }
   }
 
-  // Smooth word-by-word highlight update on active line
+  // Smooth word-by-word highlight update on active line (dirty-checked via cached refs)
   if (idx >= 0 && nodes[idx]) {
-    const words = nodes[idx].querySelectorAll(".lw");
-    for (const ws of words) {
-      const s = parseFloat(ws.dataset.s || "0");
-      const e = parseFloat(ws.dataset.e || "0");
-      if (adjSec >= e) {
-        ws.classList.add("done");
-        ws.classList.remove("cur");
-        ws.style.setProperty("--p", "100%");
-      } else if (adjSec <= s) {
-        ws.classList.remove("done", "cur");
-        ws.style.setProperty("--p", "0%");
-      } else {
-        const pct = Math.max(0, Math.min(100, ((adjSec - s) / Math.max(0.05, e - s)) * 100));
-        ws.classList.remove("done");
-        ws.classList.add("cur");
-        ws.style.setProperty("--p", `${pct.toFixed(1)}%`);
+    const cache = nodes[idx]._lwCache;
+    if (cache) {
+      for (let i = 0; i < cache.length; i++) {
+        const item = cache[i];
+        if (adjSec >= item.e) {
+          if (item.st !== 2) {
+            item.st = 2;
+            item.pct = 100;
+            item.el.classList.add("done");
+            item.el.classList.remove("cur");
+            item.el.style.setProperty("--p", "100%");
+          }
+        } else if (adjSec <= item.s) {
+          if (item.st !== 0) {
+            item.st = 0;
+            item.pct = 0;
+            item.el.classList.remove("done", "cur");
+            item.el.style.setProperty("--p", "0%");
+          }
+        } else {
+          const pctInt = Math.max(0, Math.min(100, Math.round(((adjSec - item.s) / Math.max(0.05, item.e - item.s)) * 100)));
+          if (item.st !== 1) {
+            item.st = 1;
+            item.el.classList.remove("done");
+            item.el.classList.add("cur");
+          }
+          if (item.pct !== pctInt) {
+            item.pct = pctInt;
+            item.el.style.setProperty("--p", `${pctInt}%`);
+          }
+        }
+      }
+    } else {
+      const words = nodes[idx].querySelectorAll(".lw");
+      for (const ws of words) {
+        const s = parseFloat(ws.dataset.s || "0");
+        const e = parseFloat(ws.dataset.e || "0");
+        if (adjSec >= e) {
+          ws.classList.add("done");
+          ws.classList.remove("cur");
+          ws.style.setProperty("--p", "100%");
+        } else if (adjSec <= s) {
+          ws.classList.remove("done", "cur");
+          ws.style.setProperty("--p", "0%");
+        } else {
+          const pct = Math.max(0, Math.min(100, ((adjSec - s) / Math.max(0.05, e - s)) * 100));
+          ws.classList.remove("done");
+          ws.classList.add("cur");
+          ws.style.setProperty("--p", `${pct.toFixed(0)}%`);
+        }
       }
     }
   }
