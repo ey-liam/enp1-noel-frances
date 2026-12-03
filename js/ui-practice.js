@@ -1,6 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=18";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=18";
-import { renderStructuredProgram } from "./program-view.js?v=18";
+import { SPEED_STEPS } from "./engine.js?v=19";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=19";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=19";
+import { renderStructuredProgram } from "./program-view.js?v=19";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -56,6 +57,7 @@ export class PracticeUI {
     this.activeLyricIdx = -1;
     this.manualScrollUntil = 0;
     this.midiVoicesExpanded = false;
+    this.midiVisVisible = true;
     this._lastMidiSig = "";
     this._lastMidiNotesSig = "";
 
@@ -119,7 +121,12 @@ export class PracticeUI {
       midiMasterSlider: document.getElementById("midi-master-slider"),
       midiMasterPct: document.getElementById("midi-master-pct"),
       btnMidiDownload: document.getElementById("btn-midi-download"),
+      btnMidiVis: document.getElementById("btn-midi-vis"),
       btnMidiFold: document.getElementById("btn-midi-fold"),
+      midiRollWrap: document.getElementById("midi-roll-wrap"),
+      midiRollLegend: document.getElementById("midi-roll-legend"),
+      midiRollCue: document.getElementById("midi-roll-cue"),
+      midiRollCanvas: document.getElementById("midi-roll-canvas"),
       midiVoicesPanel: document.getElementById("midi-voices-panel"),
       lyricsSub: document.getElementById("lyrics-sub"),
       lyricsContainer: document.getElementById("lyrics-container"),
@@ -133,6 +140,26 @@ export class PracticeUI {
       iconExpand: document.getElementById("icon-expand"),
       iconCollapse: document.getElementById("icon-collapse"),
     };
+
+    this.midiRoll = new MidiRollVisualizer({
+      canvas: this.el.midiRollCanvas,
+      legendEl: this.el.midiRollLegend,
+      cueEl: this.el.midiRollCue,
+      compact: false,
+      getVoiceGain: (vKey) => {
+        const song = this.app.dj?.currentTrack;
+        return song ? this.app.midiGuide.effectiveVoiceGain(song.id, vKey) : 1;
+      },
+      onToggleVoice: (vKey) => {
+        const song = this.app.dj?.currentTrack;
+        if (!song) return;
+        this.app.engine.ensureContext(true);
+        this.app.midiGuide.toggleVoiceEnabled(song, vKey);
+        this._lastMidiSig = "";
+        this.renderMidiGuide(song);
+        if (this.app.fullscreenUI?.isOpen) this.app.fullscreenUI.renderMidiBar(song);
+      },
+    });
 
     this.wire();
   }
@@ -216,6 +243,9 @@ export class PracticeUI {
       this.renderMidiGuide(song);
       if (this.app.fullscreenUI?.isOpen) this.app.fullscreenUI.renderMidiBar(song);
       this.app.showToast(next ? "Guía MIDI de voces activa" : "Guía MIDI apagada");
+      if (next) {
+        requestAnimationFrame(() => this.el.midiRollWrap?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+      }
     });
 
     this.el.btnMidiFold?.addEventListener("click", () => {
@@ -224,6 +254,17 @@ export class PracticeUI {
       this.midiVoicesExpanded = !this.midiVoicesExpanded;
       this._lastMidiSig = "";
       this.renderMidiGuide(song);
+    });
+
+    this.el.btnMidiVis?.addEventListener("click", () => {
+      const song = this.app.dj.currentTrack;
+      if (!song?.midi || song.midi.maintenance) return;
+      this.midiVisVisible = !this.midiVisVisible;
+      this._lastMidiSig = "";
+      this.renderMidiGuide(song);
+      if (this.midiVisVisible) {
+        requestAnimationFrame(() => this.el.midiRollWrap?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+      }
     });
 
     this.el.midiMasterSlider?.addEventListener("input", () => {
@@ -408,6 +449,18 @@ export class PracticeUI {
       this.el.panelLyrics.classList.remove("expanded");
     } else if (this.mobileView === "lyrics") {
       requestAnimationFrame(() => this.updateLyricHighlight(this.app.currentPosition(), true));
+    } else if (this.mobileView === "player") {
+      requestAnimationFrame(() => {
+        if (this.midiVisVisible && this.midiRoll?.data) {
+          this.midiRoll.ensureSize();
+          this.midiRoll.forceRedraw();
+          this.midiRoll.render(
+            this.app.currentPosition(),
+            performance.now(),
+            Boolean(this.app.engine.activeDeck?.isPlaying)
+          );
+        }
+      });
     }
     this.app.updateGlobalMiniPlayer?.(this.app.currentPosition());
   }
@@ -797,6 +850,8 @@ export class PracticeUI {
     if (!song?.midi) {
       box.classList.add("hidden");
       box.classList.remove("is-maintenance", "is-active");
+      this.el.midiRollWrap?.classList.add("hidden");
+      this.midiRoll?.setData(null);
       this._lastMidiSig = "";
       return;
     }
@@ -816,6 +871,8 @@ export class PracticeUI {
         this.el.midiActiveSummary.classList.add("is-maint-badge");
       }
       this.el.midiMaintNote?.classList.remove("hidden");
+      this.el.midiRollWrap?.classList.add("hidden");
+      this.midiRoll?.setData(null);
       this.el.midiVoicesPanel?.classList.add("hidden");
       if (this.el.midiVoicesPanel) this.el.midiVoicesPanel.innerHTML = "";
       this._lastMidiSig = `${song.id}|maint`;
@@ -830,6 +887,24 @@ export class PracticeUI {
       this.el.btnMidiToggle.title = "Activar o apagar la guía MIDI de voces y armonías";
     }
     mg.loadForTrack(song);
+
+    if (this.el.btnMidiVis) {
+      this.el.btnMidiVis.setAttribute("aria-pressed", this.midiVisVisible ? "true" : "false");
+    }
+    this.el.midiRollWrap?.classList.toggle("hidden", !this.midiVisVisible);
+    if (mg.currentData && mg.currentData.id === song.id) {
+      this.midiRoll?.setData(mg.currentData);
+      if (this.midiVisVisible) {
+        this.midiRoll?.forceRedraw();
+        this.midiRoll?.render(
+          this.app.currentPosition(),
+          performance.now(),
+          Boolean(this.app.engine.activeDeck?.isPlaying)
+        );
+      }
+    } else {
+      this.midiRoll?.setData(null);
+    }
 
     const enabled = Boolean(mg.enabled);
     box.classList.toggle("is-active", enabled);
@@ -1018,7 +1093,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=18`);
+      const resp = await fetch(`./${song.lrc}?v=19`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;
@@ -1074,7 +1149,7 @@ export class PracticeUI {
     });
   }
 
-  tick(posSec) {
+  tick(posSec, nowMs = performance.now()) {
     if (!this.isScrubbing) {
       const deck = this.app.engine.activeDeck;
       if (
@@ -1091,6 +1166,19 @@ export class PracticeUI {
       this.renderTimeline(posSec);
       this.updateLyricHighlight(posSec);
     }
-    this.updateMidiLiveNotes(posSec);
+    const showPos = this.isScrubbing ? this.scrubOffset : posSec;
+    this.updateMidiLiveNotes(showPos);
+    if (
+      this.midiVisVisible &&
+      this.el.midiRollWrap &&
+      !this.el.midiRollWrap.classList.contains("hidden") &&
+      this.midiRoll?.data
+    ) {
+      this.midiRoll.render(
+        showPos,
+        nowMs,
+        Boolean(this.app.engine.activeDeck?.isPlaying)
+      );
+    }
   }
 }

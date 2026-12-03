@@ -1,12 +1,12 @@
-import { DJController } from "./dj.js?v=18";
-import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=18";
-import { MidiGuideController } from "./midi-guide.js?v=18";
-import { initSnowCanvas } from "./snow.js?v=18";
-import { FullscreenUI } from "./ui-fullscreen.js?v=18";
-import { LiveUI } from "./ui-live.js?v=18";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=18";
-import { SongbookUI } from "./ui-songbook.js?v=18";
-import { VoteUI } from "./ui-vote.js?v=18";
+import { DJController } from "./dj.js?v=19";
+import { AudioEngine, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=19";
+import { MidiGuideController } from "./midi-guide.js?v=19";
+import { initSnowCanvas } from "./snow.js?v=19";
+import { FullscreenUI } from "./ui-fullscreen.js?v=19";
+import { LiveUI } from "./ui-live.js?v=19";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=19";
+import { SongbookUI } from "./ui-songbook.js?v=19";
+import { VoteUI } from "./ui-vote.js?v=19";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -206,6 +206,17 @@ class NoelApp {
       this.ensureInitialAudioLoaded();
       this.practiceUI.switchMobileTab(this.practiceUI.mobileView);
       this.practiceUI.renderAll();
+      requestAnimationFrame(() => {
+        if (this.dj?.mode === "practice" && this.practiceUI.midiVisVisible && this.practiceUI.midiRoll?.data) {
+          this.practiceUI.midiRoll.ensureSize();
+          this.practiceUI.midiRoll.forceRedraw();
+          this.practiceUI.midiRoll.render(
+            this.currentPosition(),
+            performance.now(),
+            Boolean(this.engine.activeDeck?.isPlaying)
+          );
+        }
+      });
     }
     this.updateGlobalMiniPlayer(this.currentPosition());
   }
@@ -383,10 +394,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v18; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v19; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v18");
+        localStorage.setItem("enp1_app_build", "v19");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -453,8 +464,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v18")) {
-        sessionStorage.setItem("enp1_reloaded_v18", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v19")) {
+        sessionStorage.setItem("enp1_reloaded_v19", "1");
         window.location.reload();
       }
     });
@@ -488,21 +499,23 @@ class NoelApp {
       Boolean(this.engine.transition) ||
       this.practiceUI.isScrubbing ||
       this.liveUI.isScrubbing ||
-      this.fullscreenUI.isScrubbing;
+      this.fullscreenUI.isScrubbing ||
+      Boolean(this.practiceUI.midiRoll?.hasActiveParticles()) ||
+      Boolean(this.fullscreenUI.midiRoll?.hasActiveParticles());
 
     if (activeMotion || now - this._lastIdleUiMs >= 120) {
       this._lastIdleUiMs = now;
       this.updateModeLiveDot();
       const pos = this.currentPosition();
       if (this.dj?.mode === "practice") {
-        this.practiceUI.tick(pos);
+        this.practiceUI.tick(pos, now);
       } else if (this.dj?.mode === "live") {
         this.liveUI.tick(pos);
       } else if (this.dj?.mode === "songbook") {
         this.songbookUI.tick(pos);
       }
       if (this.fullscreenUI.isOpen) {
-        this.fullscreenUI.tick(pos);
+        this.fullscreenUI.tick(pos, false, now);
       }
       if (this.midiGuide.enabled) {
         this.midiGuide.tick();
@@ -540,6 +553,110 @@ class NoelApp {
         activeVoicesCount: this.midiGuide.activeNodesCount(),
         metroVol: Math.round(this.engine.metronomeVolume * 100),
       }),
+      midiVisState: () => ({
+        practiceVisible: Boolean(
+          this.practiceUI.el.midiRollWrap &&
+          !this.practiceUI.el.midiRollWrap.classList.contains("hidden")
+        ),
+        practiceHasData: Boolean(this.practiceUI.midiRoll?.data),
+        practiceVoices: (this.practiceUI.midiRoll?.voices || []).map((v) => ({
+          key: v.key,
+          label: v.label,
+          color: v.theme.fill,
+        })),
+        practiceCue: this.practiceUI.el.midiRollCue?.textContent?.trim() || "",
+        practiceLegendCount: this.practiceUI.el.midiRollLegend?.children?.length || 0,
+        fsVisible: Boolean(
+          this.fullscreenUI.el.midiRollWrap &&
+          !this.fullscreenUI.el.midiRollWrap.classList.contains("hidden")
+        ),
+        fsHasData: Boolean(this.fullscreenUI.midiRoll?.data),
+        fsCue: this.fullscreenUI.el.midiRollCue?.textContent?.trim() || "",
+      }),
+      testMultiVoiceDemo: (enable) => {
+        const track = this.dj?.currentTrack;
+        if (!track) return null;
+        if (enable) {
+          if (!this._savedMidiDemoBackup) {
+            this._savedMidiDemoBackup = {
+              trackId: track.id,
+              trackMidi: JSON.parse(JSON.stringify(track.midi)),
+              cachedData: this.midiGuide.cache.get(track.id) || this.midiGuide.currentData || null,
+            };
+          }
+          const demoData = {
+            id: track.id,
+            title: track.title,
+            duration: track.duration,
+            voices: [
+              {
+                key: "lead",
+                label: "Voz 1 (Principal)",
+                short: "Voz 1",
+                role: "lead",
+                color: "#e11d48",
+                pan: -0.25,
+                defaultGain: 100,
+                notes: [
+                  [12.0, 0.9, 69, 96],
+                  [13.0, 1.4, 72, 100],
+                  [14.6, 1.2, 74, 98],
+                ],
+              },
+              {
+                key: "harmony",
+                label: "Voz 2 (Armonía)",
+                short: "Voz 2",
+                role: "back",
+                color: "#0ea5e9",
+                pan: 0.25,
+                defaultGain: 100,
+                notes: [
+                  [12.7, 1.6, 65, 92],
+                  [14.6, 1.2, 69, 94],
+                ],
+              },
+            ],
+          };
+          track.midi = {
+            src: track.midi?.src || "",
+            mid: track.midi?.mid || "",
+            voiceCount: 2,
+            voices: demoData.voices.map((v) => ({
+              key: v.key,
+              label: v.label,
+              short: v.short,
+              role: v.role,
+              color: v.color,
+              noteCount: v.notes.length,
+            })),
+          };
+          this.midiGuide.cache.set(track.id, demoData);
+          this.midiGuide.currentData = demoData;
+          this.practiceUI.renderMidiGuide(track);
+          if (this.fullscreenUI?.isOpen) this.fullscreenUI.renderMidiBar(track);
+          this.practiceUI.midiRoll?.ensureSize();
+          this.practiceUI.midiRoll?.forceRedraw();
+          this.practiceUI.midiRoll?.render(13.2, performance.now(), false);
+        } else if (this._savedMidiDemoBackup) {
+          const bk = this._savedMidiDemoBackup;
+          this._savedMidiDemoBackup = null;
+          if (track.id === bk.trackId) {
+            track.midi = bk.trackMidi;
+            if (bk.cachedData) {
+              this.midiGuide.cache.set(track.id, bk.cachedData);
+              this.midiGuide.currentData = bk.cachedData;
+            }
+            this.practiceUI.renderMidiGuide(track);
+            if (this.fullscreenUI?.isOpen) this.fullscreenUI.renderMidiBar(track);
+          }
+        }
+        return this.practiceUI.midiRoll?.voices?.map((v) => ({
+          key: v.key,
+          label: v.label,
+          color: v.theme.fill,
+        })) || [];
+      },
       transitionInfo: () => {
         const t = this.engine.transition;
         return t
@@ -611,8 +728,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json?v=18", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=18", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=19", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=19", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();

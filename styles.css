@@ -1491,7 +1491,9 @@ button {
 
 .midi-guide-box.is-maintenance .midi-master-ctrl,
 .midi-guide-box.is-maintenance .midi-dl-btn,
+.midi-guide-box.is-maintenance .midi-vis-btn,
 .midi-guide-box.is-maintenance .midi-fold-btn,
+.midi-guide-box.is-maintenance .midi-roll-wrap,
 .midi-guide-box.is-maintenance .midi-voices-panel {
   display: none !important;
 }
@@ -1653,6 +1655,190 @@ button {
 .midi-voice-note.is-singing {
   color: #f8fbff;
   background: var(--ice-blue);
+}
+
+/* ==================== MIDI ROLL VISUALIZER ==================== */
+.midi-vis-btn[aria-pressed="true"] {
+  background: var(--ice-blue);
+  color: #f6fbff;
+  border-color: var(--ice-blue);
+}
+
+.midi-roll-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(130, 178, 218, 0.34);
+}
+
+.midi-roll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.midi-roll-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.midi-vis-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(246, 250, 255, 0.92);
+  border: 1px solid rgba(var(--v-rgb, 40, 107, 166), 0.36);
+  color: var(--navy-deep);
+  font-size: 0.66rem;
+  font-weight: 800;
+  transition: transform 0.16s var(--ease-spring), box-shadow 0.18s ease, opacity 0.16s ease, background 0.18s ease;
+}
+
+.midi-vis-pill.is-singing {
+  background: rgba(var(--v-rgb, 225, 29, 72), 0.16);
+  border-color: var(--v-color, var(--berry));
+  box-shadow: 0 0 0 2px rgba(var(--v-rgb, 225, 29, 72), 0.2), 0 4px 12px rgba(var(--v-rgb, 225, 29, 72), 0.22);
+  transform: translateY(-1px);
+}
+
+.midi-vis-pill.is-upcoming {
+  border-color: var(--v-color, var(--ice-blue));
+  box-shadow: 0 0 0 1px rgba(var(--v-rgb, 14, 165, 233), 0.22);
+}
+
+.midi-vis-pill.is-muted {
+  opacity: 0.44;
+  filter: grayscale(0.45);
+}
+
+.midi-vis-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.midi-roll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(14, 34, 58, 0.07);
+  border: 1px solid rgba(130, 178, 218, 0.32);
+  color: var(--navy-mid);
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.midi-roll-cue.is-singing {
+  background: rgba(184, 36, 58, 0.12);
+  border-color: rgba(184, 36, 58, 0.38);
+  color: var(--navy-deep);
+}
+
+.midi-roll-cue.is-soon {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(14, 165, 233, 0.45);
+  color: #0b4a76;
+}
+
+.midi-cue-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.midi-cue-dot.is-idle {
+  opacity: 0.65;
+  box-shadow: none;
+}
+
+.midi-roll-stage {
+  position: relative;
+  width: 100%;
+  height: 146px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0a172b 0%, #112846 55%, #091527 100%);
+  border: 1px solid rgba(132, 186, 236, 0.36);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 20px rgba(10, 23, 43, 0.18);
+}
+
+.midi-roll-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Fullscreen MIDI Visualizer Stage */
+.fs-midi-roll-wrap {
+  position: relative;
+  z-index: 4;
+  width: min(860px, calc(100% - 28px));
+  margin: 0 auto 8px;
+  padding: 7px 10px 8px;
+  border-radius: 14px;
+  background: rgba(9, 22, 40, 0.72);
+  border: 1px solid rgba(206, 232, 255, 0.24);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 10px 28px rgba(4, 12, 24, 0.38);
+}
+
+.fs-midi-roll-wrap .midi-vis-pill {
+  background: rgba(244, 249, 255, 0.12);
+  border-color: rgba(var(--v-rgb, 125, 211, 252), 0.45);
+  color: #f4f9ff;
+}
+
+.fs-midi-roll-wrap .midi-vis-pill.is-singing {
+  background: rgba(var(--v-rgb, 225, 29, 72), 0.32);
+  border-color: var(--v-glow, #fff);
+  color: #ffffff;
+}
+
+.fs-midi-roll-wrap .midi-roll-cue {
+  background: rgba(244, 249, 255, 0.11);
+  border-color: rgba(224, 240, 255, 0.24);
+  color: #eef6ff;
+}
+
+.fs-midi-roll-wrap .midi-roll-cue.is-singing {
+  background: rgba(225, 29, 72, 0.28);
+  border-color: rgba(255, 138, 165, 0.55);
+  color: #ffffff;
+}
+
+.fs-midi-roll-wrap .midi-roll-cue.is-soon {
+  background: rgba(14, 165, 233, 0.26);
+  border-color: rgba(125, 211, 252, 0.52);
+  color: #f0f9ff;
+}
+
+.fs-midi-roll-stage {
+  height: 108px;
 }
 
 /* ==================== LYRICS & WORD-BY-WORD ==================== */
@@ -3628,6 +3814,13 @@ body.has-mini-player .app-shell {
 
   .modal-backdrop { padding: 0; }
   .modal-sheet { border-radius: 22px 22px 0 0; }
+}
+
+@media (max-width: 640px) {
+  .midi-roll-stage { height: 124px; }
+  .fs-midi-roll-wrap { width: calc(100% - 20px); padding: 6px 8px; }
+  .fs-midi-roll-stage { height: 88px; }
+  .fs-pill { padding: 0 9px; font-size: 0.7rem; }
 }
 
 @media (max-width: 420px) {

@@ -1,6 +1,7 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=18";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=18";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=18";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=19";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=19";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=19";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=19";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -23,6 +24,7 @@ export class FullscreenUI {
     this.wakeLock = null;
     this.isScrubbing = false;
     this.scrubOffset = 0;
+    this.midiVisVisible = true;
     this._lastFsMidiSig = "";
 
     this.el = {
@@ -32,6 +34,7 @@ export class FullscreenUI {
       cover: document.getElementById("fs-cover"),
       title: document.getElementById("fs-title"),
       sub: document.getElementById("fs-sub"),
+      btnMidiVis: document.getElementById("fs-btn-midi-vis"),
       btnPhonetics: document.getElementById("fs-btn-phonetics"),
       btnInterlude: document.getElementById("fs-btn-interlude"),
       btnClose: document.getElementById("fs-close"),
@@ -50,6 +53,10 @@ export class FullscreenUI {
       mixFill: document.getElementById("fs-mix-fill"),
       lyricsScroll: document.getElementById("fs-lyrics-scroll"),
       syncFollow: document.getElementById("fs-sync-follow"),
+      midiRollWrap: document.getElementById("fs-midi-roll-wrap"),
+      midiRollLegend: document.getElementById("fs-midi-roll-legend"),
+      midiRollCue: document.getElementById("fs-midi-roll-cue"),
+      midiRollCanvas: document.getElementById("fs-midi-roll-canvas"),
       controls: document.getElementById("fs-controls"),
       mixerDrawer: document.getElementById("fs-mixer-drawer"),
       sliders: document.getElementById("fs-sliders"),
@@ -74,11 +81,36 @@ export class FullscreenUI {
       btnMixer: document.getElementById("fs-btn-mixer"),
     };
 
+    this.midiRoll = new MidiRollVisualizer({
+      canvas: this.el.midiRollCanvas,
+      legendEl: this.el.midiRollLegend,
+      cueEl: this.el.midiRollCue,
+      compact: true,
+      getVoiceGain: (vKey) => {
+        const song = this.displayedSong();
+        return song ? this.app.midiGuide.effectiveVoiceGain(song.id, vKey) : 1;
+      },
+      onToggleVoice: (vKey) => {
+        const song = this.displayedSong();
+        if (!song) return;
+        this.bumpIdle();
+        this.app.engine.ensureContext(true);
+        this.app.midiGuide.toggleVoiceEnabled(song, vKey);
+        this.renderMidiBar(song);
+        this.app.practiceUI.renderMidiGuide(song);
+      },
+    });
+
     this.wire();
   }
 
   wire() {
     this.el.btnClose.addEventListener("click", () => this.close());
+    this.el.btnMidiVis?.addEventListener("click", () => {
+      this.bumpIdle();
+      this.midiVisVisible = !this.midiVisVisible;
+      this.syncMidiVisualizer(this.displayedSong());
+    });
     this.el.btnPhonetics.addEventListener("click", () => {
       this.bumpIdle();
       this.app.togglePhonetics();
@@ -147,7 +179,7 @@ export class FullscreenUI {
 
     // Tap empty background to toggle controls
     this.el.modal.addEventListener("click", (e) => {
-      if (e.target.closest(".fs-line, .fs-top, #fs-mix-hud, #fs-controls, button, input")) return;
+      if (e.target.closest(".fs-line, .fs-top, #fs-mix-hud, #fs-midi-roll-wrap, #fs-controls, button, input")) return;
       if (this.el.modal.classList.contains("is-idle")) {
         this.bumpIdle();
       } else if (!this.drawerOpen) {
@@ -303,6 +335,7 @@ export class FullscreenUI {
     this.el.modal.classList.add("hidden");
     this.el.modal.classList.remove("is-idle");
     document.body.classList.remove("has-fullscreen");
+    this.midiRoll?.clear();
 
     if (document.fullscreenElement) {
       try {
@@ -409,7 +442,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=18`);
+          const resp = await fetch(`./${song.lrc}?v=19`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -547,7 +580,45 @@ export class FullscreenUI {
     this.renderMidiBar(song);
   }
 
+  syncMidiVisualizer(song) {
+    const show = Boolean(
+      this.isOpen &&
+      song?.midi &&
+      !song.midi.maintenance &&
+      song.midi.voices?.length &&
+      this.app.dj.mode !== "live"
+    );
+    if (!show) {
+      this.el.btnMidiVis?.classList.add("hidden");
+      this.el.midiRollWrap?.classList.add("hidden");
+      this.midiRoll?.setData(null);
+      return;
+    }
+
+    const mg = this.app.midiGuide;
+    mg.loadForTrack(song);
+    this.el.btnMidiVis?.classList.remove("hidden");
+    this.el.btnMidiVis?.setAttribute("aria-pressed", this.midiVisVisible ? "true" : "false");
+    this.el.midiRollWrap?.classList.toggle("hidden", !this.midiVisVisible);
+
+    const data = mg.currentData?.id === song.id ? mg.currentData : mg.cache.get(song.id) || null;
+    if (data) {
+      this.midiRoll?.setData(data);
+      if (this.midiVisVisible) {
+        const sameTrack = this.app.dj.currentTrack?.id === song.id;
+        const pos = sameTrack ? this.app.currentPosition() : 0;
+        const playing = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
+        this.midiRoll?.ensureSize();
+        this.midiRoll?.forceRedraw();
+        this.midiRoll?.render(pos, performance.now(), playing);
+      }
+    } else {
+      this.midiRoll?.setData(null);
+    }
+  }
+
   renderMidiBar(song) {
+    this.syncMidiVisualizer(song);
     const bar = this.el.midiBar;
     if (!bar) return;
     if (!song?.midi || this.app.dj.mode === "live") {
@@ -766,7 +837,7 @@ export class FullscreenUI {
     }
   }
 
-  tick(posSec, forceScroll = false) {
+  tick(posSec, forceScroll = false, nowMs = performance.now()) {
     if (!this.isOpen) return;
     if (!this.isScrubbing) {
       this.renderTimeline(posSec);
@@ -782,6 +853,17 @@ export class FullscreenUI {
     const sameTrack = song && this.app.dj.currentTrack?.id === song.id;
     const isPlaying = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
     this.el.coverWrap?.classList.toggle("is-playing", isPlaying);
+
+    if (
+      this.midiVisVisible &&
+      this.el.midiRollWrap &&
+      !this.el.midiRollWrap.classList.contains("hidden") &&
+      this.midiRoll?.data
+    ) {
+      const showPos = this.isScrubbing ? this.scrubOffset : (sameTrack ? posSec : 0);
+      this.midiRoll.render(showPos, nowMs, isPlaying);
+    }
+
     if (!this.lyrics.length) return;
     const adj = sameTrack ? posSec + (this.app.offsetBySong[song.id] || 0) : 0;
 
