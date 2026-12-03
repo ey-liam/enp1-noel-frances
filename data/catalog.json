@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
   "eventDate": "Martes 8 de diciembre",
   "blocks": [
@@ -930,7 +930,19 @@
         ]
       },
       "midi": {
-        "maintenance": true
+        "src": "data/midi/05-voila.json",
+        "mid": "assets/midi/05-voila.mid",
+        "voiceCount": 1,
+        "voices": [
+          {
+            "key": "lead",
+            "label": "Voz principal",
+            "short": "Principal",
+            "role": "lead",
+            "color": "#b8243a",
+            "noteCount": 525
+          }
+        ]
       }
     },
     {

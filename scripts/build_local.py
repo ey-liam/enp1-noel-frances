@@ -572,7 +572,14 @@ def main():
         "11-navidad-esquina",
         "12-burrito-sabanero",
     ], f"Unexpected local MIDI ids: {midi_ids}"
-    assert all(tracks_by_id[tid]["midi"].get("maintenance") is True for tid in midi_ids), "All main MIDI slots must be in maintenance mode"
+    assert not tracks_by_id["05-voila"]["midi"].get("maintenance"), "05-voila MIDI should be active"
+    assert tracks_by_id["05-voila"]["midi"].get("src") == "data/midi/05-voila.json", "05-voila missing midi src"
+    assert tracks_by_id["05-voila"]["midi"].get("mid") == "assets/midi/05-voila.mid", "05-voila missing midi file"
+    assert all(
+        tracks_by_id[tid]["midi"].get("maintenance") is True
+        for tid in midi_ids
+        if tid != "05-voila"
+    ), "Other main MIDI slots must remain in maintenance mode"
 
     for item in ordered_tracks + interludes:
         assert item.get("hasHifi") is True, f"Expected hasHifi=True for {item['id']}"
