@@ -1,6 +1,6 @@
-import { compatLabel, compatibilityScore } from "./dj.js?v=20";
-import { parseLrc } from "./lyrics.js?v=20";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=20";
+import { compatLabel, compatibilityScore } from "./dj.js?v=23";
+import { parseLrc } from "./lyrics.js?v=23";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=23";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -141,12 +141,10 @@ export class LiveUI {
       this.app.dj.mixNow();
     });
     this.el.btnNext.addEventListener("click", () => {
-      this.app.engine.ensureContext(true);
-      this.app.dj.skipToNext();
+      this.app.skipNext();
     });
     this.el.btnPrev.addEventListener("click", () => {
-      this.app.engine.ensureContext(true);
-      this.app.dj.skipToPrev();
+      this.app.skipPrev();
     });
 
     this.el.btnPlayInterlude.addEventListener("click", () => {
@@ -498,7 +496,7 @@ export class LiveUI {
     if (this.el.lyricNext) this.el.lyricNext.textContent = "";
     this.el.lyricsPreview.classList.remove("hidden");
     try {
-      const resp = await fetch(`./${track.lrc}?v=20`);
+      const resp = await fetch(`./${track.lrc}?v=23`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.liveLyricsTrackId !== track.id) return;

@@ -6,22 +6,22 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="theme-color" content="#d4eafe" />
+  <meta name="theme-color" content="#08120f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Noël ENP 1" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="description" content="Reproductor navideño para ensayos, presentación en vivo, mezclas por bloque y cancionero · Noël ENP 1 · Liam Durán 508." />
+  <meta name="description" content="Reproductor para ensayos, presentación en vivo, mezclas por bloque y cancionero del Festival Navideño de Francés · ENP 1 «Gabino Barreda» · UNAM." />
 
-  <title>Noël ENP 1 · Liam Durán 508</title>
+  <title>Noël ENP 1 · Festival Navideño de Francés</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=20" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=20" />
-  <link rel="stylesheet" href="./styles.css?v=20" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=23" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=23" />
+  <link rel="stylesheet" href="./styles.css?v=23" />
   <script>
   (function () {
-    var APP_BUILD = "v20";
+    var APP_BUILD = "v23";
     var LS_KEY = "enp1_app_build";
     var getCookie = function (name) {
       var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -64,13 +64,13 @@
     if (isUpgrade) {
       if ("caches" in window) {
         caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v20"; }).map(function (k) { return caches.delete(k); }));
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v23"; }).map(function (k) { return caches.delete(k); }));
         }).catch(function () {});
       }
       var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v20") === "1"; } catch (e) {}
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v23") === "1"; } catch (e) {}
       if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v20", "1"); } catch (e) {}
+        try { sessionStorage.setItem("enp1_hard_refresh_v23", "1"); } catch (e) {}
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(function (regs) {
             return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
@@ -92,7 +92,7 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png?v=20" alt="Noël ENP 1" width="38" height="38" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=23" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-shimmer">Noël ENP 1</h1>
@@ -103,7 +103,7 @@
               <path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z" />
             </svg>
           </div>
-          <p id="event-subtitle">Liam Durán 508</p>
+          <p id="event-subtitle">Festival Navideño · ENP 1 · 8 dic</p>
         </div>
       </div>
 
@@ -197,7 +197,7 @@
             <div class="sb-reader-lead">
               <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
               <div id="sb-cover-wrap" class="cover-aura sb-cover-wrap">
-                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=20" alt="Portada" width="56" height="56" />
+                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=23" alt="Portada" width="56" height="56" />
               </div>
               <div class="sb-reader-title">
                 <span id="sb-block-badge" class="pill-accent">Programa</span>
@@ -254,11 +254,12 @@
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
             <button id="btn-cover-info" class="cover-wrap cover-aura" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-              <img id="np-cover" src="./assets/icons/icon-512.png?v=20" alt="Portada del álbum" />
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=23" alt="Portada del álbum" />
               <span id="np-order-badge" class="order-badge">#1</span>
             </button>
 
             <div class="np-details">
+              <span class="np-kicker">Pista en curso</span>
               <h2 id="np-title">Cargando...</h2>
               <p id="np-artist" class="np-artist">—</p>
               <p id="np-subline" class="np-subline">—</p>
@@ -312,6 +313,16 @@
               <button id="btn-next" class="ctrl-btn" type="button" title="Siguiente canción" aria-label="Siguiente canción">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
               </button>
+            </div>
+
+            <div class="volume-row player-volume-row" aria-label="Volumen general">
+              <button id="btn-master-mute" class="vol-mute-btn" type="button" aria-label="Silenciar o activar sonido" aria-pressed="false" title="Silenciar (M)">
+                <svg class="vol-icon-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                <svg class="vol-icon-off hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m16 9 5 5"/><path d="m21 9-5 5"/></svg>
+              </button>
+              <span class="vol-lbl">Volumen</span>
+              <input id="master-vol-slider" class="vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volumen general" />
+              <span id="master-vol-val" class="vol-val">100%</span>
             </div>
 
             <div class="tools-strip">
@@ -477,7 +488,7 @@
         <section class="panel live-deck-panel">
           <div class="live-hero">
             <div id="live-cover-wrap" class="cover-aura live-cover-wrap">
-              <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=20" alt="Portada actual" />
+              <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=23" alt="Portada actual" />
             </div>
             <div class="live-meta">
               <div class="live-badges">
@@ -493,9 +504,9 @@
           <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
             <div class="mix-hud-top">
               <div class="mix-hud-decks">
-                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=20" alt="" />
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=23" alt="" />
                 <span class="mix-hud-arrow" aria-hidden="true">→</span>
-                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=20" alt="" />
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=23" alt="" />
               </div>
               <div class="mix-hud-text">
                 <strong id="live-mix-pair">Preparando mezcla...</strong>
@@ -534,6 +545,16 @@
             <button id="btn-live-next" class="ctrl-btn" type="button" title="Saltar al siguiente" aria-label="Saltar">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
             </button>
+          </div>
+
+          <div class="volume-row live-volume-row" aria-label="Volumen general de la cabina">
+            <button id="btn-live-mute" class="vol-mute-btn" type="button" aria-label="Silenciar o activar sonido" aria-pressed="false" title="Silenciar (M)">
+              <svg class="vol-icon-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+              <svg class="vol-icon-off hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m16 9 5 5"/><path d="m21 9-5 5"/></svg>
+            </button>
+            <span class="vol-lbl">Nivel general</span>
+            <input id="live-vol-slider" class="vol-slider vol-slider-dark" type="range" min="0" max="100" step="1" value="100" aria-label="Volumen general de la cabina" />
+            <span id="live-vol-val" class="vol-val">100%</span>
           </div>
 
           <button id="live-mobile-next-strip" class="live-mobile-next-strip hidden" type="button">
@@ -599,7 +620,7 @@
             <span class="next-kicker">Siguiente en cabina</span>
             <div class="next-body">
               <div id="live-next-cover-wrap" class="cover-aura next-cover-wrap">
-                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=20" alt="Siguiente tema" />
+                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=23" alt="Siguiente tema" />
               </div>
               <div class="next-info">
                 <strong id="live-next-title">—</strong>
@@ -639,7 +660,7 @@
       <div class="mini-inner">
         <button id="mini-open-player" class="mini-info" type="button">
           <span id="mini-cover-wrap" class="cover-aura mini-cover-wrap">
-            <img id="mini-cover" src="./assets/icons/icon-192.png?v=20" alt="" />
+            <img id="mini-cover" src="./assets/icons/icon-192.png?v=23" alt="" />
           </span>
           <div class="mini-text">
             <strong id="mini-title">—</strong>
@@ -648,6 +669,10 @@
           </div>
         </button>
         <div class="mini-actions">
+          <button id="mini-mute" class="mini-mute-btn" type="button" aria-label="Silenciar o activar sonido" aria-pressed="false" title="Silenciar (M)">
+            <svg class="vol-icon-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            <svg class="vol-icon-off hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m16 9 5 5"/><path d="m21 9-5 5"/></svg>
+          </button>
           <button id="mini-play" class="mini-play-btn" type="button" aria-label="Reproducir o pausar">
             <svg id="mini-icon-play" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
             <svg id="mini-icon-pause" class="hidden" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
@@ -666,14 +691,14 @@
   <!-- Fullscreen Lyrics & Mixer Overlay -->
   <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
     <div class="fs-backdrop">
-      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=20" alt="" />
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=23" alt="" />
       <div class="fs-scrim"></div>
     </div>
 
     <header class="fs-top">
       <div class="fs-track">
         <div id="fs-cover-wrap" class="cover-aura fs-cover-wrap">
-          <img id="fs-cover" src="./assets/icons/icon-512.png?v=20" alt="" />
+          <img id="fs-cover" src="./assets/icons/icon-512.png?v=23" alt="" />
         </div>
         <div>
           <h2 id="fs-title">—</h2>
@@ -700,9 +725,9 @@
       <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
         <div class="mix-hud-top">
           <div class="mix-hud-decks">
-            <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=20" alt="" />
+            <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=23" alt="" />
             <span class="mix-hud-arrow" aria-hidden="true">→</span>
-            <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=20" alt="" />
+            <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=23" alt="" />
           </div>
           <div class="mix-hud-text">
             <strong id="fs-mix-pair">Preparando mezcla...</strong>
@@ -774,6 +799,15 @@
           <button id="fs-btn-mixer" class="fs-pill" type="button" aria-pressed="false">Pistas</button>
         </div>
       </div>
+      <div class="volume-row fs-volume-row" aria-label="Volumen general">
+        <button id="fs-mute" class="vol-mute-btn" type="button" aria-label="Silenciar o activar sonido" aria-pressed="false" title="Silenciar (M)">
+          <svg class="vol-icon-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <svg class="vol-icon-off hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m16 9 5 5"/><path d="m21 9-5 5"/></svg>
+        </button>
+        <span class="vol-lbl">Volumen</span>
+        <input id="fs-vol-slider" class="vol-slider vol-slider-dark" type="range" min="0" max="100" step="1" value="100" aria-label="Volumen general" />
+        <span id="fs-vol-val" class="vol-val">100%</span>
+      </div>
     </div>
   </div>
 
@@ -818,7 +852,7 @@
       <div class="modal-body">
         <div class="modal-hero">
           <div id="modal-cover-wrap" class="cover-aura modal-cover-wrap">
-            <img id="modal-cover" src="./assets/icons/icon-512.png?v=20" alt="Portada del álbum" />
+            <img id="modal-cover" src="./assets/icons/icon-512.png?v=23" alt="Portada del álbum" />
           </div>
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
@@ -899,6 +933,7 @@
           <path d="M12 8h.01" />
         </svg>
         <p>Cuando reproduzcas una canción, la barra inferior rápida te acompaña aunque cambies al Cancionero o a la Cola. Puedes reabrir esta guía cuando quieras tocando <strong>Guía</strong> arriba a la derecha.</p>
+        <p class="guide-keys"><strong>Atajos:</strong> <kbd>Espacio</kbd> reproducir/pausar · <kbd>↑</kbd><kbd>↓</kbd> volumen · <kbd>M</kbd> silencio · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> pista anterior/siguiente.</p>
       </div>
 
       <div class="guide-footer">
@@ -909,6 +944,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=20"></script>
+  <script type="module" src="./js/main.js?v=23"></script>
 </body>
 </html>

@@ -1,23 +1,23 @@
 {
-  "name": "Noël ENP 1 · Liam Durán 508",
+  "name": "Noël ENP 1 · Festival Navideño de Francés",
   "short_name": "Noël ENP 1",
-  "description": "Reproductor navideño con letras sincronizadas, metrónomo y control de velocidad para Francés ENP 1.",
+  "description": "Reproductor para ensayos, presentación en vivo, mezclas por bloque y cancionero del Festival Navideño de Francés · ENP 1 «Gabino Barreda» · UNAM.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#d6ecff",
-  "theme_color": "#d6ecff",
+  "background_color": "#08120f",
+  "theme_color": "#08120f",
   "orientation": "portrait-primary",
   "lang": "es-MX",
   "icons": [
     {
-      "src": "./assets/icons/icon-192.png?v=20",
+      "src": "./assets/icons/icon-192.png?v=23",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./assets/icons/icon-512.png?v=20",
+      "src": "./assets/icons/icon-512.png?v=23",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

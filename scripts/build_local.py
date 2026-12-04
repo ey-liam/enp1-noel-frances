@@ -28,37 +28,6 @@ EXTRA_LOCAL_INTERLUDES = [
     ("int-dp-short-circuit", "12. Daft Punk - Short Circuit.flac", "Break Electro · Pausa"),
 ]
 
-EXTRA_LOCAL_B4 = [
-    ("b4-dp-get-lucky", "08. Daft Punk - Get Lucky.flac", "French Disco · Baile"),
-    ("b4-dp-around-the-world", "07. Daft Punk - Around The World.flac", "French Touch · Clásico"),
-    ("b4-dp-da-funk", "04. Daft Punk - Da Funk.flac", "French Touch · Electro"),
-    ("b4-dp-digital-love", "03. Daft Punk - Digital Love.flac", "French Touch · Synth"),
-    ("b4-dp-lose-yourself", "06. Daft Punk - Lose Yourself to Dance.flac", "French Disco · Baile"),
-    ("b4-dp-instant-crush", "05. Daft Punk - Instant Crush.flac", "French Pop · Baile"),
-    ("b4-wk-rockin", "The Weeknd - Rockin’.flac", "Electro Pop · Baile"),
-    ("b4-dp-give-life-back", "01. Daft Punk - Give Life Back to Music.flac", "French Disco · Apertura"),
-    ("b4-dp-crescendolls", "05. Daft Punk - Crescendolls.flac", "French Touch · Fiesta"),
-    ("b4-dp-superheroes", "07. Daft Punk - Superheroes.flac", "French Touch · Fiesta"),
-    ("b4-dp-face-to-face", "13. Daft Punk - Face to Face.flac", "French Touch · Groove"),
-    ("b4-dp-voyager", "10. Daft Punk - Voyager.flac", "French Touch · Groove"),
-    ("b4-dp-fragments-of-time", "11. Daft Punk - Fragments of Time.flac", "French Pop · Baile"),
-    ("b4-dp-doin-it-right", "12. Daft Punk - Doin' it Right.flac", "French Touch · Electro"),
-    ("b4-dp-high-life", "08. Daft Punk - High Life.flac", "French Touch · Disco"),
-    ("b4-dp-phoenix", "05. Daft Punk - Phoenix.flac", "French Touch · House"),
-    ("b4-dp-revolution-909", "03. Daft Punk - Revolution 909.flac", "French Touch · House"),
-    ("b4-dp-burnin", "13. Daft Punk - Burnin'.flac", "French Touch · House"),
-    ("b4-dp-contact", "13. Daft Punk - Contact.flac", "French Touch · Clímax"),
-    ("b4-dp-giorgio", "03. Daft Punk - Giorgio by Moroder.flac", "French Touch · Electro"),
-    ("b4-dp-touch", "07. Daft Punk - Touch.flac", "French Pop · Especial"),
-    ("b4-dp-high-fidelity", "10. Daft Punk - High Fidelity.flac", "French Touch · Groove"),
-    ("b4-dp-indo-silver-club", "14. Daft Punk - Indo Silver Club.flac", "French Touch · Club"),
-    ("b4-dp-too-long", "14. Daft Punk - Too Long.flac", "French Touch · House"),
-    ("b4-dp-alive", "15. Daft Punk - Alive.flac", "French Touch · Club"),
-    ("b4-dp-teachers", "09. Daft Punk - Teachers.flac", "French Touch · Break"),
-    ("b4-dp-rollin-scratchin", "08. Daft Punk - Rollin' & Scratchin'.flac", "French Touch · Club"),
-    ("b4-dp-rockn-roll", "11. Daft Punk - Rock'n Roll.flac", "French Touch · Club"),
-]
-
 SERVER_LOCAL_PY = r'''import argparse
 import functools
 import http.server
@@ -250,7 +219,7 @@ README_LOCAL_TXT = '''NOEL ENP 1 - CABINA LOCAL SIN CONEXION PARA PC
 1. Haz doble clic en "Abrir Noel ENP1 Local.bat".
 2. Se abrira tu navegador en http://127.0.0.1:8787/index.html automaticamente.
 3. No necesitas internet: todas las pistas Hi-Fi FLAC, 320k, portadas y letras se leen directo del disco duro.
-4. Incluye todas las canciones del evento, los 13 intermedios musicales y la coleccion completa de Daft Punk en el Bloque 4.
+4. Incluye todas las canciones del evento y los 13 intermedios musicales, sin conexion.
 5. No cierres la ventana negra mientras estes reproduciendo el evento.
 
 Hecho por Liam Duran - Grupo 508 - ENP 1 "Gabino Barreda" UNAM
@@ -308,6 +277,12 @@ def copy_static_tree():
                 shutil.copy2(os.path.join(root, fn), os.path.join(out_r, fn))
 
     ensure_local_voila_hifi()
+    # Remove stale covers from the retired Bloque 4 Daft Punk / Weeknd set.
+    local_covers_dir = os.path.join(LOCAL_DIR, "assets", "covers")
+    if os.path.isdir(local_covers_dir):
+        for fn in os.listdir(local_covers_dir):
+            if fn.startswith("b4-dp-") and fn.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+                os.remove(os.path.join(local_covers_dir, fn))
     shutil.copy2(os.path.join(PROJECT_DIR, "data", "phonetics.json"), os.path.join(LOCAL_DIR, "data", "phonetics.json"))
 
 
@@ -481,14 +456,6 @@ def main():
     interludes = [rewrite_web_entry_to_local(it, extras_filename_by_id) for it in web_cat["interludes"]]
 
     b4_block = next(b for b in web_cat["blocks"] if b["id"] == 4)
-    b4_title = f"Bloque 4 · {b4_block['title']}"
-
-    print(f"Analyzing {len(EXTRA_LOCAL_B4)} additional Bloque 4 Daft Punk/Weeknd FLACs for local cabin...")
-    dp_extra_tracks = []
-    for sid, fname, role in EXTRA_LOCAL_B4:
-        t = build_local_flac_track(sid, fname, role, 4, b4_title, cache, overrides, is_interlude=False)
-        dp_extra_tracks.append(t)
-        tracks_by_id[sid] = t
 
     print(f"Analyzing {len(EXTRA_LOCAL_INTERLUDES)} additional Daft Punk interludes for local cabin...")
     for isid, fname, role in EXTRA_LOCAL_INTERLUDES:
@@ -498,18 +465,15 @@ def main():
     with open(cache_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cache, f, ensure_ascii=False, indent=2)
 
-    # Rebuild Bloque 4 order cleanly: 08 -> 09 -> chained all Daft Punk/Weeknd -> Cumbia A -> 10 -> Cumbia B
+    # Rebuild Bloque 4 order cleanly: 08 -> 09 -> Cumbia A -> 10 -> Cumbia B
     web_b4_ids = b4_block["trackIds"]
-    dp_web_ids = {sid for sid, _, _ in bv.WEB_DP_B4_TRACKS}
     a_ids = {sid for sid, _, _ in bv.B4_GROUP_A}
     b_ids = {sid for sid, _, _ in bv.B4_GROUP_B}
 
-    pool_dp_all = [tracks_by_id[tid] for tid in web_b4_ids if tid in dp_web_ids] + dp_extra_tracks
     pool_a = [tracks_by_id[tid] for tid in web_b4_ids if tid in a_ids]
     pool_b = [tracks_by_id[tid] for tid in web_b4_ids if tid in b_ids]
 
-    ordered_dp = bv.greedy_chain(tracks_by_id["09-de-groovy"], pool_dp_all)
-    ordered_a = bv.greedy_chain(ordered_dp[-1], pool_a)
+    ordered_a = bv.greedy_chain(tracks_by_id["09-de-groovy"], pool_a)
     ordered_b = bv.greedy_chain(tracks_by_id["10-voyage-voyage"], pool_b)
 
     local_blocks = json.loads(json.dumps(web_cat["blocks"]))
@@ -517,7 +481,6 @@ def main():
         if blk["id"] == 4:
             blk["trackIds"] = (
                 ["08-de-noche", "09-de-groovy"]
-                + [t["id"] for t in ordered_dp]
                 + [t["id"] for t in ordered_a]
                 + ["10-voyage-voyage"]
                 + [t["id"] for t in ordered_b]
@@ -550,10 +513,13 @@ def main():
         f.write(raw_json)
 
     # Validate 100% of files and counts
-    assert len(ordered_tracks) == 80, f"Expected 80 local tracks, got {len(ordered_tracks)}"
+    assert len(ordered_tracks) == 47, f"Expected 47 local tracks, got {len(ordered_tracks)}"
     assert len(interludes) == 13, f"Expected 13 local interludes, got {len(interludes)}"
     local_b4 = next(b for b in local_blocks if b["id"] == 4)
-    assert len(local_b4["trackIds"]) == 66, f"Expected 66 B4 tracks, got {len(local_b4['trackIds'])}"
+    assert len(local_b4["trackIds"]) == 33, f"Expected 33 B4 tracks, got {len(local_b4['trackIds'])}"
+    assert not any("b4-dp-" in tid or "b4-wk-" in tid for tid in local_b4["trackIds"]), "Daft Punk/Weeknd leftovers in B4"
+    local_b1 = next(b for b in local_blocks if b["id"] == 1)
+    assert local_b1["trackIds"] == ["01-nutcracker", "03-enfant-tambour", "02-vive-le-vent"], f"Unexpected B1: {local_b1['trackIds']}"
     local_b3 = next(b for b in local_blocks if b["id"] == 3)
     assert local_b3["trackIds"] == ["05-voila", "06-la-vie-en-rose", "07-ces-mots-stupides"], f"Unexpected B3: {local_b3['trackIds']}"
     assert "b6-no-rompas-mas" not in tracks_by_id, "Removed track b6-no-rompas-mas present"

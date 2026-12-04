@@ -99,6 +99,15 @@ export function initSnowCanvas(canvas, getMotionState) {
 
   let lastTs = performance.now();
   let lastDrawTs = 0;
+  const guideModalEl = document.getElementById("guide-modal");
+  const metaModalEl = document.getElementById("meta-modal");
+
+  function isSnowPaused() {
+    if (document.body.classList.contains("has-fullscreen")) return true;
+    if (guideModalEl && !guideModalEl.classList.contains("hidden")) return true;
+    if (metaModalEl && !metaModalEl.classList.contains("hidden")) return true;
+    return false;
+  }
 
   function scheduleNext() {
     if (rafId !== null || document.hidden) return;
@@ -109,13 +118,14 @@ export function initSnowCanvas(canvas, getMotionState) {
     rafId = null;
     if (document.hidden) return;
 
-    if (document.body.classList.contains("has-fullscreen")) {
+    if (isSnowPaused()) {
       lastTs = ts;
-      scheduleNext();
+      lastDrawTs = ts;
+      setTimeout(scheduleNext, 220);
       return;
     }
 
-    const minStepMs = width <= 900 ? 48 : 34;
+    const minStepMs = width <= 900 ? 55 : 42;
     if (ts - lastDrawTs < minStepMs) {
       scheduleNext();
       return;

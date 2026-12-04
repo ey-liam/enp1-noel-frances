@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=20";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=20";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=20";
-import { renderStructuredProgram } from "./program-view.js?v=20";
+import { SPEED_STEPS } from "./engine.js?v=23";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=23";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=23";
+import { renderStructuredProgram } from "./program-view.js?v=23";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -175,16 +175,10 @@ export class PracticeUI {
       this.app.dj.playOrResume();
     });
     this.el.btnPrev.addEventListener("click", () => {
-      this.app.engine.ensureContext(true);
-      this.loopA = null;
-      this.loopB = null;
-      this.app.dj.skipToPrev();
+      this.app.skipPrev();
     });
     this.el.btnNext.addEventListener("click", () => {
-      this.app.engine.ensureContext(true);
-      this.loopA = null;
-      this.loopB = null;
-      this.app.dj.skipToNext();
+      this.app.skipNext();
     });
     this.el.btnBack10.addEventListener("click", () => {
       this.app.engine.ensureContext(true);
@@ -1113,7 +1107,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=20`);
+      const resp = await fetch(`./${song.lrc}?v=23`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

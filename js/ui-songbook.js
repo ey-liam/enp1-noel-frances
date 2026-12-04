@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=20";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=20";
-import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=20";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=23";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=23";
+import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=23";
 
 export class SongbookUI {
   constructor(app) {
@@ -120,7 +120,7 @@ export class SongbookUI {
     }
     if (!this.selectedTrack) {
       const initial =
-        cat.tracks.find((t) => t.id === "02-vive-le-vent") ||
+        cat.tracks.find((t) => t.id === "03-enfant-tambour") ||
         cat.tracks.find((t) => Boolean(t.lrc)) ||
         cat.tracks[0];
       this.openTrack(initial, { fromUserClick: false });
@@ -227,7 +227,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=20`);
+      const resp = await fetch(`./${track.lrc}?v=23`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;

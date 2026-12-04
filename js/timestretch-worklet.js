@@ -16,6 +16,7 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
 
     this.winUp = new Float32Array(0);
     this.winDown = new Float32Array(0);
+    this.refMono = new Float32Array(0);
     this.outL = [];
     this.outR = [];
     this.tailL = [];
@@ -45,14 +46,15 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
   initGeometry(sr, nStems) {
     this.sr = Math.max(8000, sr || 44100);
     this.nStems = nStems;
-    this.seqLen = Math.max(256, Math.round(this.sr * 0.044));
-    this.ovLen = Math.max(64, Math.round(this.sr * 0.014));
-    const seekLen = Math.max(128, Math.round(this.sr * 0.016));
+    this.seqLen = Math.max(256, Math.round(this.sr * 0.054));
+    this.ovLen = Math.max(64, Math.round(this.sr * 0.020));
+    const seekLen = Math.max(128, Math.round(this.sr * 0.020));
     this.seekHalf = seekLen >> 1;
     this.hopOut = Math.max(128, this.seqLen - this.ovLen);
 
     this.winUp = new Float32Array(this.ovLen);
     this.winDown = new Float32Array(this.ovLen);
+    this.refMono = new Float32Array(this.ovLen);
     for (let i = 0; i < this.ovLen; i++) {
       const w = 0.5 * (1 - Math.cos((Math.PI * i) / this.ovLen));
       this.winUp[i] = w;
@@ -163,6 +165,7 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
         this.disposed = true;
         this.playing = false;
         this.stems = null;
+        this.refMono = new Float32Array(0);
         this.outL = [];
         this.outR = [];
         this.tailL = [];
@@ -170,11 +173,6 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
         break;
       }
     }
-  }
-
-  sampleAt(arr, idx) {
-    if (idx < 0 || idx >= this.length) return 0;
-    return arr[idx];
   }
 
   produceWsolaBlock() {
@@ -227,14 +225,20 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
 
     const maxCand = len > this.seqLen ? len - this.seqLen : Math.max(0, len - ovLen - 1);
     const nomInt = Math.round(this.nominalPos);
-    const refL = this.tailL[0];
+    const tlL0 = this.tailL[0];
+    const tlR0 = this.tailR[0];
+    const refMono = this.refMono;
+    for (let k = 0; k < ovLen; k++) {
+      refMono[k] = (tlL0[k] + tlR0[k]) * 0.5;
+    }
     const searchL = stems[0].l;
+    const searchR = stems[0].r;
     const half = this.seekHalf;
 
     let bestDelta = 0;
     let bestScore = -1e30;
 
-    // Busqueda gruesa cada 2 muestras
+    // Busqueda gruesa cada 2 muestras sobre suma mono
     for (let d = -half; d <= half; d += 2) {
       let cand = nomInt + d;
       if (cand < 0) cand = 0;
@@ -242,8 +246,9 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
       let dot = 0;
       let eCand = 1e-12;
       for (let k = 0; k < ovLen; k += 4) {
-        const x = refL[k];
-        const y = cand + k < len ? searchL[cand + k] : 0;
+        const p = cand + k;
+        const x = refMono[k];
+        const y = p < len ? (searchL[p] + searchR[p]) * 0.5 : 0;
         dot += x * y;
         eCand += y * y;
       }
@@ -264,8 +269,9 @@ class NoelWsolaDeckProcessor extends AudioWorkletProcessor {
       let dot = 0;
       let eCand = 1e-12;
       for (let k = 0; k < ovLen; k += 4) {
-        const x = refL[k];
-        const y = cand + k < len ? searchL[cand + k] : 0;
+        const p = cand + k;
+        const x = refMono[k];
+        const y = p < len ? (searchL[p] + searchR[p]) * 0.5 : 0;
         dot += x * y;
         eCand += y * y;
       }

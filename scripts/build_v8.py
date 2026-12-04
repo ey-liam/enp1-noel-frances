@@ -211,13 +211,8 @@ WEB_DP_INTERLUDES = [
     ("int-dp-funk-ad", "16. Daft Punk - Funk Ad.flac", "Break Disco · Entrada Gran Cierre", True),
 ]
 
-WEB_DP_B4_TRACKS = [
-    ("b4-dp-one-more-time", "01. Daft Punk - One More Time.flac", "French Touch · Fiesta"),
-    ("b4-dp-hbfs", "04. Daft Punk - Harder Better Faster Stronger.flac", "French Touch · Electro"),
-    ("b4-dp-aerodynamic", "02. Daft Punk - Aerodynamic.flac", "French Touch · Fiesta"),
-    ("b4-dp-i-feel-it-coming", "Daft Punk - I Feel It Coming [feat. Daft Punk].flac", "French Pop · Baile"),
-    ("b4-dp-starboy", "Daft Punk - Starboy [Explicit].flac", "French Pop · Baile"),
-]
+# Bloque 4 ya no incluye el set de Daft Punk / The Weeknd (v23).
+WEB_DP_B4_TRACKS = []
 
 B6_TRACKS = [
     ("b6-el-sonidito", "Hechizeros Band - El Sonidito.flac", "Calentamiento Cierre"),
@@ -1181,12 +1176,10 @@ def main():
         detected_table[sid] = dec
         pool_dp.append(t)
 
-    ordered_dp = greedy_chain(tracks_by_id["09-de-groovy"], pool_dp)
-    ordered_a = greedy_chain(ordered_dp[-1], pool_a)
+    ordered_a = greedy_chain(tracks_by_id["09-de-groovy"], pool_a)
     ordered_b = greedy_chain(tracks_by_id["10-voyage-voyage"], pool_b)
     block_lookup[4]["trackIds"] = (
         ["08-de-noche", "09-de-groovy"]
-        + [t["id"] for t in ordered_dp]
         + [t["id"] for t in ordered_a]
         + ["10-voyage-voyage"]
         + [t["id"] for t in ordered_b]
@@ -1247,7 +1240,7 @@ def main():
             ordered_tracks.append(t)
 
     out_catalog = {
-        "version": 11,
+        "version": 23,
         "eventTitle": "Festival Navideño de Francés · ENP 1",
         "eventDate": "Martes 8 de diciembre",
         "blocks": BLOCK_DEFS,
@@ -1261,7 +1254,7 @@ def main():
 
     # 6. Strict validations
     all_ids = {t["id"] for t in ordered_tracks}
-    assert len(ordered_tracks) == 52, f"Expected 52 tracks, got {len(ordered_tracks)}"
+    assert len(ordered_tracks) == 47, f"Expected 47 tracks, got {len(ordered_tracks)}"
     assert len(interludes) == 5, f"Expected 5 interludes, got {len(interludes)}"
     for blk in BLOCK_DEFS:
         for tid in blk["trackIds"]:

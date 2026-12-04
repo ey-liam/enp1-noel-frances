@@ -1,7 +1,7 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=20";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=20";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=20";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=20";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=23";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=23";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=23";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=23";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -130,13 +130,11 @@ export class FullscreenUI {
     });
     this.el.btnPrev.addEventListener("click", () => {
       this.bumpIdle();
-      this.app.engine.ensureContext(true);
-      this.app.dj.skipToPrev();
+      this.app.skipPrev();
     });
     this.el.btnNext.addEventListener("click", () => {
       this.bumpIdle();
-      this.app.engine.ensureContext(true);
-      this.app.dj.skipToNext();
+      this.app.skipNext();
     });
     this.el.btnMixNow.addEventListener("click", () => {
       this.bumpIdle();
@@ -446,7 +444,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=20`);
+          const resp = await fetch(`./${song.lrc}?v=23`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;

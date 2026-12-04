@@ -1,5 +1,5 @@
 {
-  "version": 20,
+  "version": 23,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
   "eventDate": "Martes 8 de diciembre",
   "blocks": [
@@ -21,8 +21,8 @@
       },
       "trackIds": [
         "01-nutcracker",
-        "02-vive-le-vent",
-        "03-enfant-tambour"
+        "03-enfant-tambour",
+        "02-vive-le-vent"
       ]
     },
     {
@@ -89,11 +89,6 @@
       "trackIds": [
         "08-de-noche",
         "09-de-groovy",
-        "b4-dp-aerodynamic",
-        "b4-dp-one-more-time",
-        "b4-dp-hbfs",
-        "b4-dp-i-feel-it-coming",
-        "b4-dp-starboy",
         "b4-17-anos",
         "b4-las-maravillas",
         "b4-mis-sentimientos",
@@ -531,8 +526,86 @@
       }
     },
     {
-      "id": "02-vive-le-vent",
+      "id": "03-enfant-tambour",
       "order": 2,
+      "block": 1,
+      "blockTitle": "Bloque 1 · Apertura y Coro Francés",
+      "role": "Coro completo",
+      "title": "L'Enfant Au Tambour",
+      "artist": "Nana Mouskouri",
+      "album": "Les Plus Beaux Noels Du Monde",
+      "year": "2000",
+      "date": "2000-01-01",
+      "label": "Universal Music Division Mercury Records",
+      "copyright": "℗ This Compilation 2000 Mercury Music Group © 2000 Mercury Music Group",
+      "bpm": "134",
+      "key": "Fa mayor (F)",
+      "metronome": null,
+      "sourceFormat": "44.1 kHz · 16-bit FLAC",
+      "duration": 169.12,
+      "accent": "#1872a1",
+      "cover": "assets/covers/03-enfant-tambour.jpg",
+      "lrc": "data/lyrics/03-enfant-tambour.lrc",
+      "hasPhonetics": true,
+      "credits": [],
+      "defaultPreset": {
+        "inst": 100,
+        "back": 75,
+        "lead": 40
+      },
+      "stems": [
+        {
+          "key": "inst",
+          "label": "Instrumental",
+          "src": "assets/audio/mp3/03-enfant-tambour/inst.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/03-enfant-tambour/inst.flac?v=5",
+          "defaultGain": 100
+        },
+        {
+          "key": "back",
+          "label": "Voces de Fondo",
+          "src": "assets/audio/mp3/03-enfant-tambour/back.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/03-enfant-tambour/back.flac?v=5",
+          "defaultGain": 75
+        },
+        {
+          "key": "lead",
+          "label": "Voz Principal",
+          "src": "assets/audio/mp3/03-enfant-tambour/lead.mp3?v=5",
+          "srcHifi": "assets/audio/hifi/03-enfant-tambour/lead.flac?v=5",
+          "defaultGain": 40
+        }
+      ],
+      "kind": "song",
+      "hasHifi": true,
+      "analysis": {
+        "bpm": 137.15,
+        "beat0": 0.232,
+        "beatSync": false,
+        "camelot": "7B",
+        "keyName": "Fa mayor (F)",
+        "energy": 0.474,
+        "lufs": -14.5,
+        "gainDb": 0.5,
+        "audioStart": 0.141,
+        "audioEnd": 167.877,
+        "cueIn": 0.232,
+        "cueOutFull": 166.473,
+        "cueOutQuick": 96.477,
+        "cueOutShort": 96.477,
+        "chorus": [
+          5.18,
+          54.9,
+          104.18
+        ]
+      },
+      "midi": {
+        "maintenance": true
+      }
+    },
+    {
+      "id": "02-vive-le-vent",
+      "order": 3,
       "block": 1,
       "blockTitle": "Bloque 1 · Apertura y Coro Francés",
       "role": "Coro completo",
@@ -609,84 +682,6 @@
           117.75,
           146.98,
           159.15
-        ]
-      },
-      "midi": {
-        "maintenance": true
-      }
-    },
-    {
-      "id": "03-enfant-tambour",
-      "order": 3,
-      "block": 1,
-      "blockTitle": "Bloque 1 · Apertura y Coro Francés",
-      "role": "Coro completo",
-      "title": "L'Enfant Au Tambour",
-      "artist": "Nana Mouskouri",
-      "album": "Les Plus Beaux Noels Du Monde",
-      "year": "2000",
-      "date": "2000-01-01",
-      "label": "Universal Music Division Mercury Records",
-      "copyright": "℗ This Compilation 2000 Mercury Music Group © 2000 Mercury Music Group",
-      "bpm": "134",
-      "key": "Fa mayor (F)",
-      "metronome": null,
-      "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 169.12,
-      "accent": "#1872a1",
-      "cover": "assets/covers/03-enfant-tambour.jpg",
-      "lrc": "data/lyrics/03-enfant-tambour.lrc",
-      "hasPhonetics": true,
-      "credits": [],
-      "defaultPreset": {
-        "inst": 100,
-        "back": 75,
-        "lead": 40
-      },
-      "stems": [
-        {
-          "key": "inst",
-          "label": "Instrumental",
-          "src": "assets/audio/mp3/03-enfant-tambour/inst.mp3?v=5",
-          "srcHifi": "assets/audio/hifi/03-enfant-tambour/inst.flac?v=5",
-          "defaultGain": 100
-        },
-        {
-          "key": "back",
-          "label": "Voces de Fondo",
-          "src": "assets/audio/mp3/03-enfant-tambour/back.mp3?v=5",
-          "srcHifi": "assets/audio/hifi/03-enfant-tambour/back.flac?v=5",
-          "defaultGain": 75
-        },
-        {
-          "key": "lead",
-          "label": "Voz Principal",
-          "src": "assets/audio/mp3/03-enfant-tambour/lead.mp3?v=5",
-          "srcHifi": "assets/audio/hifi/03-enfant-tambour/lead.flac?v=5",
-          "defaultGain": 40
-        }
-      ],
-      "kind": "song",
-      "hasHifi": true,
-      "analysis": {
-        "bpm": 137.15,
-        "beat0": 0.232,
-        "beatSync": false,
-        "camelot": "7B",
-        "keyName": "Fa mayor (F)",
-        "energy": 0.474,
-        "lufs": -14.5,
-        "gainDb": 0.5,
-        "audioStart": 0.141,
-        "audioEnd": 167.877,
-        "cueIn": 0.232,
-        "cueOutFull": 166.473,
-        "cueOutQuick": 96.477,
-        "cueOutShort": 96.477,
-        "chorus": [
-          5.18,
-          54.9,
-          104.18
         ]
       },
       "midi": {
@@ -1247,276 +1242,6 @@
         "cueOutFull": 153.967,
         "cueOutQuick": 153.967,
         "cueOutShort": 110.688,
-        "chorus": []
-      }
-    },
-    {
-      "id": "b4-dp-aerodynamic",
-      "kind": "song",
-      "order": 11,
-      "block": 4,
-      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
-      "role": "French Touch · Fiesta",
-      "title": "Aerodynamic",
-      "artist": "Daft Punk",
-      "album": "Discovery",
-      "year": "2001",
-      "date": "2001-03-12",
-      "label": "Daft Life Ltd./ADA France",
-      "copyright": "℗© 2001 Daft Life Limited",
-      "bpm": "123",
-      "key": "Re mayor (D)",
-      "metronome": null,
-      "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 212.55,
-      "accent": "#9f7a19",
-      "cover": "assets/covers/b4-dp-aerodynamic.jpg",
-      "lrc": null,
-      "hasPhonetics": false,
-      "hasHifi": false,
-      "credits": [],
-      "defaultPreset": {
-        "mix": 100
-      },
-      "stems": [
-        {
-          "key": "mix",
-          "label": "Pista completa",
-          "src": "assets/audio/mp3/b4-dp-aerodynamic/mix.mp3?v=8",
-          "defaultGain": 100
-        }
-      ],
-      "analysis": {
-        "bpm": 122.89,
-        "beat0": 1.697,
-        "beatSync": true,
-        "camelot": "10B",
-        "keyName": "Re mayor (D)",
-        "energy": 0.735,
-        "lufs": -10.9,
-        "gainDb": -3.7,
-        "audioStart": 0.303,
-        "audioEnd": 210.07,
-        "cueIn": 1.697,
-        "cueOutFull": 206.758,
-        "cueOutQuick": 171.605,
-        "cueOutShort": 113.016,
-        "chorus": []
-      }
-    },
-    {
-      "id": "b4-dp-one-more-time",
-      "kind": "song",
-      "order": 12,
-      "block": 4,
-      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
-      "role": "French Touch · Fiesta",
-      "title": "One More Time",
-      "artist": "Daft Punk",
-      "album": "Discovery",
-      "year": "2001",
-      "date": "2001-03-12",
-      "label": "Daft Life Ltd./ADA France",
-      "copyright": "℗© 2001 Daft Life Limited",
-      "bpm": "123",
-      "key": "Re mayor (D)",
-      "metronome": null,
-      "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 320.36,
-      "accent": "#9f7a19",
-      "cover": "assets/covers/b4-dp-one-more-time.jpg",
-      "lrc": null,
-      "hasPhonetics": false,
-      "hasHifi": false,
-      "credits": [],
-      "defaultPreset": {
-        "mix": 100
-      },
-      "stems": [
-        {
-          "key": "mix",
-          "label": "Pista completa",
-          "src": "assets/audio/mp3/b4-dp-one-more-time/mix.mp3?v=8",
-          "defaultGain": 100
-        }
-      ],
-      "analysis": {
-        "bpm": 122.89,
-        "beat0": 0.511,
-        "beatSync": true,
-        "camelot": "10B",
-        "keyName": "Re mayor (D)",
-        "energy": 0.839,
-        "lufs": -12.3,
-        "gainDb": -2.3,
-        "audioStart": 0.066,
-        "audioEnd": 318.976,
-        "cueIn": 0.511,
-        "cueOutFull": 316.892,
-        "cueOutQuick": 174.325,
-        "cueOutShort": 111.83,
-        "chorus": []
-      }
-    },
-    {
-      "id": "b4-dp-hbfs",
-      "kind": "song",
-      "order": 13,
-      "block": 4,
-      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
-      "role": "French Touch · Electro",
-      "title": "Harder Better Faster Stronger",
-      "artist": "Daft Punk",
-      "album": "Discovery",
-      "year": "2001",
-      "date": "2001-03-12",
-      "label": "Daft Life Ltd./ADA France",
-      "copyright": "℗© 2001 Daft Life Limited",
-      "bpm": "123",
-      "key": "Fa# menor (F#m)",
-      "metronome": null,
-      "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 226.41,
-      "accent": "#9f7a19",
-      "cover": "assets/covers/b4-dp-hbfs.jpg",
-      "lrc": null,
-      "hasPhonetics": false,
-      "hasHifi": false,
-      "credits": [],
-      "defaultPreset": {
-        "mix": 100
-      },
-      "stems": [
-        {
-          "key": "mix",
-          "label": "Pista completa",
-          "src": "assets/audio/mp3/b4-dp-hbfs/mix.mp3?v=8",
-          "defaultGain": 100
-        }
-      ],
-      "analysis": {
-        "bpm": 123.48,
-        "beat0": 1.876,
-        "beatSync": true,
-        "camelot": "11A",
-        "keyName": "Fa# menor (F#m)",
-        "energy": 0.751,
-        "lufs": -12.0,
-        "gainDb": -2.8,
-        "audioStart": 1.059,
-        "audioEnd": 223.876,
-        "cueIn": 1.876,
-        "cueOutFull": 223.45,
-        "cueOutQuick": 172.916,
-        "cueOutShort": 108.776,
-        "chorus": []
-      }
-    },
-    {
-      "id": "b4-dp-i-feel-it-coming",
-      "kind": "song",
-      "order": 14,
-      "block": 4,
-      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
-      "role": "French Pop · Baile",
-      "title": "I Feel It Coming [feat. Daft Punk]",
-      "artist": "The Weeknd; Daft Punk",
-      "album": "Starboy",
-      "year": "2016",
-      "date": "2016-11-25",
-      "label": "The Weeknd/Lyric",
-      "copyright": "℗© 2016 The Weeknd XO, Inc., Manufactured and Marketed by Republic Records, a Division of UMG Recordings, Inc.",
-      "bpm": "93",
-      "key": "Fa mayor (F)",
-      "metronome": null,
-      "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 269.19,
-      "accent": "#931634",
-      "cover": "assets/covers/b4-dp-i-feel-it-coming.jpg",
-      "lrc": null,
-      "hasPhonetics": false,
-      "hasHifi": false,
-      "credits": [],
-      "defaultPreset": {
-        "mix": 100
-      },
-      "stems": [
-        {
-          "key": "mix",
-          "label": "Pista completa",
-          "src": "assets/audio/mp3/b4-dp-i-feel-it-coming/mix.mp3?v=8",
-          "defaultGain": 100
-        }
-      ],
-      "analysis": {
-        "bpm": 93.0,
-        "beat0": 0.78,
-        "beatSync": true,
-        "camelot": "7B",
-        "keyName": "Fa mayor (F)",
-        "energy": 0.911,
-        "lufs": -7.4,
-        "gainDb": -6.6,
-        "audioStart": 0.203,
-        "audioEnd": 266.733,
-        "cueIn": 0.78,
-        "cueOutFull": 251.103,
-        "cueOutQuick": 168.522,
-        "cueOutShort": 101.425,
-        "chorus": []
-      }
-    },
-    {
-      "id": "b4-dp-starboy",
-      "kind": "song",
-      "order": 15,
-      "block": 4,
-      "blockTitle": "Bloque 4 · Pista de Baile, Botargas y Rifa",
-      "role": "French Pop · Baile",
-      "title": "Starboy [Explicit]",
-      "artist": "The Weeknd; Daft Punk",
-      "album": "Starboy",
-      "year": "2016",
-      "date": "2016-11-25",
-      "label": "The Weeknd/Lyric",
-      "copyright": "℗© 2016 The Weeknd XO, Inc., Manufactured and Marketed by Republic Records, a Division of UMG Recordings, Inc.",
-      "bpm": "93",
-      "key": "Do mayor (C)",
-      "metronome": null,
-      "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 230.45,
-      "accent": "#931634",
-      "cover": "assets/covers/b4-dp-starboy.jpg",
-      "lrc": null,
-      "hasPhonetics": false,
-      "hasHifi": false,
-      "credits": [],
-      "defaultPreset": {
-        "mix": 100
-      },
-      "stems": [
-        {
-          "key": "mix",
-          "label": "Pista completa",
-          "src": "assets/audio/mp3/b4-dp-starboy/mix.mp3?v=8",
-          "defaultGain": 100
-        }
-      ],
-      "analysis": {
-        "bpm": 93.0,
-        "beat0": 0.753,
-        "beatSync": true,
-        "camelot": "8B",
-        "keyName": "Do mayor (C)",
-        "energy": 0.911,
-        "lufs": -7.7,
-        "gainDb": -6.3,
-        "audioStart": 0.814,
-        "audioEnd": 227.292,
-        "cueIn": 0.753,
-        "cueOutFull": 222.688,
-        "cueOutQuick": 163.334,
-        "cueOutShort": 103.979,
         "chorus": []
       }
     },

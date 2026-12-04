@@ -1,4 +1,4 @@
-import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=20";
+import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=23";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 
@@ -82,6 +82,7 @@ export class DJController {
     this.voteResolvedTrackId = null;
 
     this.monitorId = null;
+    this._timingCache = null;
     this.onStateChange = null;
     this.onVoteChange = null;
 
@@ -164,11 +165,14 @@ export class DJController {
     return blk.trackIds.slice(idx + 1);
   }
 
-  getTransitionStartTime(track, cfg, nextTrack = null) {
+  getTransitionTiming(track, cfg, nextTrack = null) {
     const an = track?.analysis;
-    if (!an) return track?.duration || 0;
+    if (!an) {
+      const dur = track?.duration || 0;
+      return { Ts: dur, rampStart: dur };
+    }
     const endPos = this.getSegmentEnd(track, cfg);
-    if (!this.mixes) return endPos;
+    if (!this.mixes) return { Ts: endPos, rampStart: endPos };
     const isQuick = this.getEffectiveSegment(track, cfg) === "quick";
     const segStart = isQuick ? (an.cueIn || 0) : 0;
     const targetNext = nextTrack === undefined ? null : (nextTrack || this.getUpNextTrack());
@@ -176,32 +180,32 @@ export class DJController {
       this.activeInterludeTargetBlockId != null
         ? this.getBlock(this.activeInterludeTargetBlockId)
         : this.getBlock(this.currentBlockId);
-    const plan = computeTransitionPlan(track, targetNext, cfg, this.fxMode, {
+    const inSegment = targetNext ? this.getEffectiveSegment(targetNext, nextBlk.transition) : "full";
+    const deck = this.engine.activeDeck?.track?.id === track.id ? this.engine.activeDeck : null;
+    const rateKey = Math.round((deck ? deck.currentRate() : 1.0) * 1000);
+    const cacheKey = `${track.id}|${targetNext?.id || ""}|${this.fxMode}|${this.b4Length}|${isQuick ? 1 : 0}|${inSegment}|${Math.round(endPos * 100)}|${rateKey}`;
+    if (this._timingCache?.key === cacheKey) {
+      return this._timingCache.val;
+    }
+    const plan = computeTransitionPlan(deck || track, targetNext, cfg, this.fxMode, {
       outEndOverride: endPos,
       segStart,
-      inSegment: targetNext ? this.getEffectiveSegment(targetNext, nextBlk.transition) : "full",
+      inSegment,
     });
-    return plan.Ts ?? endPos;
+    const val = {
+      Ts: plan.Ts ?? endPos,
+      rampStart: plan.rampStart ?? plan.Ts ?? endPos,
+    };
+    this._timingCache = { key: cacheKey, val };
+    return val;
+  }
+
+  getTransitionStartTime(track, cfg, nextTrack = null) {
+    return this.getTransitionTiming(track, cfg, nextTrack).Ts;
   }
 
   getRampStartTime(track, cfg, nextTrack = null) {
-    const an = track?.analysis;
-    if (!an) return track?.duration || 0;
-    const endPos = this.getSegmentEnd(track, cfg);
-    if (!this.mixes) return endPos;
-    const isQuick = this.getEffectiveSegment(track, cfg) === "quick";
-    const segStart = isQuick ? (an.cueIn || 0) : 0;
-    const targetNext = nextTrack === undefined ? null : (nextTrack || this.getUpNextTrack());
-    const nextBlk =
-      this.activeInterludeTargetBlockId != null
-        ? this.getBlock(this.activeInterludeTargetBlockId)
-        : this.getBlock(this.currentBlockId);
-    const plan = computeTransitionPlan(track, targetNext, cfg, this.fxMode, {
-      outEndOverride: endPos,
-      segStart,
-      inSegment: targetNext ? this.getEffectiveSegment(targetNext, nextBlk.transition) : "full",
-    });
-    return plan.rampStart ?? plan.Ts ?? endPos;
+    return this.getTransitionTiming(track, cfg, nextTrack).rampStart;
   }
 
   getTransitionPlanPreview(track, cfg, nextTrack = null) {
@@ -789,6 +793,17 @@ export class DJController {
     const shouldPlay = autoPlay === null ? Boolean(this.engine.activeDeck?.isPlaying) : autoPlay;
     const nextTrack = this.getUpNextTrack();
     if (!nextTrack) {
+      const nextBlkId = this.currentBlockId + 1;
+      if (this.mode !== "live") {
+        if (nextBlkId > 6) {
+          this.eventFinished = true;
+          this.engine.activeDeck?.pause();
+          this.emitState();
+          return;
+        }
+        await this.selectBlockStart(nextBlkId, shouldPlay);
+        return;
+      }
       await this.prepareInterludeOrNextBlock(this.currentBlockId);
       return;
     }
@@ -987,8 +1002,7 @@ export class DJController {
 
     // Check vote auto-trigger 30s before Ts in Bloque 4
     const nextTrack = this.getUpNextTrack();
-    const ts = this.getTransitionStartTime(track, cfg, nextTrack);
-    const rampStart = this.getRampStartTime(track, cfg, nextTrack);
+    const { Ts: ts, rampStart } = this.getTransitionTiming(track, cfg, nextTrack);
     const timeToTs = (ts - curPos) / Math.max(0.1, rate);
     const timeToRamp = (rampStart - curPos) / Math.max(0.1, rate);
 
