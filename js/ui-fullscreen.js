@@ -1,7 +1,10 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=28";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=28";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=28";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=28";
+import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=30";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=30";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=30";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=30";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=30";
+
+const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -25,12 +28,12 @@ export class FullscreenUI {
     this.isScrubbing = false;
     this.scrubOffset = 0;
     this.midiVisVisible = true;
-    this.spectrumVisible = false;
-    this.spectrumKeys = [];
-    this.spectrumDeck = null;
-    this.spectrumTaps = null;
-    this._lastSpectrumDraw = 0;
-    this._spectrumLegendSig = "";
+    this.waveformPref = loadSimpleStorage(STORAGE_FS_WAVE_KEY) !== "0";
+    this.waveformVisible = this.waveformPref;
+    this.waveformKeys = [];
+    this.waveformDeck = null;
+    this._lastWaveformDraw = 0;
+    this._waveformLegendSig = "";
     this._lastFsMidiSig = "";
     this._tlCache = {};
     this._zoneCache = {};
@@ -43,15 +46,22 @@ export class FullscreenUI {
       title: document.getElementById("fs-title"),
       sub: document.getElementById("fs-sub"),
       btnMidiVis: document.getElementById("fs-btn-midi-vis"),
-      btnSpectrum: document.getElementById("fs-btn-spectrum"),
-      spectrumWrap: document.getElementById("fs-spectrum-wrap"),
-      spectrumCanvas: document.getElementById("fs-spectrum-canvas"),
-      spectrumLegend: document.getElementById("fs-spectrum-legend"),
-      spectrumStatus: document.getElementById("fs-spectrum-status"),
+      optionsMenu: document.getElementById("fs-options-menu"),
+      volumeMenu: document.getElementById("fs-volume-menu"),
+      btnWaveform: document.getElementById("fs-btn-waveform"),
+      btnWaveformQuick: document.getElementById("fs-btn-waveform-quick"),
+      waveformStage: document.getElementById("fs-waveform-stage"),
+      waveformCanvas: document.getElementById("fs-waveform-canvas"),
+      waveformLegend: document.getElementById("fs-waveform-legend"),
+      waveformStatus: document.getElementById("fs-waveform-status"),
       btnPhonetics: document.getElementById("fs-btn-phonetics"),
       btnInterlude: document.getElementById("fs-btn-interlude"),
       btnClose: document.getElementById("fs-close"),
       mixHud: document.getElementById("fs-mix-hud"),
+      practiceBlockCard: document.getElementById("fs-practice-block-card"),
+      practiceBlockMsg: document.getElementById("fs-prac-block-msg"),
+      btnPracticeStay: document.getElementById("fs-btn-prac-stay"),
+      btnPracticeNext: document.getElementById("fs-btn-prac-next"),
       mixIdle: document.getElementById("fs-mix-idle"),
       nextTitle: document.getElementById("fs-next-title"),
       mixCountdown: document.getElementById("fs-mix-countdown"),
@@ -124,19 +134,8 @@ export class FullscreenUI {
       this.midiVisVisible = !this.midiVisVisible;
       this.syncMidiVisualizer(this.displayedSong());
     });
-    this.el.btnSpectrum?.addEventListener("click", () => {
-      if (this.spectrumKeys.length < 2) return;
-      this.bumpIdle();
-      this.spectrumVisible = !this.spectrumVisible;
-      this.el.btnSpectrum.setAttribute("aria-pressed", this.spectrumVisible ? "true" : "false");
-      this.el.spectrumWrap?.classList.toggle("hidden", !this.spectrumVisible);
-      if (this.spectrumVisible) {
-        this.syncSpectrumDeck();
-        this.drawSpectrum(performance.now(), true);
-      } else {
-        this.releaseSpectrumDeck();
-      }
-    });
+    this.el.btnWaveform?.addEventListener("click", () => this.toggleWaveform());
+    this.el.btnWaveformQuick?.addEventListener("click", () => this.toggleWaveform());
     this.el.btnPhonetics.addEventListener("click", () => {
       this.bumpIdle();
       this.app.togglePhonetics();
@@ -146,6 +145,31 @@ export class FullscreenUI {
       this.bumpIdle();
       this.app.engine.ensureContext(true);
       this.app.dj.playInterludeNow();
+      this.closeOptionsMenu();
+    });
+    this.el.btnPracticeNext?.addEventListener("click", () => {
+      this.bumpIdle();
+      this.app.engine.ensureContext(true);
+      this.app.dj.confirmPracticeNextBlock();
+    });
+    this.el.btnPracticeStay?.addEventListener("click", () => {
+      this.bumpIdle();
+      this.app.dj.dismissPracticeBlockPrompt();
+    });
+
+    this.el.optionsMenu?.addEventListener("toggle", () => {
+      if (this.el.optionsMenu.open) {
+        this.closeVolumeMenu();
+        this.setDrawerOpen(false);
+      }
+      this.bumpIdle();
+    });
+    this.el.volumeMenu?.addEventListener("toggle", () => {
+      if (this.el.volumeMenu.open) {
+        this.closeOptionsMenu();
+        this.setDrawerOpen(false);
+      }
+      this.bumpIdle();
     });
     this.el.btnPlay.addEventListener("click", () => {
       this.bumpIdle();
@@ -181,9 +205,12 @@ export class FullscreenUI {
       this.app.showToast(FX_LONG_LABELS[next]);
     });
     this.el.btnMixer.addEventListener("click", () => {
-      this.drawerOpen = !this.drawerOpen;
-      this.el.mixerDrawer.classList.toggle("hidden", !this.drawerOpen);
-      this.el.btnMixer.setAttribute("aria-pressed", this.drawerOpen ? "true" : "false");
+      const nextOpen = !this.drawerOpen;
+      if (nextOpen) {
+        this.closeOptionsMenu();
+        this.closeVolumeMenu();
+      }
+      this.setDrawerOpen(nextOpen);
       this.bumpIdle();
     });
     this.el.btnLrcMinus?.addEventListener("click", () => {
@@ -201,12 +228,23 @@ export class FullscreenUI {
       this.tick(this.app.currentPosition(), true);
     });
 
+    // Cerrar popovers al tocar fuera de ellos
+    this.el.modal.addEventListener("pointerdown", (e) => {
+      if (this.el.optionsMenu?.open && !e.target.closest("#fs-options-menu")) {
+        this.closeOptionsMenu();
+      }
+      if (this.el.volumeMenu?.open && !e.target.closest("#fs-volume-menu")) {
+        this.closeVolumeMenu();
+      }
+      this.bumpIdle();
+    }, { passive: true });
+
     // Tap empty background to toggle controls
     this.el.modal.addEventListener("click", (e) => {
-      if (e.target.closest(".fs-line, .fs-top, #fs-mix-hud, #fs-midi-roll-wrap, #fs-controls, button, input")) return;
+      if (e.target.closest(".fs-line, .fs-top, #fs-mix-hud, #fs-practice-block-card, #fs-midi-roll-wrap, #fs-controls, details, summary, .fs-options-panel, .fs-volume-row, button, input")) return;
       if (this.el.modal.classList.contains("is-idle")) {
         this.bumpIdle();
-      } else if (!this.drawerOpen) {
+      } else if (!this.hasOpenPopover()) {
         if (this.idleTimer) {
           clearTimeout(this.idleTimer);
           this.idleTimer = null;
@@ -216,7 +254,6 @@ export class FullscreenUI {
     });
 
     const markTouch = () => this.bumpIdle();
-    this.el.modal.addEventListener("pointerdown", markTouch, { passive: true });
     this.el.modal.addEventListener("pointermove", markTouch, { passive: true });
     this.el.lyricsScroll.addEventListener(
       "wheel",
@@ -302,6 +339,28 @@ export class FullscreenUI {
     return track?.duration || this.app.currentDuration() || 0;
   }
 
+  hasOpenPopover() {
+    return Boolean(
+      this.drawerOpen ||
+      this.el.optionsMenu?.open ||
+      this.el.volumeMenu?.open ||
+      this.app.dj?.practiceBlockPrompt
+    );
+  }
+
+  closeAllPopovers() {
+    this.closeOptionsMenu();
+    this.closeVolumeMenu();
+    this.setDrawerOpen(false);
+    this.bumpIdle();
+  }
+
+  setDrawerOpen(open) {
+    this.drawerOpen = Boolean(open);
+    this.el.mixerDrawer?.classList.toggle("hidden", !this.drawerOpen);
+    this.el.btnMixer?.setAttribute("aria-pressed", this.drawerOpen ? "true" : "false");
+  }
+
   bumpIdle() {
     this.el.modal.classList.remove("is-idle");
     if (this.idleTimer) clearTimeout(this.idleTimer);
@@ -309,13 +368,18 @@ export class FullscreenUI {
     if (
       this.app.engine.activeDeck?.isPlaying &&
       this.isOpen &&
-      !this.drawerOpen &&
+      !this.hasOpenPopover() &&
       !this.isScrubbing &&
       !activeMix
     ) {
       this.idleTimer = setTimeout(() => {
         const stillMixing = Boolean(this.app.dj?.isMixingNow || this.app.engine?.transition);
-        if (this.isOpen && this.app.engine.activeDeck?.isPlaying && !this.drawerOpen && !stillMixing) {
+        if (
+          this.isOpen &&
+          this.app.engine.activeDeck?.isPlaying &&
+          !this.hasOpenPopover() &&
+          !stillMixing
+        ) {
           this.el.modal.classList.add("is-idle");
         }
       }, 4200);
@@ -375,130 +439,273 @@ export class FullscreenUI {
       } catch {}
       this.wakeLock = null;
     }
-    this.releaseSpectrumDeck();
-    this.el.spectrumWrap?.classList.add("hidden");
+    this.closeAllPopovers();
+    this.el.waveformStage?.classList.add("hidden");
+    this.el.practiceBlockCard?.classList.add("hidden");
+    this.waveformDeck = null;
   }
 
   displayedSong() {
     return this.customSong || this.app.dj.currentTrack;
   }
 
-  spectrumStemKeys(song) {
+  waveformStemKeys(song) {
     const available = new Set((song?.stems || []).map((stem) => stem.key));
-    return ["lead", "back", "inst"].filter((key) => available.has(key));
+    return ["inst", "back", "lead"].filter((key) => available.has(key));
   }
 
-  syncSpectrumUI(song) {
-    const keys = this.spectrumStemKeys(song);
+  updateWaveformButtons() {
+    const pressed = this.waveformVisible ? "true" : "false";
+    this.el.btnWaveform?.setAttribute("aria-pressed", pressed);
+    this.el.btnWaveformQuick?.setAttribute("aria-pressed", pressed);
+  }
+
+  toggleWaveform() {
+    if (this.waveformKeys.length < 2) return;
+    this.bumpIdle();
+    this.waveformPref = !this.waveformVisible;
+    this.waveformVisible = this.waveformPref;
+    saveSimpleStorage(STORAGE_FS_WAVE_KEY, this.waveformPref ? "1" : "0");
+    this.updateWaveformButtons();
+    this.el.waveformStage?.classList.toggle("hidden", !this.waveformVisible);
+    if (this.waveformVisible) {
+      this.syncWaveformDeck();
+      this.drawWaveform(this.app.currentPosition(), performance.now(), true);
+    }
+    this.app.wakeTickLoop?.();
+  }
+
+  syncWaveformUI(song) {
+    const keys = this.waveformStemKeys(song);
     const canShow = keys.length >= 2;
     const legendSig = keys.join("|");
-    this.spectrumKeys = keys;
-    this.el.btnSpectrum?.classList.toggle("hidden", !canShow);
+    this.waveformKeys = keys;
+    this.el.btnWaveform?.classList.toggle("hidden", !canShow);
+    this.el.btnWaveformQuick?.classList.toggle("hidden", !canShow);
 
     if (!canShow) {
-      this.spectrumVisible = false;
-      this.releaseSpectrumDeck();
+      this.waveformVisible = false;
+      this.waveformDeck = null;
+    } else {
+      this.waveformVisible = this.waveformPref;
     }
-    this.el.btnSpectrum?.setAttribute("aria-pressed", this.spectrumVisible ? "true" : "false");
-    this.el.spectrumWrap?.classList.toggle("hidden", !canShow || !this.spectrumVisible);
+    this.updateWaveformButtons();
+    this.el.waveformStage?.classList.toggle("hidden", !canShow || !this.waveformVisible);
 
-    if (this.el.spectrumLegend && this._spectrumLegendSig !== legendSig) {
-      const labels = { lead: "Voz principal", back: "Voces de fondo", inst: "Música" };
-      this.el.spectrumLegend.innerHTML = keys
-        .map((key) => `<span class="fs-spectrum-key" data-stem="${key}">${labels[key]}</span>`)
+    if (this.el.waveformLegend && this._waveformLegendSig !== legendSig) {
+      const labels = { inst: "Música", back: "Voces de fondo", lead: "Voz principal" };
+      this.el.waveformLegend.innerHTML = keys
+        .map((key) => `<span class="fs-waveform-key" data-stem="${key}">${labels[key]}</span>`)
         .join("");
-      this._spectrumLegendSig = legendSig;
+      this._waveformLegendSig = legendSig;
     }
-    if (this.spectrumVisible) this.syncSpectrumDeck();
+    if (this.waveformVisible) {
+      this.syncWaveformDeck();
+      this.drawWaveform(this.app.currentPosition(), performance.now(), true);
+    }
   }
 
-  syncSpectrumDeck() {
+  syncWaveformDeck() {
     const song = this.displayedSong();
     const active = this.app.engine.activeDeck;
     const matches = active && !active.disposed && active.track?.id === song?.id;
-    const nextDeck = matches && active.isPlaying ? active : null;
-    if (nextDeck !== this.spectrumDeck) {
-      this.releaseSpectrumDeck();
-      this.spectrumDeck = nextDeck;
-      this.spectrumTaps = nextDeck?.ensureSpectrumTaps?.() || null;
-    }
-    return this.spectrumDeck;
+    this.waveformDeck = matches ? active : null;
+    return this.waveformDeck;
   }
 
-  releaseSpectrumDeck() {
-    this.spectrumDeck?.releaseSpectrumTaps?.();
-    this.spectrumDeck = null;
-    this.spectrumTaps = null;
-  }
+  drawWaveform(posSec = 0, nowMs = performance.now(), force = false) {
+    const canvas = this.el.waveformCanvas;
+    if (!this.waveformVisible || !canvas || this.el.waveformStage?.classList.contains("hidden")) return;
+    if (!force && nowMs - this._lastWaveformDraw < 32) return;
+    this._lastWaveformDraw = nowMs;
 
-  drawSpectrum(nowMs = performance.now(), force = false) {
-    if (!this.spectrumVisible || !this.el.spectrumCanvas || this.el.spectrumWrap?.classList.contains("hidden")) return;
-    const deck = this.syncSpectrumDeck();
-    const active = this.app.engine.activeDeck;
-    const sameTrack = active && !active.disposed && active.track?.id === this.displayedSong()?.id;
-    const hasTaps = this.spectrumKeys.some((key) => this.spectrumTaps?.[key]?.analyser);
-    const playing = Boolean(deck?.isPlaying && hasTaps);
-    const status = !sameTrack
-      ? "Reproduce esta canción para ver sus capas."
-      : !active.isPlaying
-        ? "Pulsa reproducir para ver el espectro en vivo."
-        : !playing
-          ? "Este dispositivo no pudo iniciar el espectro de audio."
-          : "";
-    if (this.el.spectrumStatus) {
-      this.el.spectrumStatus.textContent = status;
-      this.el.spectrumStatus.classList.toggle("hidden", !status);
-    }
-
-    const canvas = this.el.spectrumCanvas;
     const rect = canvas.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return;
+    if (rect.width < 2 || rect.height < 2) return;
     const dpr = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
     const width = Math.round(rect.width * dpr);
     const height = Math.round(rect.height * dpr);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
-      force = true;
     }
-    if (!force && nowMs - this._lastSpectrumDraw < 55) return;
-    this._lastSpectrumDraw = nowMs;
-
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
-    if (!playing) return;
 
-    const colors = {
-      lead: "rgba(236, 246, 255, 0.94)",
-      back: "rgba(126, 196, 255, 0.56)",
-      inst: "rgba(74, 134, 206, 0.30)",
+    const deck = this.syncWaveformDeck();
+    const song = this.displayedSong();
+    const hasPeaks = this.waveformKeys.some((key) => deck?.waveformPeaks?.[key]?.length);
+    if (this.el.waveformStatus) {
+      const status = !deck
+        ? "Reproduce esta canción para cargar las ondas."
+        : !hasPeaks
+          ? "Preparando forma de onda…"
+          : "";
+      this.el.waveformStatus.textContent = status;
+      this.el.waveformStatus.classList.toggle("hidden", !status);
+    }
+    if (!deck || !hasPeaks) return;
+
+    const duration = Math.max(0.1, deck.effectiveDuration?.() || deck.decodedDuration || song?.duration || 1);
+    const w = rect.width;
+    const h = rect.height;
+    const centerY = h * 0.5;
+    const windowSec = w < 640 ? 14 : 20;
+    const playheadX = w * 0.36;
+    const stepPx = 2;
+
+    // Eje horizontal único compartido por todas las ondas encimadas
+    ctx.strokeStyle = "rgba(196, 226, 255, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, centerY);
+    ctx.lineTo(w, centerY);
+    ctx.stroke();
+
+    const layerStyles = {
+      inst: {
+        ampRatio: 0.44,
+        fillFuture: "rgba(44, 114, 206, 0.22)",
+        fillPast: "rgba(44, 114, 206, 0.13)",
+        stroke: "rgba(96, 168, 248, 0.34)",
+      },
+      back: {
+        ampRatio: 0.36,
+        fillFuture: "rgba(104, 194, 255, 0.24)",
+        fillPast: "rgba(104, 194, 255, 0.14)",
+        stroke: "rgba(154, 218, 255, 0.42)",
+      },
+      lead: {
+        ampRatio: 0.29,
+        fillFuture: "rgba(232, 246, 255, 0.26)",
+        fillPast: "rgba(232, 246, 255, 0.15)",
+        stroke: "rgba(255, 255, 255, 0.50)",
+      },
     };
-    const lanes = this.spectrumKeys
-      .map((key) => [key, this.spectrumTaps?.[key]])
-      .filter((entry) => entry[1]?.analyser && entry[1]?.data);
-    if (!lanes.length) return;
 
-    const laneHeight = rect.height / lanes.length;
-    const barCount = Math.max(24, Math.min(72, Math.floor(rect.width / 5)));
-    const cellWidth = rect.width / barCount;
-    for (let lane = 0; lane < lanes.length; lane++) {
-      const [key, tap] = lanes[lane];
-      tap.analyser.getByteFrequencyData(tap.data);
-      const centerY = lane * laneHeight + laneHeight / 2;
-      ctx.fillStyle = colors[key] || colors.inst;
-      for (let i = 0; i < barCount; i++) {
-        const bin = Math.min(tap.data.length - 1, Math.floor((i / barCount) ** 1.7 * tap.data.length));
-        const level = Math.max(0, (tap.data[bin] - 18) / 237);
-        const barHeight = Math.max(1, level * laneHeight * 0.82);
-        const x = i * cellWidth + cellWidth * 0.24;
-        ctx.fillRect(x, centerY - barHeight / 2, Math.max(1, cellWidth * 0.52), barHeight);
+    const samplePeakAt = (peaks, t) => {
+      if (t < 0 || t > duration) return 0;
+      const fIdx = (t / duration) * (peaks.length - 1);
+      const i0 = Math.floor(fIdx);
+      const i1 = Math.min(peaks.length - 1, i0 + 1);
+      const frac = fIdx - i0;
+      const v0 = peaks[i0] || 0;
+      const v1 = peaks[i1] || 0;
+      return v0 + (v1 - v0) * frac;
+    };
+
+    const cols = Math.floor(w / stepPx) + 1;
+    const xs = new Float32Array(cols);
+    const halfHs = new Float32Array(cols);
+
+    for (const key of this.waveformKeys) {
+      const peaks = deck.waveformPeaks?.[key];
+      if (!peaks?.length) continue;
+      const style = layerStyles[key] || layerStyles.inst;
+      const effGain = song ? this.app.engine.getEffectiveStemGain(song, key) : 1;
+      const gainScale = effGain <= 0.001 ? 0.06 : Math.min(1.14, 0.35 + 0.65 * Math.min(1.2, effGain));
+      const maxAmp = h * style.ampRatio * gainScale;
+
+      for (let i = 0; i < cols; i++) {
+        const x = Math.min(w, i * stepPx);
+        xs[i] = x;
+        const songT = posSec + ((x - playheadX) / w) * windowSec;
+        if (songT < 0 || songT > duration) {
+          halfHs[i] = 0;
+          continue;
+        }
+        const raw = samplePeakAt(peaks, songT);
+        const shaped = Math.pow(Math.max(0.012, raw), 0.78);
+        const edgeFade = Math.min(1, x / 22, (w - x) / 22);
+        halfHs[i] = Math.max(1.2, shaped * maxAmp * edgeFade);
       }
-      if (lane < lanes.length - 1) {
-        ctx.fillStyle = "rgba(210, 234, 255, 0.14)";
-        ctx.fillRect(0, (lane + 1) * laneHeight, rect.width, 1);
-      }
+
+      const traceEnvelope = () => {
+        ctx.beginPath();
+        ctx.moveTo(xs[0], centerY - halfHs[0]);
+        for (let i = 1; i < cols; i++) {
+          ctx.lineTo(xs[i], centerY - halfHs[i]);
+        }
+        for (let i = cols - 1; i >= 0; i--) {
+          ctx.lineTo(xs[i], centerY + halfHs[i]);
+        }
+        ctx.closePath();
+      };
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, playheadX, h);
+      ctx.clip();
+      traceEnvelope();
+      ctx.fillStyle = style.fillPast;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(playheadX, 0, w - playheadX, h);
+      ctx.clip();
+      traceEnvelope();
+      ctx.fillStyle = style.fillFuture;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = style.stroke;
+      ctx.lineWidth = key === "lead" ? 1.15 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(xs[0], centerY - halfHs[0]);
+      for (let i = 1; i < cols; i++) ctx.lineTo(xs[i], centerY - halfHs[i]);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(xs[0], centerY + halfHs[0]);
+      for (let i = 1; i < cols; i++) ctx.lineTo(xs[i], centerY + halfHs[i]);
+      ctx.stroke();
+    }
+
+    const glow = ctx.createLinearGradient(playheadX - 18, 0, playheadX + 18, 0);
+    glow.addColorStop(0, "rgba(180, 226, 255, 0)");
+    glow.addColorStop(0.5, "rgba(216, 240, 255, 0.2)");
+    glow.addColorStop(1, "rgba(180, 226, 255, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(playheadX - 18, 0, 36, h);
+
+    ctx.strokeStyle = "rgba(246, 251, 255, 0.88)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(playheadX, 6);
+    ctx.lineTo(playheadX, h - 6);
+    ctx.stroke();
+  }
+
+  closeOptionsMenu() {
+    if (this.el.optionsMenu) this.el.optionsMenu.open = false;
+  }
+
+  closeVolumeMenu() {
+    if (this.el.volumeMenu) this.el.volumeMenu.open = false;
+  }
+
+  syncPracticeBlockPrompt() {
+    const card = this.el.practiceBlockCard;
+    if (!card) return;
+    const dj = this.app.dj;
+    const prompt = dj?.mode === "practice" ? dj.practiceBlockPrompt : null;
+    if (!prompt) {
+      card.classList.add("hidden");
+      return;
+    }
+    card.classList.remove("hidden");
+    if (this.el.practiceBlockMsg) {
+      this.el.practiceBlockMsg.textContent = prompt.finishedAll
+        ? `Terminaste el Bloque ${prompt.finishedBlockId} (Cierre Final). ¿Quieres volver al inicio?`
+        : `Terminaste el Bloque ${prompt.finishedBlockId}. ¿Continuar al Bloque ${prompt.nextBlockId}?`;
+    }
+    if (this.el.btnPracticeNext) {
+      this.el.btnPracticeNext.textContent = prompt.finishedAll
+        ? "Ir al Bloque 1"
+        : `Ir al Bloque ${prompt.nextBlockId}`;
     }
   }
 
@@ -570,10 +777,12 @@ export class FullscreenUI {
 
     this.syncMixControls();
     this.syncOffsetDisplay();
+    this.syncPracticeBlockPrompt();
     this.renderSliders(song);
-    this.syncSpectrumUI(song);
+    this.syncWaveformUI(song);
     this.renderTimeline(this.app.currentPosition());
     this.renderMixHud(this.app.currentPosition());
+    this.bumpIdle();
 
     if (this.trackId !== song.id) {
       this.trackId = song.id;
@@ -592,7 +801,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=28`);
+          const resp = await fetch(`./${song.lrc}?v=30`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -705,6 +914,7 @@ export class FullscreenUI {
         pct.textContent = `${val}%`;
         this.app.engine.activeDeck?.applyStemGains();
         this.app.practiceUI.renderMixer(song);
+        this.drawWaveform(this.app.currentPosition(), performance.now(), true);
       });
       this.el.sliders.appendChild(item);
     });
@@ -723,6 +933,7 @@ export class FullscreenUI {
         this.app.engine.setBackNormalize(next);
         normBtn.setAttribute("aria-pressed", next ? "true" : "false");
         this.app.practiceUI.renderMixer(song);
+        this.drawWaveform(this.app.currentPosition(), performance.now(), true);
       });
       this.el.sliders.appendChild(normBtn);
     }
@@ -1016,7 +1227,7 @@ export class FullscreenUI {
       this.renderTimeline(posSec);
     }
     this.renderMixHud(posSec);
-    this.drawSpectrum(nowMs);
+    this.drawWaveform(this.isScrubbing ? this.scrubOffset : posSec, nowMs);
 
     if (this.manualScrollUntil > 0 && Date.now() > this.manualScrollUntil) {
       this.manualScrollUntil = 0;

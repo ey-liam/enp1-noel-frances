@@ -1,4 +1,4 @@
-import { formatLatinNote } from "./midi-guide.js?v=28";
+import { formatLatinNote } from "./midi-guide.js?v=30";
 
 export const VOICE_PALETTE = [
   {
@@ -635,32 +635,35 @@ export class MidiRollVisualizer {
     const ctx = this.ctx;
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
+    ctx.clearRect(0, 0, w, h);
 
-    // 1. Midnight-winter backdrop
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, "#0a172b");
-    bgGrad.addColorStop(0.55, "#112846");
-    bgGrad.addColorStop(1, "#091527");
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
+    if (!this.compact) {
+      // Full player keeps its winter backdrop; fullscreen draws notes directly on the page.
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, "#0a172b");
+      bgGrad.addColorStop(0.55, "#112846");
+      bgGrad.addColorStop(1, "#091527");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
 
-    // Subtle winter stars
-    for (let i = 0; i < this.ambientStars.length; i += 1) {
-      const st = this.ambientStars[i];
-      const twinkle = 0.22 + 0.18 * Math.sin(nowMs * 0.0022 + st.phase);
-      ctx.fillStyle = `rgba(216, 236, 255, ${twinkle.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(st.nx * w, st.ny * h, st.r, 0, Math.PI * 2);
-      ctx.fill();
+      // Subtle winter stars
+      for (let i = 0; i < this.ambientStars.length; i += 1) {
+        const st = this.ambientStars[i];
+        const twinkle = 0.22 + 0.18 * Math.sin(nowMs * 0.0022 + st.phase);
+        ctx.fillStyle = `rgba(216, 236, 255, ${twinkle.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(st.nx * w, st.ny * h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Playhead aurora wash tinted by singing voice(s)
+      const auroraRgb = singing.length ? singing[0].voice.theme.rgb : "86, 178, 232";
+      const auroraGrad = ctx.createRadialGradient(playheadX, h * 0.5, 4, playheadX, h * 0.5, w * 0.44);
+      auroraGrad.addColorStop(0, `rgba(${auroraRgb}, ${singing.length ? 0.24 : 0.11})`);
+      auroraGrad.addColorStop(1, "rgba(10, 23, 43, 0)");
+      ctx.fillStyle = auroraGrad;
+      ctx.fillRect(0, 0, w, h);
     }
-
-    // Playhead aurora wash tinted by singing voice(s)
-    const auroraRgb = singing.length ? singing[0].voice.theme.rgb : "86, 178, 232";
-    const auroraGrad = ctx.createRadialGradient(playheadX, h * 0.5, 4, playheadX, h * 0.5, w * 0.44);
-    auroraGrad.addColorStop(0, `rgba(${auroraRgb}, ${singing.length ? 0.24 : 0.11})`);
-    auroraGrad.addColorStop(1, "rgba(10, 23, 43, 0)");
-    ctx.fillStyle = auroraGrad;
-    ctx.fillRect(0, 0, w, h);
 
     // 2. Horizontal pitch guide lines & left margin labels
     const minIntP = Math.ceil(this.camMin);

@@ -17,12 +17,12 @@
   <title>Noël ENP 1 · Festival Navideño de Francés</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=28" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=28" />
-  <link rel="stylesheet" href="./styles.css?v=28" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=30" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=30" />
+  <link rel="stylesheet" href="./styles.css?v=30" />
   <script>
   (function () {
-    var APP_BUILD = "v28";
+    var APP_BUILD = "v30";
     var LS_KEY = "enp1_app_build";
     var getCookie = function (name) {
       var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -65,13 +65,13 @@
     if (isUpgrade) {
       if ("caches" in window) {
         caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v28"; }).map(function (k) { return caches.delete(k); }));
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v30"; }).map(function (k) { return caches.delete(k); }));
         }).catch(function () {});
       }
       var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v28") === "1"; } catch (e) {}
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v30") === "1"; } catch (e) {}
       if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v28", "1"); } catch (e) {}
+        try { sessionStorage.setItem("enp1_hard_refresh_v30", "1"); } catch (e) {}
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(function (regs) {
             return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
@@ -93,7 +93,7 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png?v=28" alt="Noël ENP 1" width="38" height="38" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=30" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-shimmer">Noël ENP 1</h1>
@@ -200,7 +200,7 @@
             <div class="sb-reader-lead">
               <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
               <div id="sb-cover-wrap" class="cover-aura sb-cover-wrap">
-                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=28" alt="Portada" width="56" height="56" />
+                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=30" alt="Portada" width="56" height="56" />
               </div>
               <div class="sb-reader-title">
                 <span id="sb-block-badge" class="pill-accent">Programa</span>
@@ -227,6 +227,17 @@
 
     <!-- ==================== VIEW 2: ENSAYO ==================== -->
     <div id="view-practice" class="mode-view hidden">
+      <div id="practice-next-block-card" class="live-alert-card practice-block-card hidden" role="region" aria-live="polite" aria-label="Fin de bloque en ensayo">
+        <div class="live-alert-text">
+          <span id="prac-block-done-badge" class="pill-accent">Bloque completado</span>
+          <p id="prac-block-done-msg">Terminaste las canciones de este bloque. ¿Quieres continuar al siguiente?</p>
+        </div>
+        <div class="live-alert-actions">
+          <button id="btn-prac-stay-block" class="tool-chip" type="button">Quedarme aquí</button>
+          <button id="btn-prac-next-block" class="btn-primary-pill" type="button">Continuar al siguiente bloque →</button>
+        </div>
+      </div>
+
       <nav class="mobile-tabs" aria-label="Vistas de ensayo">
         <button class="tab-btn active" data-tab="player" type="button" aria-pressed="true">Pistas y Audio</button>
         <button class="tab-btn" data-tab="lyrics" type="button" aria-pressed="false">Letra</button>
@@ -262,7 +273,7 @@
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
             <button id="btn-cover-info" class="cover-wrap cover-aura" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-              <img id="np-cover" src="./assets/icons/icon-512.png?v=28" alt="Portada del álbum" />
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=30" alt="Portada del álbum" />
               <span id="np-order-badge" class="order-badge">#1</span>
             </button>
 
@@ -332,51 +343,9 @@
               <input id="master-vol-slider" class="vol-slider" type="range" min="0" max="100" step="1" value="100" data-volume-slider aria-label="Volumen general" />
               <span id="master-vol-val" class="vol-val" data-volume-value>100%</span>
             </div>
-
-            <div class="tools-strip">
-              <div id="speed-control" class="compact-stepper speed-stepper" role="group" aria-label="Velocidad de reproducción">
-                <button id="btn-speed-down" type="button" title="Más lento" aria-label="Disminuir velocidad">−</button>
-                <button id="btn-speed-reset" class="speed-readout" type="button" title="Restablecer velocidad normal">1.0x</button>
-                <button id="btn-speed-up" type="button" title="Más rápido" aria-label="Aumentar velocidad">+</button>
-              </div>
-
-              <button id="btn-metronome" class="tool-chip metro-btn hidden" type="button" aria-pressed="false" title="Metrónomo sincronizado con el tempo">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 20 10.5 4h3L18 20Z" />
-                  <path d="M12 16 17 7" />
-                </svg>
-                <span class="metro-led" aria-hidden="true"></span>
-                <span>Metrónomo</span>
-              </button>
-              <div id="metro-vol-wrap" class="metro-vol-wrap hidden" title="Volumen del metrónomo">
-                <input id="metro-vol-slider" class="metro-vol-slider" type="range" min="50" max="150" step="5" value="115" aria-label="Volumen del metrónomo" />
-                <span id="metro-vol-val" class="metro-vol-val">115%</span>
-              </div>
-
-              <div class="loop-controls">
-                <button id="btn-loop-a" class="tool-chip" type="button" title="Marcar inicio de bucle">A</button>
-                <button id="btn-loop-b" class="tool-chip" type="button" title="Marcar fin de bucle">B</button>
-                <button id="btn-loop-clear" class="tool-icon-btn hidden" type="button" title="Quitar bucle" aria-label="Quitar bucle">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                    <path d="M18 6 6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            </div>
           </div>
 
           <div id="mixer-section" class="mixer-section">
-            <div class="practice-opts-bar" aria-label="Opciones de reproducción">
-              <div class="practice-opts-group">
-                <button id="btn-prac-cont" class="tool-chip subtle" type="button" aria-pressed="true" title="Continuar al siguiente tema">Continuo</button>
-                <button id="btn-prac-mix" class="tool-chip subtle" type="button" aria-pressed="true" title="Hacer transición mezclada entre temas">Mezclas</button>
-              </div>
-              <div class="quality-switch" role="group" aria-label="Calidad de audio">
-                <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
-                <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
-              </div>
-            </div>
-
             <div class="mixer-header">
               <h3>Pistas</h3>
               <div class="mixer-actions">
@@ -393,48 +362,98 @@
             <div id="preset-chips" class="stem-toggle-row" role="group" aria-label="Activar o desactivar pistas"></div>
             <div id="stem-channels" class="stem-channels"></div>
 
-            <div id="midi-guide-box" class="midi-guide-box hidden" aria-label="Guía MIDI de voces y armonías">
-              <div class="midi-guide-top">
-                <button id="btn-midi-toggle" class="tool-chip midi-main-btn" type="button" aria-pressed="false" title="Activar o apagar la guía MIDI de voces y armonías">
-                  <span class="midi-led" aria-hidden="true"></span>
-                  <span>Guía MIDI</span>
-                </button>
-                <span id="midi-active-summary" class="midi-note-pill">—</span>
-                <span id="midi-maint-note" class="midi-maint-note hidden">Próximamente voces y armonías</span>
-                <div class="midi-master-ctrl" title="Volumen general de la ayuda MIDI">
-                  <span class="midi-master-lbl">Ayuda</span>
-                  <input id="midi-master-slider" class="midi-mini-slider" type="range" min="0" max="150" step="1" value="90" aria-label="Volumen general de la guía MIDI" />
-                  <span id="midi-master-pct" class="midi-mini-pct">90%</span>
+            <details id="practice-tools-drawer" class="practice-tools-drawer">
+              <summary class="practice-tools-summary">
+                <span class="pts-title">Herramientas de ensayo</span>
+                <span class="pts-sub">Velocidad · Bucle · MIDI · Ficha</span>
+              </summary>
+              <div class="practice-tools-body">
+                <div class="practice-opts-bar" aria-label="Opciones de reproducción">
+                  <div class="practice-opts-group">
+                    <button id="btn-prac-cont" class="tool-chip subtle" type="button" aria-pressed="true" title="Continuar al siguiente tema del bloque">Continuo</button>
+                    <button id="btn-prac-mix" class="tool-chip subtle" type="button" aria-pressed="true" title="Hacer transición mezclada entre temas">Mezclas</button>
+                  </div>
+                  <div class="quality-switch" role="group" aria-label="Calidad de audio">
+                    <button id="btn-q-mp3" class="q-btn active" type="button" aria-pressed="true">320k</button>
+                    <button id="btn-q-hifi" class="q-btn" type="button" aria-pressed="false">Hi-Fi</button>
+                  </div>
                 </div>
-                <a id="btn-midi-download" class="midi-dl-btn" href="#" download title="Descargar archivo MIDI de voces" aria-label="Descargar archivo MIDI de voces">MIDI ↓</a>
-                <button id="btn-midi-vis" class="midi-fold-btn midi-vis-btn" type="button" aria-pressed="true" title="Mostrar u ocultar notas MIDI sincronizadas">Notas</button>
-                <button id="btn-midi-fold" class="midi-fold-btn" type="button" aria-expanded="false" title="Mostrar u ocultar control individual de voces MIDI">Voces</button>
-              </div>
-              <div id="midi-roll-wrap" class="midi-roll-wrap hidden" aria-label="Notas MIDI sincronizadas">
-                <div class="midi-roll-head">
-                  <div id="midi-roll-legend" class="midi-roll-legend"></div>
-                  <span id="midi-roll-cue" class="midi-roll-cue">Listo para ensayar</span>
-                </div>
-                <div class="midi-roll-stage">
-                  <canvas id="midi-roll-canvas" class="midi-roll-canvas" aria-hidden="true"></canvas>
-                </div>
-              </div>
-              <div id="midi-voices-panel" class="midi-voices-panel hidden"></div>
-            </div>
 
-            <div id="quick-meta-card" class="quick-meta-card" aria-label="Ficha musical rápida">
-              <div class="quick-meta-hdr">
-                <span>Ficha musical</span>
-                <span id="qm-block">—</span>
+                <div class="tools-strip">
+                  <div id="speed-control" class="compact-stepper speed-stepper" role="group" aria-label="Velocidad de reproducción">
+                    <button id="btn-speed-down" type="button" title="Más lento" aria-label="Disminuir velocidad">−</button>
+                    <button id="btn-speed-reset" class="speed-readout" type="button" title="Restablecer velocidad normal">1.0x</button>
+                    <button id="btn-speed-up" type="button" title="Más rápido" aria-label="Aumentar velocidad">+</button>
+                  </div>
+
+                  <button id="btn-metronome" class="tool-chip metro-btn hidden" type="button" aria-pressed="false" title="Metrónomo sincronizado con el tempo">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M6 20 10.5 4h3L18 20Z" />
+                      <path d="M12 16 17 7" />
+                    </svg>
+                    <span class="metro-led" aria-hidden="true"></span>
+                    <span>Metrónomo</span>
+                  </button>
+                  <div id="metro-vol-wrap" class="metro-vol-wrap hidden" title="Volumen del metrónomo">
+                    <input id="metro-vol-slider" class="metro-vol-slider" type="range" min="50" max="150" step="5" value="115" aria-label="Volumen del metrónomo" />
+                    <span id="metro-vol-val" class="metro-vol-val">115%</span>
+                  </div>
+
+                  <div class="loop-controls">
+                    <button id="btn-loop-a" class="tool-chip" type="button" title="Marcar inicio de bucle">A</button>
+                    <button id="btn-loop-b" class="tool-chip" type="button" title="Marcar fin de bucle">B</button>
+                    <button id="btn-loop-clear" class="tool-icon-btn hidden" type="button" title="Quitar bucle" aria-label="Quitar bucle">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="midi-guide-box" class="midi-guide-box hidden" aria-label="Guía MIDI de voces y armonías">
+                  <div class="midi-guide-top">
+                    <button id="btn-midi-toggle" class="tool-chip midi-main-btn" type="button" aria-pressed="false" title="Activar o apagar la guía MIDI de voces y armonías">
+                      <span class="midi-led" aria-hidden="true"></span>
+                      <span>Guía MIDI</span>
+                    </button>
+                    <span id="midi-active-summary" class="midi-note-pill">—</span>
+                    <span id="midi-maint-note" class="midi-maint-note hidden">Próximamente voces y armonías</span>
+                    <div class="midi-master-ctrl" title="Volumen general de la ayuda MIDI">
+                      <span class="midi-master-lbl">Ayuda</span>
+                      <input id="midi-master-slider" class="midi-mini-slider" type="range" min="0" max="150" step="1" value="90" aria-label="Volumen general de la guía MIDI" />
+                      <span id="midi-master-pct" class="midi-mini-pct">90%</span>
+                    </div>
+                    <a id="btn-midi-download" class="midi-dl-btn" href="#" download title="Descargar archivo MIDI de voces" aria-label="Descargar archivo MIDI de voces">MIDI ↓</a>
+                    <button id="btn-midi-vis" class="midi-fold-btn midi-vis-btn" type="button" aria-pressed="true" title="Mostrar u ocultar notas MIDI sincronizadas">Notas</button>
+                    <button id="btn-midi-fold" class="midi-fold-btn" type="button" aria-expanded="false" title="Mostrar u ocultar control individual de voces MIDI">Voces</button>
+                  </div>
+                  <div id="midi-roll-wrap" class="midi-roll-wrap hidden" aria-label="Notas MIDI sincronizadas">
+                    <div class="midi-roll-head">
+                      <div id="midi-roll-legend" class="midi-roll-legend"></div>
+                      <span id="midi-roll-cue" class="midi-roll-cue">Listo para ensayar</span>
+                    </div>
+                    <div class="midi-roll-stage">
+                      <canvas id="midi-roll-canvas" class="midi-roll-canvas" aria-hidden="true"></canvas>
+                    </div>
+                  </div>
+                  <div id="midi-voices-panel" class="midi-voices-panel hidden"></div>
+                </div>
+
+                <div id="quick-meta-card" class="quick-meta-card" aria-label="Ficha musical rápida">
+                  <div class="quick-meta-hdr">
+                    <span>Ficha musical</span>
+                    <span id="qm-block">—</span>
+                  </div>
+                  <div class="quick-meta-grid">
+                    <div class="qm-cell"><span>Rol</span><b id="qm-role">—</b></div>
+                    <div class="qm-cell"><span>Tono</span><b id="qm-key">—</b></div>
+                    <div class="qm-cell"><span>Tempo</span><b id="qm-bpm">—</b></div>
+                    <div class="qm-cell"><span>Duración</span><b id="qm-dur">—</b></div>
+                  </div>
+                  <p id="qm-note" class="quick-meta-note">—</p>
+                </div>
               </div>
-              <div class="quick-meta-grid">
-                <div class="qm-cell"><span>Rol</span><b id="qm-role">—</b></div>
-                <div class="qm-cell"><span>Tono</span><b id="qm-key">—</b></div>
-                <div class="qm-cell"><span>Tempo</span><b id="qm-bpm">—</b></div>
-                <div class="qm-cell"><span>Duración</span><b id="qm-dur">—</b></div>
-              </div>
-              <p id="qm-note" class="quick-meta-note">—</p>
-            </div>
+            </details>
           </div>
         </section>
 
@@ -517,7 +536,7 @@
         <section class="panel live-deck-panel">
           <div class="live-hero">
             <div id="live-cover-wrap" class="cover-aura live-cover-wrap">
-              <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=28" alt="Portada actual" />
+              <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=30" alt="Portada actual" />
             </div>
             <div class="live-meta">
               <div class="live-badges">
@@ -533,9 +552,9 @@
           <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
             <div class="mix-hud-top">
               <div class="mix-hud-decks">
-                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=28" alt="" />
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
                 <span class="mix-hud-arrow" aria-hidden="true">→</span>
-                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=28" alt="" />
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
               </div>
               <div class="mix-hud-text">
                 <strong id="live-mix-pair">Preparando mezcla...</strong>
@@ -650,7 +669,7 @@
             <span class="next-kicker">Siguiente en cabina</span>
             <div class="next-body">
               <div id="live-next-cover-wrap" class="cover-aura next-cover-wrap">
-                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=28" alt="Siguiente tema" />
+                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=30" alt="Siguiente tema" />
               </div>
               <div class="next-info">
                 <strong id="live-next-title">—</strong>
@@ -690,7 +709,7 @@
       <div class="mini-inner">
         <button id="mini-open-player" class="mini-info" type="button">
           <span id="mini-cover-wrap" class="cover-aura mini-cover-wrap">
-            <img id="mini-cover" src="./assets/icons/icon-192.png?v=28" alt="" />
+            <img id="mini-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
           </span>
           <div class="mini-text">
             <strong id="mini-title">—</strong>
@@ -721,14 +740,14 @@
   <!-- Fullscreen Lyrics & Mixer Overlay -->
   <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
     <div class="fs-backdrop">
-      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=28" alt="" />
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=30" alt="" />
       <div class="fs-scrim"></div>
     </div>
 
     <header class="fs-top">
       <div class="fs-track">
         <div id="fs-cover-wrap" class="cover-aura fs-cover-wrap">
-          <img id="fs-cover" src="./assets/icons/icon-512.png?v=28" alt="" />
+          <img id="fs-cover" src="./assets/icons/icon-512.png?v=30" alt="" />
         </div>
         <div>
           <h2 id="fs-title">—</h2>
@@ -736,14 +755,21 @@
         </div>
       </div>
       <div class="fs-top-actions">
-        <div class="compact-stepper font-stepper fs-font-stepper" role="group" aria-label="Tamaño de letra">
-          <button id="fs-font-down" type="button" title="Reducir tamaño de letra" aria-label="Reducir tamaño de letra">A−</button>
-          <button id="fs-font-up" type="button" title="Aumentar tamaño de letra" aria-label="Aumentar tamaño de letra">A+</button>
-        </div>
-        <button id="fs-btn-spectrum" class="fs-pill" type="button" aria-pressed="false" aria-controls="fs-spectrum-wrap" title="Mostrar u ocultar el espectro de las pistas separadas">Espectro</button>
-        <button id="fs-btn-midi-vis" class="fs-pill hidden" type="button" aria-pressed="true" title="Mostrar u ocultar notas MIDI sincronizadas">Notas MIDI</button>
-        <button id="fs-btn-phonetics" class="fs-pill hidden" type="button" aria-pressed="false">Fonética</button>
-        <button id="fs-btn-interlude" class="fs-pill fs-interlude-pill hidden" type="button">Iniciar intermedio</button>
+        <button id="fs-btn-waveform-quick" class="fs-pill fs-wave-quick-btn hidden" type="button" aria-pressed="true" title="Mostrar u ocultar ondas de audio">Ondas</button>
+        <details id="fs-options-menu" class="fs-options-menu">
+          <summary class="fs-pill fs-options-summary">Opciones</summary>
+          <div class="fs-options-panel">
+            <span class="fs-options-label">Tamaño de letra</span>
+            <div class="compact-stepper font-stepper fs-font-stepper" role="group" aria-label="Tamaño de letra">
+              <button id="fs-font-down" type="button" title="Reducir tamaño de letra" aria-label="Reducir tamaño de letra">A−</button>
+              <button id="fs-font-up" type="button" title="Aumentar tamaño de letra" aria-label="Aumentar tamaño de letra">A+</button>
+            </div>
+            <button id="fs-btn-waveform" class="fs-pill hidden" type="button" aria-pressed="true" aria-controls="fs-waveform-stage" title="Mostrar u ocultar ondas de audio">Forma de onda</button>
+            <button id="fs-btn-midi-vis" class="fs-pill hidden" type="button" aria-pressed="true" title="Mostrar u ocultar notas MIDI sincronizadas">Notas MIDI</button>
+            <button id="fs-btn-phonetics" class="fs-pill hidden" type="button" aria-pressed="false">Fonética</button>
+            <button id="fs-btn-interlude" class="fs-pill fs-interlude-pill hidden" type="button">Iniciar intermedio</button>
+          </div>
+        </details>
         <button id="fs-close" class="fs-close" type="button" aria-label="Salir de pantalla completa">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -760,9 +786,9 @@
       <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
         <div class="mix-hud-top">
           <div class="mix-hud-decks">
-            <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=28" alt="" />
+            <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
             <span class="mix-hud-arrow" aria-hidden="true">→</span>
-            <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=28" alt="" />
+            <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
           </div>
           <div class="mix-hud-text">
             <strong id="fs-mix-pair">Preparando mezcla...</strong>
@@ -777,12 +803,20 @@
       </div>
     </div>
 
-    <div id="fs-lyrics-scroll" class="fs-lyrics-scroll"></div>
-    <section id="fs-spectrum-wrap" class="fs-spectrum-wrap hidden" aria-label="Espectro de las pistas de audio">
-      <div id="fs-spectrum-legend" class="fs-spectrum-legend"></div>
-      <canvas id="fs-spectrum-canvas" class="fs-spectrum-canvas" aria-hidden="true"></canvas>
-      <p id="fs-spectrum-status" class="fs-spectrum-status hidden" role="status" aria-live="polite"></p>
+    <div id="fs-practice-block-card" class="fs-practice-block-card hidden" role="region" aria-live="polite" aria-label="Fin de bloque en ensayo">
+      <span id="fs-prac-block-msg" class="fs-prac-block-msg">Terminaste este bloque. ¿Continuar al siguiente?</span>
+      <div class="fs-prac-block-actions">
+        <button id="fs-btn-prac-stay" class="fs-pill" type="button">Quedarme aquí</button>
+        <button id="fs-btn-prac-next" class="fs-pill fs-interlude-pill" type="button">Siguiente bloque →</button>
+      </div>
+    </div>
+
+    <section id="fs-waveform-stage" class="fs-waveform-stage hidden" aria-label="Formas de onda de las pistas">
+      <div id="fs-waveform-legend" class="fs-waveform-legend"></div>
+      <canvas id="fs-waveform-canvas" class="fs-waveform-canvas" aria-hidden="true"></canvas>
+      <p id="fs-waveform-status" class="fs-waveform-status hidden" role="status" aria-live="polite"></p>
     </section>
+    <div id="fs-lyrics-scroll" class="fs-lyrics-scroll"></div>
     <button id="fs-sync-follow" class="fs-sync-follow hidden" type="button">Seguir letra</button>
 
     <div id="fs-midi-roll-wrap" class="fs-midi-roll-wrap hidden" aria-label="Notas MIDI sincronizadas en pantalla completa">
@@ -837,16 +871,23 @@
           <button id="fs-btn-mixes" class="fs-pill" type="button" aria-pressed="true">Mezclas</button>
           <button id="fs-btn-fx" class="fs-pill" type="button" aria-pressed="false">FX: Auto</button>
           <button id="fs-btn-mixer" class="fs-pill" type="button" aria-pressed="false">Pistas</button>
+          <details id="fs-volume-menu" class="fs-volume-menu">
+            <summary class="fs-volume-summary" aria-label="Abrir controles de volumen">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+              <span>Vol</span>
+              <strong data-volume-value>100%</strong>
+            </summary>
+            <div class="volume-row fs-volume-row" aria-label="Volumen general">
+              <button id="fs-mute" class="vol-mute-btn" type="button" data-volume-mute aria-label="Silenciar o activar sonido" aria-pressed="false" title="Silenciar (M)">
+                <svg class="vol-icon-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                <svg class="vol-icon-off hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m16 9 5 5"/><path d="m21 9-5 5"/></svg>
+              </button>
+              <span class="vol-lbl">Volumen general</span>
+              <input id="fs-vol-slider" class="vol-slider vol-slider-dark" type="range" min="0" max="100" step="1" value="100" data-volume-slider aria-label="Volumen general" />
+              <span id="fs-vol-val" class="vol-val" data-volume-value>100%</span>
+            </div>
+          </details>
         </div>
-      </div>
-      <div class="volume-row fs-volume-row" aria-label="Volumen general">
-        <button id="fs-mute" class="vol-mute-btn" type="button" data-volume-mute aria-label="Silenciar o activar sonido" aria-pressed="false" title="Silenciar (M)">
-          <svg class="vol-icon-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-          <svg class="vol-icon-off hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m16 9 5 5"/><path d="m21 9-5 5"/></svg>
-        </button>
-        <span class="vol-lbl">Volumen</span>
-        <input id="fs-vol-slider" class="vol-slider vol-slider-dark" type="range" min="0" max="100" step="1" value="100" data-volume-slider aria-label="Volumen general" />
-        <span id="fs-vol-val" class="vol-val" data-volume-value>100%</span>
       </div>
     </div>
   </div>
@@ -892,7 +933,7 @@
       <div class="modal-body">
         <div class="modal-hero">
           <div id="modal-cover-wrap" class="cover-aura modal-cover-wrap">
-            <img id="modal-cover" src="./assets/icons/icon-512.png?v=28" alt="Portada del álbum" />
+            <img id="modal-cover" src="./assets/icons/icon-512.png?v=30" alt="Portada del álbum" />
           </div>
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
@@ -984,6 +1025,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=28"></script>
+  <script type="module" src="./js/main.js?v=30"></script>
 </body>
 </html>

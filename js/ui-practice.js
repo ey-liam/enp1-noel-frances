@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=28";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=28";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=28";
-import { renderStructuredProgram } from "./program-view.js?v=28";
+import { SPEED_STEPS } from "./engine.js?v=30";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=30";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=30";
+import { renderStructuredProgram } from "./program-view.js?v=30";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -67,6 +67,12 @@ export class PracticeUI {
       tabBtns: Array.from(document.querySelectorAll(".mobile-tabs .tab-btn[data-tab]")),
       panelPlayer: document.getElementById("panel-player"),
       panelLyrics: document.getElementById("panel-lyrics"),
+      practiceBlockCard: document.getElementById("practice-next-block-card"),
+      practiceBlockBadge: document.getElementById("prac-block-done-badge"),
+      practiceBlockMsg: document.getElementById("prac-block-done-msg"),
+      btnPracticeStay: document.getElementById("btn-prac-stay-block"),
+      btnPracticeNext: document.getElementById("btn-prac-next-block"),
+      toolsDrawer: document.getElementById("practice-tools-drawer"),
       blockFilters: document.getElementById("block-filters"),
       practiceSearch: document.getElementById("practice-search"),
       trackCountBadge: document.getElementById("track-count-badge"),
@@ -166,6 +172,16 @@ export class PracticeUI {
   }
 
   wire() {
+    if (this.el.toolsDrawer && window.innerWidth > 1024) {
+      this.el.toolsDrawer.open = true;
+    }
+    this.el.btnPracticeNext?.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.confirmPracticeNextBlock();
+    });
+    this.el.btnPracticeStay?.addEventListener("click", () => {
+      this.app.dj.dismissPracticeBlockPrompt();
+    });
     this.el.tabBtns.forEach((b) =>
       b.addEventListener("click", () => this.switchMobileTab(b.dataset.tab))
     );
@@ -465,9 +481,34 @@ export class PracticeUI {
     this.app.updateGlobalMiniPlayer?.(this.app.currentPosition());
   }
 
+  renderPracticeBlockPrompt() {
+    const card = this.el.practiceBlockCard;
+    if (!card) return;
+    const prompt = this.app.dj?.mode === "practice" ? this.app.dj.practiceBlockPrompt : null;
+    if (!prompt) {
+      card.classList.add("hidden");
+      return;
+    }
+    card.classList.remove("hidden");
+    if (this.el.practiceBlockBadge) {
+      this.el.practiceBlockBadge.textContent = `Bloque ${prompt.finishedBlockId} completado`;
+    }
+    if (this.el.practiceBlockMsg) {
+      this.el.practiceBlockMsg.textContent = prompt.finishedAll
+        ? `Terminaste el último bloque (${prompt.finishedBlockTitle}). ¿Quieres volver al Bloque 1?`
+        : `Terminaste las canciones de ${prompt.finishedBlockTitle}. ¿Quieres continuar al Bloque ${prompt.nextBlockId} (${prompt.nextBlockTitle})?`;
+    }
+    if (this.el.btnPracticeNext) {
+      this.el.btnPracticeNext.textContent = prompt.finishedAll
+        ? "Volver al Bloque 1"
+        : `Continuar al Bloque ${prompt.nextBlockId} →`;
+    }
+  }
+
   renderAll() {
     const song = this.app.dj.currentTrack;
     if (!song) return;
+    this.renderPracticeBlockPrompt();
     this.renderNowPlaying(song);
     this.renderPlaylist(true);
     this.renderTransport();
@@ -803,10 +844,10 @@ export class PracticeUI {
       row.className = `stem-row${isBack ? " stem-row-back" : ""}${isOn ? "" : " is-off"}`;
       const localOv = this.app.engine.getLocalStemOverride?.(song.id, st.key);
       row.innerHTML = `
-        <div class="stem-label-wrap">
+        <button class="stem-label-wrap${singleMixOnly ? " is-single" : " stem-mute-btn"}" type="button" ${singleMixOnly ? "disabled" : `aria-pressed="${isOn ? "true" : "false"}" title="Activar o silenciar ${escapeHtml(shortName)}"`}>
           <span class="stem-dot ${escapeHtml(st.key)}"></span>
           <span class="stem-name">${escapeHtml(shortName)}</span>
-        </div>
+        </button>
         <input class="stem-slider" type="range" min="0" max="100" step="1" value="${m.gainPct}" aria-label="${escapeHtml(shortName)}" />
         <span class="stem-pct">${m.gainPct}%</span>
         <button class="stem-upload-btn${localOv ? " is-local" : ""}" type="button" title="${localOv ? `Archivo local: ${escapeHtml(localOv.fileName)}` : "Probar audio local en esta pista"}" aria-label="Cargar audio local para ${escapeHtml(shortName)}">
@@ -827,6 +868,12 @@ export class PracticeUI {
             : ""
         }
       `;
+
+      const rowToggleBtn = row.querySelector(".stem-mute-btn");
+      rowToggleBtn?.addEventListener("click", () => {
+        this.app.engine.ensureContext(true);
+        this.toggleStem(song, st.key);
+      });
 
       const uploadBtn = row.querySelector(".stem-upload-btn");
       const fileInput = row.querySelector(".stem-hidden-input");
@@ -892,6 +939,7 @@ export class PracticeUI {
         const activeNow = cur[st.key].enabled && val > 0;
         pctLabel.textContent = `${val}%`;
         row.classList.toggle("is-off", !activeNow);
+        if (rowToggleBtn) rowToggleBtn.setAttribute("aria-pressed", activeNow ? "true" : "false");
         if (toggleBtn) {
           toggleBtn.classList.toggle("is-on", activeNow);
           toggleBtn.classList.toggle("is-off", !activeNow);
@@ -899,6 +947,9 @@ export class PracticeUI {
         }
         this.app.engine.activeDeck?.applyStemGains();
         this.syncBackNormUI(song);
+        if (this.app.fullscreenUI?.isOpen) {
+          this.app.fullscreenUI.drawWaveform(this.app.currentPosition(), performance.now(), true);
+        }
       });
 
       this.el.stemChannels.appendChild(row);
@@ -1103,6 +1154,9 @@ export class PracticeUI {
     this.app.engine.activeDeck?.applyStemGains();
     this.renderMixer(song);
     this.syncBackNormUI(song);
+    if (this.app.fullscreenUI?.isOpen) {
+      this.app.fullscreenUI.drawWaveform(this.app.currentPosition(), performance.now(), true);
+    }
   }
 
   syncBackNormUI(song) {
@@ -1156,7 +1210,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=28`);
+      const resp = await fetch(`./${song.lrc}?v=30`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

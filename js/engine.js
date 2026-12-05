@@ -204,6 +204,7 @@ export class Deck {
     this.key = track.id;
     this.quality = track.hasHifi && engine.audioQuality === "hifi" ? "hifi" : "mp3";
     this.buffers = {};
+    this.waveformPeaks = {};
     this.trimStart = 0;
     this.isQuickTrimmed = false;
     this.rawDuration = track.duration || 0;
@@ -213,7 +214,6 @@ export class Deck {
     this.trimmedEnd = this.rawDuration;
 
     this.nodes = null;
-    this.spectrumTaps = null;
     this.activeSources = [];
     this.stretchNode = null;
     this.stretchLoaded = false;
@@ -239,6 +239,54 @@ export class Deck {
 
   hasBackStem() {
     return Boolean(this.track?.stems?.some((s) => s.key === "back"));
+  }
+
+  async prepareWaveformPeaks(bucketCount = 0) {
+    if (this.disposed) return;
+    try {
+      const dur = Math.max(1, this.decodedDuration || this.rawDuration || 180);
+      const resolvedBuckets = bucketCount > 0
+        ? bucketCount
+        : Math.min(7200, Math.max(2400, Math.round(dur * 24)));
+      const visualStems = new Set(["lead", "back", "inst"]);
+      for (const stem of this.track?.stems || []) {
+        if (!visualStems.has(stem.key)) continue;
+        const audio = this.buffers[stem.key];
+        if (!audio?.length) continue;
+
+        const channels = Math.min(2, audio.numberOfChannels || 1);
+        const left = audio.getChannelData(0);
+        const right = channels > 1 ? audio.getChannelData(1) : null;
+        const frameCount = Math.min(audio.length, Math.floor(audio.sampleRate * (this.decodedDuration || audio.duration)));
+        if (!frameCount) continue;
+        const peaks = new Float32Array(resolvedBuckets);
+        const samplesPerBucket = frameCount / resolvedBuckets;
+        for (let bucket = 0; bucket < resolvedBuckets; bucket++) {
+          const start = Math.floor(bucket * samplesPerBucket);
+          const end = Math.min(frameCount, Math.max(start + 1, Math.floor((bucket + 1) * samplesPerBucket)));
+          const stride = Math.max(1, Math.floor((end - start) / 128));
+          let peak = 0;
+          for (let i = start; i < end; i += stride) {
+            const l = Math.abs(left[i] || 0);
+            const r = right ? Math.abs(right[i] || 0) : 0;
+            if (l > peak) peak = l;
+            if (r > peak) peak = r;
+          }
+          peaks[bucket] = peak;
+          if (bucket > 0 && bucket % 512 === 0) await yieldToMainThread();
+          if (this.disposed) return;
+        }
+
+        const ordered = Array.from(peaks).sort((a, b) => a - b);
+        const scale = Math.max(0.008, ordered[Math.floor(ordered.length * 0.95)] || 0);
+        for (let i = 0; i < peaks.length; i++) {
+          peaks[i] = Math.min(1, peaks[i] / scale);
+        }
+        this.waveformPeaks[stem.key] = peaks;
+      }
+    } catch {
+      // Ignora buffers atípicos sin interrumpir la carga del tema
+    }
   }
 
   isLoaded(requireFull = false, minEndSec = 0) {
@@ -338,57 +386,6 @@ export class Deck {
     };
     this.applyTrimGain();
     return this.nodes;
-  }
-
-  ensureSpectrumTaps() {
-    if (!this.engine.ctx || this.disposed) return null;
-    if (this.spectrumTaps) return this.spectrumTaps;
-
-    const nodes = this.ensureNodes();
-    const ctx = this.engine.ctx;
-    const taps = {};
-    for (const stem of this.track?.stems || []) {
-      const source = nodes.stemGains[stem.key];
-      if (!source) continue;
-      let analyser = null;
-      let silentTap = null;
-      try {
-        analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.78;
-        analyser.minDecibels = -92;
-        analyser.maxDecibels = -18;
-        silentTap = ctx.createGain();
-        silentTap.gain.value = 0;
-
-        source.connect(analyser);
-        analyser.connect(silentTap);
-        silentTap.connect(ctx.destination);
-        taps[stem.key] = {
-          analyser,
-          data: new Uint8Array(analyser.frequencyBinCount),
-          source,
-          silentTap,
-        };
-      } catch {
-        try { if (analyser) source.disconnect(analyser); } catch {}
-        try { analyser?.disconnect(); } catch {}
-        try { silentTap?.disconnect(); } catch {}
-        // Playback remains available if a device cannot create an analyser.
-      }
-    }
-    this.spectrumTaps = taps;
-    return taps;
-  }
-
-  releaseSpectrumTaps() {
-    if (!this.spectrumTaps) return;
-    for (const tap of Object.values(this.spectrumTaps)) {
-      try { tap.source.disconnect(tap.analyser); } catch {}
-      try { tap.analyser.disconnect(); } catch {}
-      try { tap.silentTap.disconnect(); } catch {}
-    }
-    this.spectrumTaps = null;
   }
 
   connectFxBuses() {
@@ -1083,11 +1080,11 @@ export class Deck {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.releaseSpectrumTaps();
     this.stopSourcesOnly();
     this.disposeStretchNode();
     this.isPlaying = false;
     this.backNormPromise = null;
+    this.waveformPeaks = {};
     if (this.nodes) {
       const {
         stemGains,
@@ -1635,7 +1632,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=28")
+      .addModule("./js/timestretch-worklet.js?v=30")
       .then(() => {
         this.workletReady = true;
         return true;
@@ -1994,6 +1991,12 @@ export class AudioEngine {
         const bufs = Object.values(deck.buffers);
         deck.decodedDuration = bufs.length ? Math.min(...bufs.map((b) => b.duration)) : track.duration || 0;
         deck.loadedStemCount = track.stems.length;
+        await deck.prepareWaveformPeaks();
+        if (ac.signal.aborted || deck.disposed) {
+          deck.dispose();
+          this.pendingLoads.delete(loadKey);
+          return null;
+        }
         await deck.ensureStretchNodeAsync();
         if (this.backNormalize && deck.hasBackStem() && !deck.backNormCurve) {
           await deck.warmBackNorm();

@@ -9,7 +9,7 @@ Usa esta guía al modificar Noël ENP 1. La petición activa del usuario define 
 - `data/lyrics/*.lrc` contiene las letras y sus marcas de tiempo. `data/phonetics.json` usa el mismo ID de canción.
 - `assets/audio/mp3/` contiene las pistas para web. Los archivos Hi-Fi y las pistas extra se resuelven desde sus repositorios de audio.
 - `index.html`, `styles.css` y `js/` contienen la interfaz y el reproductor.
-- **Versión actual y paleta:** `v28` en tonos azul noche, blanco nieve y azul hielo.
+- **Versión actual y paleta:** `v30` en tonos azul noche, blanco nieve y azul hielo.
 - **Mezclas por bloque:** Solo los Bloques 4 y 6 tienen `allowMix: true`. Los bloques vocales (`1, 2, 3, 5, 7`) no se mezclan y deben sonar completos.
 - **Intermedios opcionales:** Pueden omitirse (`Intermedios` OFF o `Sin intermedio`), seleccionarse entre intermedios/canciones del programa o cargarse desde cualquier `.mp3` local (no exigen FLAC).
 - **No edites `enp1-noel-frances-local` a mano:** es una salida generada. Actualízala desde el sitio con `python scripts/build_local.py`.
@@ -34,9 +34,11 @@ Usa esta guía al modificar Noël ENP 1. La petición activa del usuario define 
 ## Cómo usar el sitio
 
 - **Público en teléfono:** abre el sitio por HTTPS, entra a **Cancionero**, toca una canción y usa **Letra**, **A−/A+** o **Fonética**. En móvil, seleccionar una canción abre directamente el lector. No se necesita una cuenta.
-- **Ensayo:** selecciona la canción, usa las pistas y controles de volumen disponibles y ajusta el desfase de la letra cuando sea necesario.
-- **Pantalla completa:** abre el lector y usa sus controles. **Espectro** muestra la señal en vivo de las pistas separadas disponibles: voz principal arriba, voces de fondo con menos intensidad y música al fondo. Si la canción tiene solo `mix`, no inventes capas ni muestres un espectro separado.
-- Mantén la letra por encima de toda decoración. El espectro va debajo, ocupa una franja pequeña y solo captura audio mientras está activado.
+- **Ensayo:** selecciona la canción, usa las pistas (con silencio/activación integrado junto a cada deslizador) y despliega **Herramientas de ensayo** para velocidad, metrónomo, bucle `A–B`, Guía MIDI y ficha musical. Al terminar la última canción de un bloque, la app pausa y pregunta si deseas continuar al siguiente bloque.
+- **Pantalla completa:** abre el lector; **Ondas** aparece disponible directamente arriba cuando el tema tiene pistas separadas, y **Opciones** reúne tamaño de letra (`A−/A+` sin cerrar el menú al primer toque), forma de onda, MIDI y fonética. El botón **Vol** dentro de la barra inferior abre silencio y volumen general sin chocar en móvil.
+- **Forma de onda:** muestra las pistas separadas (`Música`, `Voces de fondo`, `Voz principal`) **superpuestas sobre el mismo eje central** detrás de la letra, desplazándose de derecha a izquierda conforme avanza la canción y reflejando el nivel/silencio de cada pista. Si solo hay una mezcla (`mix`), oculta esta opción.
+- Calcula los picos de la forma de onda una vez al cargar cada pista, antes de liberar los buffers de audio. Conserva un resumen ligero por pista; dibuja la forma detrás de la letra sin agregar nodos de audio ni cambiar el sonido. Mantén el texto legible y permite activar o esconder las ondas.
+- La guía MIDI va como una sección compacta a continuación del área de letra, sin tarjeta flotante opaca. Conserva controles táctiles amplios y el desplazamiento vertical normal en Android e iOS.
 - En teléfonos Android y iOS, deja que la página se desplace con el dedo; los controles de reproducción deben tener áreas táctiles amplias y no bloquear el gesto vertical.
 
 ## Antes de entregar cambios

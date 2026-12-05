@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=28";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=28";
-import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=28";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=30";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=30";
+import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=30";
 
 export class SongbookUI {
   constructor(app) {
@@ -231,7 +231,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=28`);
+      const resp = await fetch(`./${track.lrc}?v=30`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;

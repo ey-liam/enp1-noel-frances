@@ -22,9 +22,9 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 ## 2. Estructura del proyecto (`enp1-noel-frances`)
 
 - `index.html` — Shell único de la app (3 vistas: Cancionero `#view-songbook`, Ensayo `#view-practice`, En vivo `#view-live`, más mini-player, pantalla completa y modales `#guide-modal` / `#meta-modal`).
-- `styles.css` — Hoja de estilos completa (paleta unificada azul noche / blanco nieve / azul hielo `V28`, scroll móvil táctil y overlays optimizados, lector público y espectro opcional).
-- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v28"`). Cache-first para portadas/íconos; network-first (`no-cache`) para HTML, CSS, JS, JSON y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
-- `data/catalog.json` — Fuente de verdad del evento (`version: 28`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
+- `styles.css` — Hoja de estilos completa (paleta unificada azul noche / blanco nieve / azul hielo `V30`, arquitectura responsive para PC/tablet/Android/iPhone, sin auto-zoom en iOS Safari, lectores táctiles y forma de onda superpuesta y desplazable detrás de la letra).
+- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v30"`). Cache-first para portadas/íconos; network-first (`no-cache`) para HTML, CSS, JS, JSON y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
+- `data/catalog.json` — Fuente de verdad del evento (`version: 30`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
 - `data/phonetics.json` — Mapa de pronunciación fonética por canción.
 - `data/lyrics/*.lrc` — Letras sincronizadas (con soporte palabra por palabra).
 - `data/midi/05-voila.json` — Datos del visualizador/guía MIDI activo únicamente para `05-voila` (el resto de canciones principales tienen `midi.maintenance: true`).
@@ -103,9 +103,12 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 
 ---
 
-## 6. Estado actual (`v28`)
+## 6. Estado actual (`v30`)
 
-- **Versión fuente actual:** `v28` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Versión fuente actual:** `v30` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Ondas encimadas y desplazables:** en Pantalla completa (`js/ui-fullscreen.js` + `js/engine.js`), las pistas `inst`, `back` y `lead` se dibujan superpuestas sobre un mismo eje horizontal central detrás de la letra y avanzan en tiempo real siguiendo el cabezal de reproducción.
+- **Fin de bloque en Ensayo:** al terminar la última canción de un bloque en `practice`, `DJController.handleNaturalEnd` pausa y muestra `#practice-next-block-card` (y `#fs-practice-block-card` en pantalla completa) para confirmar el salto al siguiente bloque.
+- **Interfaz reestructurada (PC, Android e iPhone):** topbar centrada en PC, filtros horizontales deslizables y sin auto-zoom (`16px`) en iOS Safari, cajón `#practice-tools-drawer` para herramientas secundarias, control de volumen integrado en `.fs-quick-row` y popovers mutuamente excluyentes en Pantalla completa.
 - **Datos del evento:** 7 bloques y 45 canciones; `07-ces-mots-stupides` y `11-navidad-esquina` eliminadas; `06-la-vie-en-rose` queda como única canción final en Bloque 7 (`Cierre Final`).
 - **Mezclas:** automáticas únicamente en Bloques 4 y 6 (`transition.allowMix: true`); bloques vocales (`1, 2, 3, 5, 7`) reproducen íntegros sin mezcla.
 - **Intermedios opcionales:** switch global `Intermedios`, botón `Sin intermedio → BN`, selector de intermedios o canciones del repertorio, y botón `Elegir MP3` para cargar audio MP3 local sin FLAC.

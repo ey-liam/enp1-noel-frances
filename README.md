@@ -4,9 +4,9 @@ Aplicación web navideña para ensayos, presentación en vivo, mezclas por bloqu
 
 ## Modos principales
 
-- **Ensayo:** reproductor por pistas (`Instrumental`, `Fondo`, `Voz` o `Volumen` en pistas únicas), calidad dual (`320k` / `Hi-Fi` FLAC), portadas HD `1000x1000`, botón `Normalizar fondo`, metrónomo sincronizado, velocidad (`0.5x–1.5x`) y bucle `A–B`.
+- **Ensayo:** reproductor por pistas (`Instrumental`, `Fondo`, `Voz` o `Volumen` en pistas únicas) con silencio táctil integrado, calidad dual (`320k` / `Hi-Fi` FLAC), portadas HD `1000x1000`, botón `Normalizar fondo`, metrónomo sincronizado, velocidad (`0.5x–1.5x`), bucle `A–B` y confirmación automática al terminar cada bloque para pasar al siguiente.
 - **En vivo:** **mezclas automáticas exclusivamente en los bloques de baile (Bloque 4 y Bloque 6)** sincronizadas al beat (`FX: Auto | Club | Eco | Suave`), eco rítmico y reverb de sala; **los bloques vocales (1, 2, 3, 5 y 7) reproducen completos y limpios sin mezcla**. Entre bloques tienes **intermedio opcional** (con botón para omitir o elegir intermedio, canción del repertorio o un archivo MP3 local sin requerir FLAC), cola editable, modo **Orden / Aleatorio / Votación** en el Bloque 4 y **Cierre Final** dedicado con *La vie en rose*.
-- **Cancionero público y móvil:** buscador, lectura sincronizada, tamaño ajustable y fonética. En teléfono, tocar una canción abre directamente su letra; la pantalla completa ofrece un espectro opcional y discreto para las pistas separadas, debajo de las letras. Interfaz invernal unificada en tonos azul y blanco.
+- **Cancionero público y móvil:** buscador adaptado para iPhone y Android, lectura sincronizada, tamaño ajustable y fonética. En teléfono, tocar una canción abre directamente su letra; la pantalla completa muestra las ondas de las pistas separadas **superpuestas sobre el mismo eje** y desplazándose en tiempo real detrás de la letra. Interfaz invernal unificada en tonos azul y blanco.
 
 ## Repertorio (7 Bloques + Intermedios opcionales)
 

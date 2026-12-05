@@ -1,4 +1,4 @@
-import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=28";
+import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=30";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 
@@ -67,6 +67,7 @@ export class DJController {
     this.activeInterludeTargetBlockId = null; // non-null while an interlude is actively playing
     this.customInterludeByAfterBlock = new Map();
     this.eventFinished = false;
+    this.practiceBlockPrompt = null; // { finishedBlockId, finishedBlockTitle, nextBlockId, nextBlockTitle, nextTrackId, nextTrackTitle, finishedAll }
 
     this.selectGen = 0;
     this.isLoadingTrack = false;
@@ -442,6 +443,7 @@ export class DJController {
     this.preloadingKey = null;
     this.finishingBlockOut = false;
     this.eventFinished = false;
+    this.practiceBlockPrompt = null;
 
     if (!preserveQualitySwitch) {
       this.interludeReady = null;
@@ -450,7 +452,9 @@ export class DJController {
     this.currentTrack = track;
 
     if (track.kind !== "interlude" && interludeForBlockId == null) {
-      this.currentBlockId = track.block;
+      if (track.block > 0) {
+        this.currentBlockId = track.block;
+      }
       if (track.block === 4) {
         this.playedB4.add(track.id);
       }
@@ -682,6 +686,23 @@ export class DJController {
     }
   }
 
+  async confirmPracticeNextBlock() {
+    if (!this.practiceBlockPrompt) return;
+    const { nextBlockId, finishedAll } = this.practiceBlockPrompt;
+    this.practiceBlockPrompt = null;
+    if (finishedAll || !nextBlockId) {
+      await this.selectBlockStart(1, false);
+    } else {
+      await this.selectBlockStart(nextBlockId, true);
+    }
+  }
+
+  dismissPracticeBlockPrompt() {
+    if (!this.practiceBlockPrompt) return;
+    this.practiceBlockPrompt = null;
+    this.emitState();
+  }
+
   async skipReadyInterlude() {
     if (!this.interludeReady) return;
     const nextBlkId = this.interludeReady.nextBlockId;
@@ -788,21 +809,55 @@ export class DJController {
   async handleNaturalEnd(deck) {
     if (this.finishingBlockOut || this.transitionScheduledKey) return;
     if (this.mode === "practice") {
-      const allTracks = this.catalog.tracks || [];
-      const curIdx = allTracks.findIndex((t) => t.id === deck.track.id);
-      if (curIdx >= 0 && curIdx + 1 < allTracks.length) {
-        await this.selectTrack(allTracks[curIdx + 1], {
-          autoPlay: this.continuous,
-          fromGesture: false,
-          resetQueue: true,
-        });
-      } else if (allTracks.length) {
-        await this.selectTrack(allTracks[0], {
-          autoPlay: false,
-          fromGesture: false,
-          resetQueue: true,
-        });
+      if (deck.track.kind === "interlude") {
+        deck.pause();
+        this.stopMonitor();
+        this.emitState();
+        return;
       }
+      const blk = this.getBlock(deck.track.block);
+      const idx = blk ? blk.trackIds.indexOf(deck.track.id) : -1;
+      if (blk && idx >= 0 && idx + 1 < blk.trackIds.length) {
+        const nextInBlk = this.trackById.get(blk.trackIds[idx + 1]);
+        if (nextInBlk) {
+          await this.selectTrack(nextInBlk, {
+            autoPlay: this.continuous,
+            fromGesture: false,
+            resetQueue: true,
+          });
+          return;
+        }
+      }
+      deck.pause();
+      deck.pausedOffset = 0;
+      this.stopMonitor();
+      const finishedId = blk?.id || this.currentBlockId || 1;
+      const nextBlkId = finishedId + 1;
+      const lastBlkId = this.getLastBlockId();
+      if (nextBlkId <= lastBlkId) {
+        const nextBlk = this.getBlock(nextBlkId);
+        const firstNext = nextBlk ? this.trackById.get(nextBlk.trackIds[0]) : null;
+        this.practiceBlockPrompt = {
+          finishedBlockId: finishedId,
+          finishedBlockTitle: blk?.title || `Bloque ${finishedId}`,
+          nextBlockId: nextBlkId,
+          nextBlockTitle: nextBlk?.title || `Bloque ${nextBlkId}`,
+          nextTrackId: firstNext?.id || null,
+          nextTrackTitle: firstNext?.title || "",
+          finishedAll: false,
+        };
+      } else {
+        this.practiceBlockPrompt = {
+          finishedBlockId: finishedId,
+          finishedBlockTitle: blk?.title || `Bloque ${finishedId}`,
+          nextBlockId: null,
+          nextBlockTitle: null,
+          nextTrackId: null,
+          nextTrackTitle: "",
+          finishedAll: true,
+        };
+      }
+      this.emitState();
       return;
     }
     if (this.activeInterludeTargetBlockId != null) {
