@@ -1,6 +1,6 @@
-import { compatLabel, compatibilityScore } from "./dj.js?v=23";
-import { parseLrc } from "./lyrics.js?v=23";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=23";
+import { compatLabel, compatibilityScore } from "./dj.js?v=28";
+import { parseLrc } from "./lyrics.js?v=28";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=28";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -39,6 +39,9 @@ export class LiveUI {
       interludeCard: document.getElementById("live-interlude-card"),
       interludeSubtitle: document.getElementById("live-interlude-subtitle"),
       interludeSelect: document.getElementById("live-interlude-select"),
+      interludeFileInput: document.getElementById("live-interlude-file"),
+      btnUploadInterlude: document.getElementById("btn-live-upload-interlude"),
+      btnSkipInterlude: document.getElementById("btn-live-skip-interlude"),
       btnPlayInterlude: document.getElementById("btn-live-play-interlude"),
       finishedCard: document.getElementById("live-finished-card"),
       btnRestartB1: document.getElementById("btn-live-restart-b1"),
@@ -80,6 +83,7 @@ export class LiveUI {
       btnFsInline: document.getElementById("btn-live-fs-inline"),
       btnCont: document.getElementById("btn-live-cont"),
       btnMixes: document.getElementById("btn-live-mixes"),
+      btnInterludes: document.getElementById("btn-live-interludes"),
       btnFx: document.getElementById("btn-live-fx"),
       btnLevel: document.getElementById("btn-live-level"),
       btnQMp3: document.getElementById("btn-live-q-mp3"),
@@ -151,6 +155,25 @@ export class LiveUI {
       this.app.engine.ensureContext(true);
       this.app.dj.playInterludeNow();
     });
+    this.el.btnSkipInterlude?.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.app.dj.skipReadyInterlude();
+    });
+    this.el.btnUploadInterlude?.addEventListener("click", () => {
+      this.app.engine.ensureContext(true);
+      this.el.interludeFileInput?.click();
+    });
+    this.el.interludeFileInput?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        const added = await this.app.dj.loadLocalInterludeFile(file);
+        if (added) this.app.showToast(`MP3 cargado: ${added.title}`);
+      } catch (err) {
+        this.app.showToast(err?.message || "No se pudo abrir el MP3");
+      }
+    });
     this.el.interludeSelect?.addEventListener("change", (e) => {
       this.app.engine.ensureContext(true);
       this.app.dj.setReadyInterlude(e.target.value);
@@ -161,7 +184,7 @@ export class LiveUI {
     });
     this.el.btnRestartB6.addEventListener("click", () => {
       this.app.engine.ensureContext(true);
-      this.app.dj.selectBlockStart(6, true);
+      this.app.dj.selectBlockStart(this.app.dj.getLastBlockId(), true);
     });
 
     this.el.btnCont.addEventListener("click", () => {
@@ -171,6 +194,15 @@ export class LiveUI {
     this.el.btnMixes.addEventListener("click", () => {
       this.app.dj.setMixes(!this.app.dj.mixes);
       this.render();
+    });
+    this.el.btnInterludes?.addEventListener("click", async () => {
+      await this.app.dj.setInterludesEnabled(!this.app.dj.interludesEnabled);
+      this.render();
+      this.app.showToast(
+        this.app.dj.interludesEnabled
+          ? "Intermedios opcionales activados"
+          : "Sin intermedios entre bloques"
+      );
     });
     this.el.btnFx.addEventListener("click", () => {
       const idx = FX_MODE_ORDER.indexOf(this.app.dj.fxMode);
@@ -255,8 +287,12 @@ export class LiveUI {
   segmentStart(track) {
     const dj = this.app.dj;
     const cfg = dj.getActiveTransitionConfig();
-    if (track?.kind === "interlude") return track.analysis?.cueIn || 0;
-    if (dj.mixes && dj.getEffectiveSegment(track, cfg) === "quick") return track?.analysis?.cueIn || 0;
+    if (track?.kind === "interlude" || dj.activeInterludeTargetBlockId != null) {
+      return track?.analysis?.cueIn || 0;
+    }
+    if (dj.isMixAllowedForTrack(track) && dj.getEffectiveSegment(track, cfg) === "quick") {
+      return track?.analysis?.cueIn || 0;
+    }
     return 0;
   }
 
@@ -287,7 +323,7 @@ export class LiveUI {
           (dj.interludeReady && dj.interludeReady.nextBlockId === blk.id + 1) ||
           dj.activeInterludeTargetBlockId === blk.id + 1;
         const titleTip = intTrack
-          ? `Intermedio ${blk.id} (entre Bloque ${blk.id} y ${blk.id === 5 ? "Gran Cierre" : `Bloque ${blk.id + 1}`}): ${intTrack.title}`
+          ? `Intermedio ${blk.id} (entre Bloque ${blk.id} y ${blk.id === 5 ? "Bloque 6" : blk.id === 6 ? "Cierre Final" : `Bloque ${blk.id + 1}`}): ${intTrack.title}`
           : `Intermedio antes del Bloque ${blk.id + 1}`;
         parts.push(`
           <button class="live-int-chip${intActive ? " active" : ""}" data-intafter="${blk.id}" type="button" title="${escapeHtml(titleTip)}">
@@ -309,7 +345,7 @@ export class LiveUI {
       b.addEventListener("click", () => {
         const afterBlk = parseInt(b.dataset.intafter, 10);
         this.app.engine.ensureContext(true);
-        this.app.dj.prepareInterludeOrNextBlock(afterBlk);
+        this.app.dj.prepareInterludeOrNextBlock(afterBlk, { forcePrompt: true });
       })
     );
 
@@ -333,16 +369,32 @@ export class LiveUI {
     // Interlude ready / Finished cards
     this.el.interludeCard.classList.toggle("hidden", !dj.interludeReady);
     if (dj.interludeReady) {
-      this.el.interludeSubtitle.textContent = `Antes del Bloque ${dj.interludeReady.nextBlockId} · ${dj.interludeReady.interlude.title} (${dj.interludeReady.interlude.artist})`;
+      const targetBlk = dj.getBlock(dj.interludeReady.nextBlockId);
+      const nextLabel = targetBlk ? `Bloque ${targetBlk.id} · ${targetBlk.title}` : `Bloque ${dj.interludeReady.nextBlockId}`;
+      this.el.interludeSubtitle.textContent = `Opcional antes de ${nextLabel} · ${dj.interludeReady.interlude.title} (${dj.interludeReady.interlude.artist})`;
+      if (this.el.btnSkipInterlude) {
+        this.el.btnSkipInterlude.textContent = `Sin intermedio → B${dj.interludeReady.nextBlockId}`;
+      }
       const allInt = this.app.catalog?.interludes || [];
+      const allTracks = this.app.catalog?.tracks || [];
       if (this.el.interludeSelect) {
-        if (allInt.length > 1) {
-          const sig = allInt.map((it) => it.id).join(",");
+        if (allInt.length + allTracks.length > 0) {
+          const sig = `${allInt.map((it) => it.id).join(",")}|${allTracks.length}`;
           if (this.el.interludeSelect.dataset.sig !== sig) {
             this.el.interludeSelect.dataset.sig = sig;
-            this.el.interludeSelect.innerHTML = allInt
-              .map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.title)}</option>`)
+            const orderedInts = [
+              ...allInt.filter((it) => it.isLocalCustom).reverse(),
+              ...allInt.filter((it) => !it.isLocalCustom),
+            ];
+            const intOpts = orderedInts
+              .map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.title)}${it.isLocalCustom ? " (MP3)" : ""}</option>`)
               .join("");
+            const songOpts = allTracks
+              .map((t) => `<option value="${escapeHtml(t.id)}">[B${t.block}] ${escapeHtml(t.title)} — ${escapeHtml(t.artist)}</option>`)
+              .join("");
+            this.el.interludeSelect.innerHTML =
+              `<optgroup label="Intermedios (MP3 / Hi-Fi)">${intOpts}</optgroup>` +
+              `<optgroup label="Canciones del programa">${songOpts}</optgroup>`;
           }
           this.el.interludeSelect.value = dj.interludeReady.interlude.id;
           this.el.interludeSelect.classList.remove("hidden");
@@ -355,23 +407,30 @@ export class LiveUI {
 
     // Current track card
     const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
+    const canMix = dj.isMixAllowedForTrack(track);
     this.el.cover.src = `./${track.cover}`;
     applyCoverAura(this.el.coverWrap, track, playing);
-    if (track.kind === "interlude") {
+    if (track.kind === "interlude" || dj.activeInterludeTargetBlockId != null) {
       this.el.blockPill.textContent = `Intermedio · Sigue Bloque ${dj.activeInterludeTargetBlockId || ""}`;
     } else if (track.playToEnd) {
-      this.el.blockPill.textContent = "Bloque 6 · Cierre completo";
+      this.el.blockPill.textContent = `Bloque ${track.block} · Cierre completo`;
     } else {
       const blkObj = dj.getBlock(track.block);
       const posIdx = blkObj.trackIds.indexOf(track.id);
       const posTxt = posIdx >= 0 ? ` · Tema ${posIdx + 1} de ${blkObj.trackIds.length}` : "";
       this.el.blockPill.textContent = `Bloque ${track.block}${posTxt}`;
     }
-    const styleMap = { smooth: "Transición suave", dj: "Mezcla DJ", megamix: "Cierre continuo" };
+    const styleMap = { none: "Sin mezcla", smooth: "Transición suave", dj: "Mezcla DJ", megamix: "Cierre continuo" };
     const cfg = dj.getActiveTransitionConfig();
     this.el.feelBadge.textContent = dj.isLoadingTrack
       ? "Cargando audio..."
-      : dj.mixes
+      : track.kind === "interlude" || dj.activeInterludeTargetBlockId != null
+      ? canMix
+        ? "Intermedio · Entra con mezcla"
+        : "Intermedio · Sin mezcla"
+      : !dj.isBlockMixAllowed(track.block)
+      ? "Bloque vocal · Sin mezcla"
+      : canMix
       ? track.analysis?.beatSync
         ? `${styleMap[cfg.style] || "En vivo"} · Ritmo sincronizado`
         : styleMap[cfg.style] || "En vivo"
@@ -390,6 +449,10 @@ export class LiveUI {
     this.el.btnCont.classList.toggle("active", dj.continuous);
     this.el.btnMixes.setAttribute("aria-pressed", dj.mixes ? "true" : "false");
     this.el.btnMixes.classList.toggle("active", dj.mixes);
+    if (this.el.btnInterludes) {
+      this.el.btnInterludes.setAttribute("aria-pressed", dj.interludesEnabled ? "true" : "false");
+      this.el.btnInterludes.classList.toggle("active", dj.interludesEnabled);
+    }
     this.el.btnFx.textContent = FX_SHORT_LABELS[dj.fxMode] || "FX: Auto";
     this.el.btnFx.setAttribute("aria-pressed", dj.fxMode !== "auto" ? "true" : "false");
     this.el.btnFx.classList.toggle("active", dj.fxMode !== "auto");
@@ -409,12 +472,16 @@ export class LiveUI {
     const inB4 = dj.currentBlockId === 4 && track.kind !== "interlude";
     this.el.b4Bar.classList.toggle("hidden", !inB4);
     if (inB4) {
-      this.el.b4ModeBtns.forEach((b) =>
-        b.classList.toggle("active", b.dataset.b4mode === dj.b4Mode)
-      );
-      this.el.b4LenBtns.forEach((b) =>
-        b.classList.toggle("active", b.dataset.b4len === dj.b4Length)
-      );
+      this.el.b4ModeBtns.forEach((b) => {
+        const act = b.dataset.b4mode === dj.b4Mode;
+        b.classList.toggle("active", act);
+        b.setAttribute("aria-pressed", act ? "true" : "false");
+      });
+      this.el.b4LenBtns.forEach((b) => {
+        const act = b.dataset.b4len === dj.b4Length;
+        b.classList.toggle("active", act);
+        b.setAttribute("aria-pressed", act ? "true" : "false");
+      });
       this.el.btnOpenVote.classList.toggle("hidden", dj.b4Mode !== "vote" || !dj.queue.length);
     }
 
@@ -463,7 +530,7 @@ export class LiveUI {
       this.el.btnMixNow.disabled = true;
       this.el.btnMixNow.classList.remove("is-mixing");
     } else {
-      this.el.btnMixNow.textContent = "Mezclar ahora";
+      this.el.btnMixNow.textContent = canMix ? "Mezclar ahora" : "Siguiente tema";
       this.el.btnMixNow.disabled = !nextTrack;
       this.el.btnMixNow.classList.remove("is-mixing");
     }
@@ -496,7 +563,7 @@ export class LiveUI {
     if (this.el.lyricNext) this.el.lyricNext.textContent = "";
     this.el.lyricsPreview.classList.remove("hidden");
     try {
-      const resp = await fetch(`./${track.lrc}?v=23`);
+      const resp = await fetch(`./${track.lrc}?v=28`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.liveLyricsTrackId !== track.id) return;
@@ -599,7 +666,12 @@ export class LiveUI {
     }
 
     if (!allEntries.length) {
-      const nextB = dj.currentBlockId < 6 ? `Intermedio antes del Bloque ${dj.currentBlockId + 1}` : "Final del evento";
+      const nextB =
+        dj.currentBlockId < dj.getLastBlockId()
+          ? dj.interludesEnabled
+            ? `Intermedio opcional o Bloque ${dj.currentBlockId + 1}`
+            : `Bloque ${dj.currentBlockId + 1}`
+          : "Final del evento";
       this.el.queueList.innerHTML = `<div class="queue-empty">Último tema del bloque. Sigue: <strong>${escapeHtml(nextB)}</strong>.</div>`;
       this.el.btnQueueMore?.classList.add("hidden");
       return;
@@ -692,9 +764,10 @@ export class LiveUI {
     }
 
     const nextTrack = dj.getUpNextTrack();
+    const canMix = dj.isMixAllowedForTrack(track);
     let cTxt;
     let nTxt;
-    if (dj.mixes && nextTrack && dj.continuous) {
+    if (canMix && nextTrack && dj.continuous) {
       const decDur = Math.round((this.app.engine.decks.get(track.id)?.decodedDuration || 0) * 10);
       const zoneKey = `${track.id}|${nextTrack.id}|${dj.fxMode}|${dj.b4Length}|${start}|${end}|${decDur}|${dj.activeInterludeTargetBlockId ?? ""}`;
       let zc = this._zoneCache;

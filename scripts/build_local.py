@@ -222,7 +222,7 @@ README_LOCAL_TXT = '''NOEL ENP 1 - CABINA LOCAL SIN CONEXION PARA PC
 4. Incluye todas las canciones del evento y los 13 intermedios musicales, sin conexion.
 5. No cierres la ventana negra mientras estes reproduciendo el evento.
 
-Hecho por Liam Duran - Grupo 508 - ENP 1 "Gabino Barreda" UNAM
+Proyecto escolar de Francés - ENP 1 "Gabino Barreda" UNAM
 '''
 
 
@@ -320,6 +320,8 @@ def rewrite_web_entry_to_local(entry, extras_filename_by_id):
             if os.path.isfile(local_rel_hifi):
                 st["srcHifi"] = f"assets/audio/hifi/{sid}/{st['key']}.flac"
                 out["hasHifi"] = True
+            elif out.get("kind") == "interlude" and not raw_hifi:
+                out["hasHifi"] = False
             else:
                 st["srcHifi"] = st["src"]
                 out["hasHifi"] = True
@@ -513,7 +515,7 @@ def main():
         f.write(raw_json)
 
     # Validate 100% of files and counts
-    assert len(ordered_tracks) == 47, f"Expected 47 local tracks, got {len(ordered_tracks)}"
+    assert len(ordered_tracks) == 45, f"Expected 45 local tracks, got {len(ordered_tracks)}"
     assert len(interludes) == 13, f"Expected 13 local interludes, got {len(interludes)}"
     local_b4 = next(b for b in local_blocks if b["id"] == 4)
     assert len(local_b4["trackIds"]) == 33, f"Expected 33 B4 tracks, got {len(local_b4['trackIds'])}"
@@ -521,12 +523,19 @@ def main():
     local_b1 = next(b for b in local_blocks if b["id"] == 1)
     assert local_b1["trackIds"] == ["01-nutcracker", "03-enfant-tambour", "02-vive-le-vent"], f"Unexpected B1: {local_b1['trackIds']}"
     local_b3 = next(b for b in local_blocks if b["id"] == 3)
-    assert local_b3["trackIds"] == ["05-voila", "06-la-vie-en-rose", "07-ces-mots-stupides"], f"Unexpected B3: {local_b3['trackIds']}"
+    assert local_b3["trackIds"] == ["05-voila"], f"Unexpected B3: {local_b3['trackIds']}"
+    local_b5 = next(b for b in local_blocks if b["id"] == 5)
+    assert local_b5["trackIds"] == ["12-burrito-sabanero"], f"Unexpected B5: {local_b5['trackIds']}"
+    local_b7 = next(b for b in local_blocks if b["id"] == 7)
+    assert local_b7["trackIds"] == ["06-la-vie-en-rose"], f"Unexpected B7: {local_b7['trackIds']}"
     assert "b6-no-rompas-mas" not in tracks_by_id, "Removed track b6-no-rompas-mas present"
+    assert "07-ces-mots-stupides" not in tracks_by_id, "Removed track 07-ces-mots-stupides present"
+    assert "11-navidad-esquina" not in tracks_by_id, "Removed track 11-navidad-esquina present"
     assert "05-voila" in tracks_by_id, "Restored track 05-voila missing"
     assert "05-derniere-danse" in tracks_by_id, "Missing track 05-derniere-danse"
     assert all(it["id"] != "int-dp-nightvision" for it in interludes), "Removed interlude int-dp-nightvision present"
     assert tracks_by_id["b6-payaso-de-rodeo"].get("playToEnd") is True, "b6-payaso-de-rodeo missing playToEnd"
+    assert tracks_by_id["06-la-vie-en-rose"].get("playToEnd") is True, "06-la-vie-en-rose missing playToEnd"
     midi_ids = sorted(item["id"] for item in ordered_tracks if item.get("midi"))
     assert midi_ids == [
         "02-vive-le-vent",
@@ -535,8 +544,6 @@ def main():
         "05-derniere-danse",
         "05-voila",
         "06-la-vie-en-rose",
-        "07-ces-mots-stupides",
-        "11-navidad-esquina",
         "12-burrito-sabanero",
     ], f"Unexpected local MIDI ids: {midi_ids}"
     assert not tracks_by_id["05-voila"]["midi"].get("maintenance"), "05-voila MIDI should be active"
@@ -551,7 +558,8 @@ def main():
     optimize_covers.optimize_covers_dir(os.path.join(LOCAL_DIR, "assets", "covers"))
 
     for item in ordered_tracks + interludes:
-        assert item.get("hasHifi") is True, f"Expected hasHifi=True for {item['id']}"
+        if item.get("kind") != "interlude":
+            assert item.get("hasHifi") is True, f"Expected hasHifi=True for {item['id']}"
         assert os.path.isfile(os.path.join(LOCAL_DIR, item["cover"])), f"Missing local cover: {item['cover']}"
         if item.get("lrc"):
             assert os.path.isfile(os.path.join(LOCAL_DIR, item["lrc"])), f"Missing local lrc: {item['lrc']}"
@@ -560,9 +568,10 @@ def main():
             assert os.path.isfile(os.path.join(LOCAL_DIR, item["midi"]["mid"])), f"Missing local mid file: {item['midi']['mid']}"
         for st in item["stems"]:
             p1 = resolve_local_audio_file(st["src"])
-            p2 = resolve_local_audio_file(st["srcHifi"])
             assert p1 and os.path.isfile(p1), f"Missing local stem src {st['src']} -> {p1}"
-            assert p2 and os.path.isfile(p2), f"Missing local stem srcHifi {st['srcHifi']} -> {p2}"
+            if item.get("hasHifi") and st.get("srcHifi"):
+                p2 = resolve_local_audio_file(st["srcHifi"])
+                assert p2 and os.path.isfile(p2), f"Missing local stem srcHifi {st['srcHifi']} -> {p2}"
 
     # Write server_local.py, .bat launcher, and instructions
     srv_code = (

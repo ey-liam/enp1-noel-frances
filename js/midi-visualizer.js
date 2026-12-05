@@ -1,4 +1,4 @@
-import { formatLatinNote } from "./midi-guide.js?v=23";
+import { formatLatinNote } from "./midi-guide.js?v=28";
 
 export const VOICE_PALETTE = [
   {

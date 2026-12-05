@@ -1,17 +1,18 @@
-import { DJController } from "./dj.js?v=23";
-import { AudioEngine, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=23";
-import { MidiGuideController } from "./midi-guide.js?v=23";
-import { initSnowCanvas } from "./snow.js?v=23";
-import { FullscreenUI } from "./ui-fullscreen.js?v=23";
-import { LiveUI } from "./ui-live.js?v=23";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=23";
-import { SongbookUI } from "./ui-songbook.js?v=23";
-import { VoteUI } from "./ui-vote.js?v=23";
+import { DJController } from "./dj.js?v=28";
+import { AudioEngine, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=28";
+import { MidiGuideController } from "./midi-guide.js?v=28";
+import { initSnowCanvas } from "./snow.js?v=28";
+import { FullscreenUI } from "./ui-fullscreen.js?v=28";
+import { LiveUI } from "./ui-live.js?v=28";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=28";
+import { SongbookUI } from "./ui-songbook.js?v=28";
+import { VoteUI } from "./ui-vote.js?v=28";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
 const STORAGE_BANNER_KEY = "enp1_noel_ios_banner_dismissed";
 const STORAGE_APP_MODE_KEY = "enp1_noel_app_mode_v1";
+const STORAGE_LYRIC_SIZE_KEY = "enp1_noel_lyric_size_v1";
 
 const isStandalone =
   window.matchMedia("(display-mode: standalone)").matches ||
@@ -39,6 +40,9 @@ class NoelApp {
 
     this.offsetBySong = loadJsonStorage(STORAGE_OFFSET_KEY, {});
     this.showPhonetics = loadSimpleStorage(STORAGE_PHONETICS_KEY) === "1";
+    const savedLyricPx = Number(loadSimpleStorage(STORAGE_LYRIC_SIZE_KEY) || "16");
+    this.lyricFontPx = Number.isFinite(savedLyricPx) ? Math.max(13, Math.min(26, savedLyricPx)) : 16;
+    this.applyLyricSize();
     this.initialAudioLoaded = false;
     this._loadingInitialAudio = false;
     this.hasAudioSession = false;
@@ -133,29 +137,25 @@ class NoelApp {
   }
 
   volumeTargets() {
-    return [
-      { mute: "btn-master-mute", slider: "master-vol-slider", val: "master-vol-val" },
-      { mute: "btn-live-mute", slider: "live-vol-slider", val: "live-vol-val" },
-      { mute: "fs-mute", slider: "fs-vol-slider", val: "fs-vol-val" },
-      { mute: "mini-mute", slider: null, val: null },
-    ]
-      .map((spec) => ({
-        mute: spec.mute ? document.getElementById(spec.mute) : null,
-        slider: spec.slider ? document.getElementById(spec.slider) : null,
-        val: spec.val ? document.getElementById(spec.val) : null,
-      }))
-      .filter((t) => t.mute || t.slider);
+    const all = (selector) => Array.from(document.querySelectorAll(selector));
+    return {
+      mutes: all("[data-volume-mute]"),
+      sliders: all("[data-volume-slider]"),
+      values: all("[data-volume-value]"),
+    };
   }
 
   wireVolumeControls() {
     this._volTargets = this.volumeTargets();
-    for (const t of this._volTargets) {
-      t.mute?.addEventListener("click", () => {
+    for (const mute of this._volTargets.mutes) {
+      mute.addEventListener("click", () => {
         this.engine.ensureContext(true);
         this.engine.toggleMasterMute();
         this.refreshVolumeUI();
       });
-      t.slider?.addEventListener("input", (e) => {
+    }
+    for (const slider of this._volTargets.sliders) {
+      slider.addEventListener("input", (e) => {
         this.engine.setMasterVolume(e.target.value);
         this.refreshVolumeUI();
       });
@@ -165,20 +165,24 @@ class NoelApp {
 
   refreshVolumeUI() {
     const st = this.engine.getMasterVolumeState();
-    for (const t of this._volTargets || []) {
-      if (t.slider) {
-        t.slider.value = String(st.volume);
-        t.slider.style.setProperty("--vol-pct", `${st.volume}%`);
-      }
-      if (t.val) t.val.textContent = `${st.volume}%`;
-      if (t.mute) {
-        t.mute.classList.toggle("is-muted", st.muted);
-        t.mute.setAttribute("aria-pressed", st.muted ? "true" : "false");
-        t.mute.querySelector(".vol-icon-on")?.classList.toggle("hidden", st.muted);
-        t.mute.querySelector(".vol-icon-off")?.classList.toggle("hidden", !st.muted);
-      }
+    const targets = this._volTargets || this.volumeTargets();
+    const silent = st.muted || st.volume === 0;
+    this._volTargets = targets;
+
+    for (const slider of targets.sliders) {
+      slider.value = String(st.volume);
+      slider.style.setProperty("--vol-pct", `${st.volume}%`);
+      slider.setAttribute("aria-valuetext", st.muted ? "Silenciado" : `${st.volume}%`);
     }
-    document.body.classList.toggle("master-muted", st.muted);
+    for (const value of targets.values) value.textContent = `${st.volume}%`;
+    for (const mute of targets.mutes) {
+      mute.classList.toggle("is-muted", silent);
+      mute.setAttribute("aria-pressed", silent ? "true" : "false");
+      mute.setAttribute("title", silent ? "Activar sonido (M)" : "Silenciar (M)");
+      mute.querySelector(".vol-icon-on")?.classList.toggle("hidden", silent);
+      mute.querySelector(".vol-icon-off")?.classList.toggle("hidden", !silent);
+    }
+    document.body.classList.toggle("master-muted", silent);
   }
 
   adjustMasterVolume(delta) {
@@ -229,6 +233,20 @@ class NoelApp {
     this.showPhonetics = !this.showPhonetics;
     saveSimpleStorage(STORAGE_PHONETICS_KEY, this.showPhonetics ? "1" : "0");
     this.showToast(this.showPhonetics ? "Fonética activada" : "Letra original");
+  }
+
+  applyLyricSize() {
+    document.documentElement.style.setProperty("--lyric-size", `${this.lyricFontPx}px`);
+    document.documentElement.style.setProperty("--fs-lyric-scale", (this.lyricFontPx / 16).toFixed(3));
+  }
+
+  changeLyricSize(delta) {
+    const next = Math.max(13, Math.min(26, this.lyricFontPx + delta));
+    if (next === this.lyricFontPx) return;
+    this.lyricFontPx = next;
+    this.applyLyricSize();
+    saveSimpleStorage(STORAGE_LYRIC_SIZE_KEY, String(next));
+    this.showToast(`Letra ${next}px`);
   }
 
   changeLrcOffset(delta) {
@@ -309,6 +327,7 @@ class NoelApp {
         }
       });
     }
+    this.refreshVolumeUI();
     this.updateGlobalMiniPlayer(this.currentPosition());
     this.wakeTickLoop();
   }
@@ -467,6 +486,17 @@ class NoelApp {
       })
     );
 
+    for (const [id, delta] of [
+      ["sb-font-down", -1],
+      ["sb-font-up", 1],
+      ["prac-font-down", -1],
+      ["prac-font-up", 1],
+      ["fs-font-down", -1],
+      ["fs-font-up", 1],
+    ]) {
+      document.getElementById(id)?.addEventListener("click", () => this.changeLyricSize(delta));
+    }
+
     this.el.miniOpenPlayer?.addEventListener("click", () => {
       const target = this.lastPlayOriginMode === "live" ? "live" : "practice";
       this.setAppMode(target);
@@ -494,10 +524,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v23; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v28; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v23");
+        localStorage.setItem("enp1_app_build", "v28");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -539,8 +569,29 @@ class NoelApp {
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
-      if (e.code === "Escape") {
+      const tag = e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target.isContentEditable) return;
+      if (e.repeat) return;
+      if (
+        e.code === "Space" &&
+        e.target.closest("button, a, [role='button'], [role='slider'], [role='tab']")
+      ) {
+        return;
+      }
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const searchId =
+          this.dj?.mode === "songbook"
+            ? "songbook-search"
+            : this.dj?.mode === "live"
+              ? "live-queue-search"
+              : "practice-search";
+        const input = document.getElementById(searchId);
+        if (input) {
+          e.preventDefault();
+          input.focus();
+          input.select?.();
+        }
+      } else if (e.code === "Escape") {
         if (this.el.guideModal && !this.el.guideModal.classList.contains("hidden")) {
           this.closeGuideModal();
         } else if (this.fullscreenUI.isOpen) {
@@ -579,8 +630,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v23")) {
-        sessionStorage.setItem("enp1_reloaded_v23", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v28")) {
+        sessionStorage.setItem("enp1_reloaded_v28", "1");
         window.location.reload();
       }
     });
@@ -790,8 +841,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json?v=23", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=23", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=28", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=28", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();

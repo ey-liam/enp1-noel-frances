@@ -213,6 +213,7 @@ export class Deck {
     this.trimmedEnd = this.rawDuration;
 
     this.nodes = null;
+    this.spectrumTaps = null;
     this.activeSources = [];
     this.stretchNode = null;
     this.stretchLoaded = false;
@@ -337,6 +338,57 @@ export class Deck {
     };
     this.applyTrimGain();
     return this.nodes;
+  }
+
+  ensureSpectrumTaps() {
+    if (!this.engine.ctx || this.disposed) return null;
+    if (this.spectrumTaps) return this.spectrumTaps;
+
+    const nodes = this.ensureNodes();
+    const ctx = this.engine.ctx;
+    const taps = {};
+    for (const stem of this.track?.stems || []) {
+      const source = nodes.stemGains[stem.key];
+      if (!source) continue;
+      let analyser = null;
+      let silentTap = null;
+      try {
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.78;
+        analyser.minDecibels = -92;
+        analyser.maxDecibels = -18;
+        silentTap = ctx.createGain();
+        silentTap.gain.value = 0;
+
+        source.connect(analyser);
+        analyser.connect(silentTap);
+        silentTap.connect(ctx.destination);
+        taps[stem.key] = {
+          analyser,
+          data: new Uint8Array(analyser.frequencyBinCount),
+          source,
+          silentTap,
+        };
+      } catch {
+        try { if (analyser) source.disconnect(analyser); } catch {}
+        try { analyser?.disconnect(); } catch {}
+        try { silentTap?.disconnect(); } catch {}
+        // Playback remains available if a device cannot create an analyser.
+      }
+    }
+    this.spectrumTaps = taps;
+    return taps;
+  }
+
+  releaseSpectrumTaps() {
+    if (!this.spectrumTaps) return;
+    for (const tap of Object.values(this.spectrumTaps)) {
+      try { tap.source.disconnect(tap.analyser); } catch {}
+      try { tap.analyser.disconnect(); } catch {}
+      try { tap.silentTap.disconnect(); } catch {}
+    }
+    this.spectrumTaps = null;
   }
 
   connectFxBuses() {
@@ -1031,6 +1083,7 @@ export class Deck {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.releaseSpectrumTaps();
     this.stopSourcesOnly();
     this.disposeStretchNode();
     this.isPlaying = false;
@@ -1452,6 +1505,7 @@ export class AudioEngine {
     this.decks = new Map();
     this.activeDeck = null;
     this.pendingLoads = new Map();
+    this.localStemOverrides = new Map();
     this.loadGen = 0;
 
     this.audioQuality = loadSimpleStorage("enp1_noel_quality_v1") === "hifi" ? "hifi" : "mp3";
@@ -1581,7 +1635,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=23")
+      .addModule("./js/timestretch-worklet.js?v=28")
       .then(() => {
         this.workletReady = true;
         return true;
@@ -1767,6 +1821,24 @@ export class AudioEngine {
     }
   }
 
+  getLocalStemOverride(trackId, stemKey) {
+    return this.localStemOverrides.get(trackId)?.get(stemKey) || null;
+  }
+
+  async loadLocalStemFile(track, stemKey, file) {
+    if (!track || !stemKey || !file) return null;
+    const ctx = this.ensureContext(true);
+    const ab = await file.arrayBuffer();
+    const decoded = await decodeAudioCompat(ctx, ab.slice(0));
+    let byStem = this.localStemOverrides.get(track.id);
+    if (!byStem) {
+      byStem = new Map();
+      this.localStemOverrides.set(track.id, byStem);
+    }
+    byStem.set(stemKey, { buffer: decoded, fileName: file.name });
+    return { buffer: decoded, fileName: file.name };
+  }
+
   async loadDeck(track, opts = {}) {
     const {
       trimQuick = false,
@@ -1775,13 +1847,14 @@ export class AudioEngine {
       fromGesture = false,
       keepOtherId = null,
       emitProgress = true,
+      forceReload = false,
       signal: extSignal = null,
     } = opts;
 
     const wantQuality = track.hasHifi && this.audioQuality === "hifi" ? "hifi" : "mp3";
     const requiredEnd = trimQuick && track.analysis ? (quickTrimEnd ?? track.analysis.cueOutQuick ?? 0) + 4 : 0;
     const existing = this.decks.get(track.id);
-    if (existing && existing.quality === wantQuality && existing.isLoaded(!trimQuick, requiredEnd)) {
+    if (!forceReload && existing && existing.quality === wantQuality && existing.isLoaded(!trimQuick, requiredEnd)) {
       if (this.backNormalize && existing.hasBackStem() && !existing.backNormCurve) {
         await existing.warmBackNorm();
       }
@@ -1839,6 +1912,9 @@ export class AudioEngine {
             }
           };
           const rawUrl = wantQuality === "hifi" && st.srcHifi ? st.srcHifi : st.src;
+          if (!rawUrl) {
+            throw new Error(`Audio local no disponible para ${track.title}`);
+          }
           const fetchUrl = resolveUrl(rawUrl);
           const fallbackUrl = resolveUrl(st.src);
           try {
@@ -1860,13 +1936,22 @@ export class AudioEngine {
         const fetchPromises = isIOSDevice
           ? null
           : track.stems.map((st, idx) =>
-              downloadStem(st, idx).then(
-                (ab) => ({ ab, err: null }),
-                (err) => ({ ab: null, err }),
-              )
+              this.getLocalStemOverride(track.id, st.key)
+                ? Promise.resolve({ ab: null, err: null })
+                : downloadStem(st, idx).then(
+                    (ab) => ({ ab, err: null }),
+                    (err) => ({ ab: null, err }),
+                  )
             );
         for (let idx = 0; idx < track.stems.length; idx++) {
           const st = track.stems[idx];
+          const localOv = this.getLocalStemOverride(track.id, st.key);
+          if (localOv?.buffer) {
+            deck.buffers[st.key] = localOv.buffer;
+            stemProgress[idx] = 1.0;
+            emitDecodeProgress();
+            continue;
+          }
           let ab;
           if (fetchPromises) {
             const res = await fetchPromises[idx];

@@ -254,7 +254,7 @@ SONGS = [
         "order": 11,
         "block": 5,
         "blockTitle": "Bloque 5 · Gran Final Navideño Latino",
-        "role": "Dúo Liam + Azamar + Coro",
+        "role": "Dúo escolar + Azamar + Coro",
         "bpm": "91",
         "key": "Mi mayor (E)",
         "metronome": None,

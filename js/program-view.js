@@ -1,18 +1,30 @@
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=23";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=28";
 
 export function buildInterludePlanMap(catalog) {
   const byAfter = new Map();
   const byId = new Map();
   for (const p of catalog?.interludePlan || []) {
-    byAfter.set(Number(p.afterBlock), p.interludeId);
-    byId.set(p.interludeId, Number(p.afterBlock));
+    const ab = Number(p.afterBlock);
+    byAfter.set(ab, p.interludeId);
+    if (!byId.has(p.interludeId)) byId.set(p.interludeId, []);
+    byId.get(p.interludeId).push(ab);
   }
   return { byAfter, byId };
 }
 
 export function getInterludeKicker(afterBlock) {
-  if (!afterBlock) return "Intermedio de reserva";
-  const nextLbl = afterBlock === 5 ? "Gran Cierre" : `Bloque ${afterBlock + 1}`;
+  if (Array.isArray(afterBlock)) {
+    if (!afterBlock.length) return "Intermedio opcional";
+    if (afterBlock.length === 1) return getInterludeKicker(afterBlock[0]);
+    return `Intermedio tras Bloques ${afterBlock.join(" y ")}`;
+  }
+  if (!afterBlock) return "Intermedio opcional";
+  const nextLbl =
+    afterBlock === 5
+      ? "Bloque 6"
+      : afterBlock === 6
+        ? "Cierre Final"
+        : `Bloque ${afterBlock + 1}`;
   return `Intermedio ${afterBlock} · Bloque ${afterBlock} → ${nextLbl}`;
 }
 
@@ -166,7 +178,7 @@ export function renderStructuredProgram(container, opts) {
         const group = document.createElement("section");
         group.className = "prog-group";
         group.dataset.progBlock = String(blk.id);
-        const roleTag = blk.id === 5 ? "Villancicos" : "Programa";
+        const roleTag = blk.id === 7 ? "Final" : blk.id === 5 ? "Villancicos" : "Programa";
         const hdr = document.createElement("div");
         hdr.className = "prog-group-hdr";
         hdr.innerHTML = `

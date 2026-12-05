@@ -164,7 +164,7 @@ EXISTING_ROLES = {
     "08-de-noche": "Baile de Botargas / Inicio Pista",
     "09-de-groovy": "Bonus Botargas (Instrumental)",
     "10-voyage-voyage": "Reto Público (Karaoke por boletos)",
-    "11-navidad-esquina": "Dúo Liam + Azamar + Coro",
+    "11-navidad-esquina": "Dúo escolar + Azamar + Coro",
     "12-burrito-sabanero": "Cierre Navideño Todos",
 }
 

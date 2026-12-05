@@ -1,7 +1,7 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=23";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=23";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=23";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=23";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=28";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=28";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=28";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=28";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -25,6 +25,12 @@ export class FullscreenUI {
     this.isScrubbing = false;
     this.scrubOffset = 0;
     this.midiVisVisible = true;
+    this.spectrumVisible = false;
+    this.spectrumKeys = [];
+    this.spectrumDeck = null;
+    this.spectrumTaps = null;
+    this._lastSpectrumDraw = 0;
+    this._spectrumLegendSig = "";
     this._lastFsMidiSig = "";
     this._tlCache = {};
     this._zoneCache = {};
@@ -37,6 +43,11 @@ export class FullscreenUI {
       title: document.getElementById("fs-title"),
       sub: document.getElementById("fs-sub"),
       btnMidiVis: document.getElementById("fs-btn-midi-vis"),
+      btnSpectrum: document.getElementById("fs-btn-spectrum"),
+      spectrumWrap: document.getElementById("fs-spectrum-wrap"),
+      spectrumCanvas: document.getElementById("fs-spectrum-canvas"),
+      spectrumLegend: document.getElementById("fs-spectrum-legend"),
+      spectrumStatus: document.getElementById("fs-spectrum-status"),
       btnPhonetics: document.getElementById("fs-btn-phonetics"),
       btnInterlude: document.getElementById("fs-btn-interlude"),
       btnClose: document.getElementById("fs-close"),
@@ -112,6 +123,19 @@ export class FullscreenUI {
       this.bumpIdle();
       this.midiVisVisible = !this.midiVisVisible;
       this.syncMidiVisualizer(this.displayedSong());
+    });
+    this.el.btnSpectrum?.addEventListener("click", () => {
+      if (this.spectrumKeys.length < 2) return;
+      this.bumpIdle();
+      this.spectrumVisible = !this.spectrumVisible;
+      this.el.btnSpectrum.setAttribute("aria-pressed", this.spectrumVisible ? "true" : "false");
+      this.el.spectrumWrap?.classList.toggle("hidden", !this.spectrumVisible);
+      if (this.spectrumVisible) {
+        this.syncSpectrumDeck();
+        this.drawSpectrum(performance.now(), true);
+      } else {
+        this.releaseSpectrumDeck();
+      }
     });
     this.el.btnPhonetics.addEventListener("click", () => {
       this.bumpIdle();
@@ -309,6 +333,7 @@ export class FullscreenUI {
     document.body.classList.add("has-fullscreen");
 
     await this.syncWithTrack(preloadedLyrics);
+    this.app.refreshVolumeUI?.();
     this.bumpIdle();
     this.app.wakeTickLoop?.();
 
@@ -350,10 +375,131 @@ export class FullscreenUI {
       } catch {}
       this.wakeLock = null;
     }
+    this.releaseSpectrumDeck();
+    this.el.spectrumWrap?.classList.add("hidden");
   }
 
   displayedSong() {
     return this.customSong || this.app.dj.currentTrack;
+  }
+
+  spectrumStemKeys(song) {
+    const available = new Set((song?.stems || []).map((stem) => stem.key));
+    return ["lead", "back", "inst"].filter((key) => available.has(key));
+  }
+
+  syncSpectrumUI(song) {
+    const keys = this.spectrumStemKeys(song);
+    const canShow = keys.length >= 2;
+    const legendSig = keys.join("|");
+    this.spectrumKeys = keys;
+    this.el.btnSpectrum?.classList.toggle("hidden", !canShow);
+
+    if (!canShow) {
+      this.spectrumVisible = false;
+      this.releaseSpectrumDeck();
+    }
+    this.el.btnSpectrum?.setAttribute("aria-pressed", this.spectrumVisible ? "true" : "false");
+    this.el.spectrumWrap?.classList.toggle("hidden", !canShow || !this.spectrumVisible);
+
+    if (this.el.spectrumLegend && this._spectrumLegendSig !== legendSig) {
+      const labels = { lead: "Voz principal", back: "Voces de fondo", inst: "Música" };
+      this.el.spectrumLegend.innerHTML = keys
+        .map((key) => `<span class="fs-spectrum-key" data-stem="${key}">${labels[key]}</span>`)
+        .join("");
+      this._spectrumLegendSig = legendSig;
+    }
+    if (this.spectrumVisible) this.syncSpectrumDeck();
+  }
+
+  syncSpectrumDeck() {
+    const song = this.displayedSong();
+    const active = this.app.engine.activeDeck;
+    const matches = active && !active.disposed && active.track?.id === song?.id;
+    const nextDeck = matches && active.isPlaying ? active : null;
+    if (nextDeck !== this.spectrumDeck) {
+      this.releaseSpectrumDeck();
+      this.spectrumDeck = nextDeck;
+      this.spectrumTaps = nextDeck?.ensureSpectrumTaps?.() || null;
+    }
+    return this.spectrumDeck;
+  }
+
+  releaseSpectrumDeck() {
+    this.spectrumDeck?.releaseSpectrumTaps?.();
+    this.spectrumDeck = null;
+    this.spectrumTaps = null;
+  }
+
+  drawSpectrum(nowMs = performance.now(), force = false) {
+    if (!this.spectrumVisible || !this.el.spectrumCanvas || this.el.spectrumWrap?.classList.contains("hidden")) return;
+    const deck = this.syncSpectrumDeck();
+    const active = this.app.engine.activeDeck;
+    const sameTrack = active && !active.disposed && active.track?.id === this.displayedSong()?.id;
+    const hasTaps = this.spectrumKeys.some((key) => this.spectrumTaps?.[key]?.analyser);
+    const playing = Boolean(deck?.isPlaying && hasTaps);
+    const status = !sameTrack
+      ? "Reproduce esta canción para ver sus capas."
+      : !active.isPlaying
+        ? "Pulsa reproducir para ver el espectro en vivo."
+        : !playing
+          ? "Este dispositivo no pudo iniciar el espectro de audio."
+          : "";
+    if (this.el.spectrumStatus) {
+      this.el.spectrumStatus.textContent = status;
+      this.el.spectrumStatus.classList.toggle("hidden", !status);
+    }
+
+    const canvas = this.el.spectrumCanvas;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    const dpr = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+    const width = Math.round(rect.width * dpr);
+    const height = Math.round(rect.height * dpr);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      force = true;
+    }
+    if (!force && nowMs - this._lastSpectrumDraw < 55) return;
+    this._lastSpectrumDraw = nowMs;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    if (!playing) return;
+
+    const colors = {
+      lead: "rgba(236, 246, 255, 0.94)",
+      back: "rgba(126, 196, 255, 0.56)",
+      inst: "rgba(74, 134, 206, 0.30)",
+    };
+    const lanes = this.spectrumKeys
+      .map((key) => [key, this.spectrumTaps?.[key]])
+      .filter((entry) => entry[1]?.analyser && entry[1]?.data);
+    if (!lanes.length) return;
+
+    const laneHeight = rect.height / lanes.length;
+    const barCount = Math.max(24, Math.min(72, Math.floor(rect.width / 5)));
+    const cellWidth = rect.width / barCount;
+    for (let lane = 0; lane < lanes.length; lane++) {
+      const [key, tap] = lanes[lane];
+      tap.analyser.getByteFrequencyData(tap.data);
+      const centerY = lane * laneHeight + laneHeight / 2;
+      ctx.fillStyle = colors[key] || colors.inst;
+      for (let i = 0; i < barCount; i++) {
+        const bin = Math.min(tap.data.length - 1, Math.floor((i / barCount) ** 1.7 * tap.data.length));
+        const level = Math.max(0, (tap.data[bin] - 18) / 237);
+        const barHeight = Math.max(1, level * laneHeight * 0.82);
+        const x = i * cellWidth + cellWidth * 0.24;
+        ctx.fillRect(x, centerY - barHeight / 2, Math.max(1, cellWidth * 0.52), barHeight);
+      }
+      if (lane < lanes.length - 1) {
+        ctx.fillStyle = "rgba(210, 234, 255, 0.14)";
+        ctx.fillRect(0, (lane + 1) * laneHeight, rect.width, 1);
+      }
+    }
   }
 
   syncMixControls() {
@@ -364,6 +510,7 @@ export class FullscreenUI {
 
     const nextTrack = dj.getUpNextTrack();
     const song = this.displayedSong();
+    const canMix = dj.isMixAllowedForTrack(song || dj.currentTrack);
     const deck = this.app.engine.activeDeck;
     const isTrackReady = !dj.isLoadingTrack && Boolean(deck && !deck.disposed && deck.track?.id === (song?.id || dj.currentTrack?.id) && deck.isLoaded());
     const trProg = this.app.engine.getTransitionProgress();
@@ -389,7 +536,7 @@ export class FullscreenUI {
       this.el.btnMixNow.classList.remove("is-mixing");
       this.el.btnMixNow.classList.toggle("hidden", !nextTrack);
     } else {
-      this.el.btnMixNow.textContent = "Mezclar ahora";
+      this.el.btnMixNow.textContent = canMix ? "Mezclar ahora" : "Siguiente tema";
       this.el.btnMixNow.disabled = !nextTrack;
       this.el.btnMixNow.classList.remove("is-mixing");
       this.el.btnMixNow.classList.toggle("hidden", !nextTrack);
@@ -424,6 +571,7 @@ export class FullscreenUI {
     this.syncMixControls();
     this.syncOffsetDisplay();
     this.renderSliders(song);
+    this.syncSpectrumUI(song);
     this.renderTimeline(this.app.currentPosition());
     this.renderMixHud(this.app.currentPosition());
 
@@ -444,7 +592,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=23`);
+          const resp = await fetch(`./${song.lrc}?v=28`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -778,7 +926,7 @@ export class FullscreenUI {
     }
 
     const nextTrack = dj.getUpNextTrack();
-    const showZone = Boolean(sameTrack && dj.mixes && nextTrack && dj.continuous);
+    const showZone = Boolean(sameTrack && dj.isMixAllowedForTrack(song) && nextTrack && dj.continuous);
     if (showZone) {
       const zSig = `${song.id}|${nextTrack.id}|${dj.fxMode}|${dj.b4Length}|${start}|${end}|${dj.activeInterludeTargetBlockId ?? ""}`;
       if (this._zoneCache.sig !== zSig) {
@@ -842,7 +990,7 @@ export class FullscreenUI {
       this.el.mixCountdown.textContent = `Listo · Bloque ${dj.interludeReady.nextBlockId}`;
     } else if (nextTrack) {
       this.el.nextTitle.textContent = `Sigue: ${nextTrack.title}`;
-      if (song && dj.currentTrack?.id === song.id && dj.mixes && dj.continuous) {
+      if (song && dj.currentTrack?.id === song.id && dj.isMixAllowedForTrack(song) && dj.continuous) {
         const ts = dj.getTransitionStartTime(song, dj.getActiveTransitionConfig(), nextTrack);
         const rem = Math.max(0, ts - posSec);
         if (rem <= 0.5) {
@@ -868,6 +1016,7 @@ export class FullscreenUI {
       this.renderTimeline(posSec);
     }
     this.renderMixHud(posSec);
+    this.drawSpectrum(nowMs);
 
     if (this.manualScrollUntil > 0 && Date.now() > this.manualScrollUntil) {
       this.manualScrollUntil = 0;

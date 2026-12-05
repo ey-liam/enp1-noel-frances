@@ -1,21 +1,33 @@
-# Noël ENP 1 · Liam Durán 508
+# Noël ENP 1 · Festival Navideño
 
-Aplicación web navideña para ensayos, presentación en vivo, mezclas por bloque y cancionero del **Evento Navideño de Francés (Miércoles 9 de diciembre · 12:00 pm)** en la **ENP No. 1 "Gabino Barreda" · UNAM**.
+Aplicación web navideña para ensayos, presentación en vivo, mezclas por bloque y cancionero del **Evento Navideño de Francés (Martes 8 de diciembre · 12:00 pm)** en la **ENP No. 1 "Gabino Barreda" · UNAM**.
 
 ## Modos principales
 
-- **Ensayo:** reproductor por pistas (`Instrumental`, `Fondo`, `Voz` o `Volumen` en pistas únicas), calidad dual en las 47 canciones y el intermedio (`320k` con codificación `-q:a 0` / `Hi-Fi` FLAC sin pérdida desde `ey-liam/enp1-noel-frances-hifi`), portadas HD `1000x1000`, botón `Normalizar fondo`, metrónomo sincronizado, velocidad (`0.5x–1.5x`) y bucle `A–B`.
-- **En vivo:** transiciones sincronizadas al beat de 4 compases entre temas de cada bloque (`FX: Auto | Club | Eco | Suave`), eco rítmico y reverb de sala en tiempo real, puente inteligente cuando el tempo cambia, barra visual de mezcla activa, selector `320k / Hi-Fi`, pausa obligatoria con intermedio antes de iniciar el bloque siguiente (abriendo con *Veridis Quo* tras el Bloque 1 y letra sincronizada en *Los Dioses Ocultos*), cola editable, modo **Orden / Aleatorio / Votación** y selector de duración (**Larga / Completa / Rápida**) en el Bloque 4, además de **Gran Cierre** culminando con *Payaso de rodeo* completo.
-- **Cancionero y Pantalla completa:** buscador por canción o artista, lectura grande por palabras con animación progresiva, barra e indicador en vivo de la siguiente mezcla, guía de fonética, controles y mezclador desplegable integrados, y soporte sin conexión para letras.
+- **Ensayo:** reproductor por pistas (`Instrumental`, `Fondo`, `Voz` o `Volumen` en pistas únicas), calidad dual (`320k` / `Hi-Fi` FLAC), portadas HD `1000x1000`, botón `Normalizar fondo`, metrónomo sincronizado, velocidad (`0.5x–1.5x`) y bucle `A–B`.
+- **En vivo:** **mezclas automáticas exclusivamente en los bloques de baile (Bloque 4 y Bloque 6)** sincronizadas al beat (`FX: Auto | Club | Eco | Suave`), eco rítmico y reverb de sala; **los bloques vocales (1, 2, 3, 5 y 7) reproducen completos y limpios sin mezcla**. Entre bloques tienes **intermedio opcional** (con botón para omitir o elegir intermedio, canción del repertorio o un archivo MP3 local sin requerir FLAC), cola editable, modo **Orden / Aleatorio / Votación** en el Bloque 4 y **Cierre Final** dedicado con *La vie en rose*.
+- **Cancionero público y móvil:** buscador, lectura sincronizada, tamaño ajustable y fonética. En teléfono, tocar una canción abre directamente su letra; la pantalla completa ofrece un espectro opcional y discreto para las pistas separadas, debajo de las letras. Interfaz invernal unificada en tonos azul y blanco.
 
-## Repertorio (6 Bloques + Intermedios)
+## Repertorio (7 Bloques + Intermedios opcionales)
 
-1. **Bloque 1 · Apertura y Coro Francés:** *The Nutcracker (III. March)*, *Vive le vent*, *L'Enfant Au Tambour*
-2. **Bloque 2 · Solos de Azamar:** *Je Veux*, *Voilà (Live)*
-3. **Bloque 3 · Dúos Clásicos Franceses:** *La vie en rose*, *Ces mots stupides*
-4. **Bloque 4 · Pista de Baile, Botargas y Rifa:** 33 temas encabezados por *De Noche En La Ciudad*, *De Groovy* y *Voyage voyage*, con cumbias y bailables combinables por tempo y tonalidad
-5. **Bloque 5 · Navidad Latina:** *Navidad en Cada Esquina*, *El Burrito Sabanero (Tuki-Tuki)*
-6. **Bloque 6 · Gran Cierre:** *El Sonidito*, *La Boda del Huitlacoche*, *La Chona*, *Payaso de rodeo* (final completo)
+1. **Bloque 1 · Apertura y Coro Francés:** *The Nutcracker (III. March)*, *L'Enfant Au Tambour*, *Vive le vent*
+2. **Bloque 2 · Solos de Azamar:** *Je Veux*, *Dernière danse*
+3. **Bloque 3 · Clásicos Franceses:** *Voilà*
+4. **Bloque 4 · Pista de Baile, Botargas y Rifa (con mezclas):** 33 temas encabezados por *De Noche En La Ciudad*, *De Groovy* y *Voyage voyage*, con cumbias y bailables combinables por tempo y tonalidad
+5. **Bloque 5 · Navidad Latina:** *El Burrito Sabanero (Tuki-Tuki)*
+6. **Bloque 6 · Gran Cierre (con mezclas):** *El Sonidito*, *La Boda del Huitlacoche*, *La Chona*, *Payaso de rodeo* (completo)
+7. **Bloque 7 · Cierre Final:** *La vie en rose* (única canción final, completa y sin mezcla)
 
 ---
-Hecho por **Liam Durán** (Grupo **508**, **ENP No. 1 "Gabino Barreda" · UNAM**) · Asignatura de **Francés** con **Corina Morales**.
+Proyecto escolar de **Francés** · **ENP No. 1 "Gabino Barreda" · UNAM**.
+
+
+## Antes de publicar
+
+Los 68 archivos MP3 y 26 FLAC incluidos en el repo ocupan aproximadamente 774 MB (~778 MB en total el sitio). GitHub Pages limita el sitio publicado a 1 GB; deja espacio para el código y evita duplicar audio sin revisar primero el tamaño de la publicación. [Límites oficiales de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+
+Antes de usar un repositorio público, evita añadir nombres completos, grupos, teléfonos u otros datos personales de estudiantes.
+
+## Guía para editar el proyecto
+
+Consulta [ANTIGRAVITY.md](ANTIGRAVITY.md) para añadir, reemplazar, mover, fusionar o eliminar canciones sin romper IDs, audio, letras, fonética ni caché.

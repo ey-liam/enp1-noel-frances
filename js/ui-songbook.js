@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=23";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=23";
-import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=23";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=28";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=28";
+import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=28";
 
 export class SongbookUI {
   constructor(app) {
@@ -55,7 +55,11 @@ export class SongbookUI {
       this.filterBlock = chip.dataset.block;
       this.el.blockFilters
         .querySelectorAll(".filter-chip")
-        .forEach((c) => c.classList.toggle("active", c === chip));
+        .forEach((c) => {
+          const act = c === chip;
+          c.classList.toggle("active", act);
+          c.setAttribute("aria-pressed", act ? "true" : "false");
+        });
       this.renderList();
     });
 
@@ -194,8 +198,8 @@ export class SongbookUI {
     if (this.el.blockBadge) {
       if (track.kind === "interlude") {
         const { byId } = buildInterludePlanMap(this.app.catalog);
-        const afterBlk = byId.get(track.id);
-        this.el.blockBadge.textContent = afterBlk ? getInterludeKicker(afterBlk) : "Intermedio";
+        const afterBlks = byId.get(track.id);
+        this.el.blockBadge.textContent = afterBlks?.length ? getInterludeKicker(afterBlks) : "Intermedio";
       } else {
         this.el.blockBadge.textContent =
           track.block === 4 || track.block === 6
@@ -227,7 +231,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=23`);
+      const resp = await fetch(`./${track.lrc}?v=28`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;

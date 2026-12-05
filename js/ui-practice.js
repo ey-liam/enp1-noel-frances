@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=23";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=23";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=23";
-import { renderStructuredProgram } from "./program-view.js?v=23";
+import { SPEED_STEPS } from "./engine.js?v=28";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=28";
+import { MidiRollVisualizer } from "./midi-visualizer.js?v=28";
+import { renderStructuredProgram } from "./program-view.js?v=28";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -328,7 +328,11 @@ export class PracticeUI {
       this.filteredBlock = chip.dataset.block;
       this.el.blockFilters
         .querySelectorAll(".filter-chip")
-        .forEach((c) => c.classList.toggle("active", c === chip));
+        .forEach((c) => {
+          const act = c === chip;
+          c.classList.toggle("active", act);
+          c.setAttribute("aria-pressed", act ? "true" : "false");
+        });
       this.renderPlaylist();
     });
     this.el.practiceSearch?.addEventListener("input", () => {
@@ -501,6 +505,19 @@ export class PracticeUI {
     this.el.panelPlayer.dataset.audioReady = ready ? "1" : "0";
     this.el.panelPlayer.dataset.audioQuality = ready ? deck.quality : wantQ;
     this.el.panelPlayer.dataset.backNorm = this.app.engine.backNormalize ? "1" : "0";
+
+    const qmBlock = document.getElementById("qm-block");
+    const qmRole = document.getElementById("qm-role");
+    const qmKey = document.getElementById("qm-key");
+    const qmBpm = document.getElementById("qm-bpm");
+    const qmDur = document.getElementById("qm-dur");
+    const qmNote = document.getElementById("qm-note");
+    if (qmBlock) qmBlock.textContent = song.kind === "interlude" ? "Intermedio" : `Bloque ${song.block}`;
+    if (qmRole) qmRole.textContent = song.role || "—";
+    if (qmKey) qmKey.textContent = song.key || "—";
+    if (qmBpm) qmBpm.textContent = song.metronome?.bpm ? `${song.metronome.bpm} BPM` : (song.bpm ? `${song.bpm} BPM` : "—");
+    if (qmDur) qmDur.textContent = fmtTime(this.app.currentDuration());
+    if (qmNote) qmNote.textContent = `${song.blockTitle || "Programa"} · ${song.artist || "—"}`;
   }
 
   renderTransport() {
@@ -784,6 +801,7 @@ export class PracticeUI {
       const isBack = st.key === "back";
       const row = document.createElement("div");
       row.className = `stem-row${isBack ? " stem-row-back" : ""}${isOn ? "" : " is-off"}`;
+      const localOv = this.app.engine.getLocalStemOverride?.(song.id, st.key);
       row.innerHTML = `
         <div class="stem-label-wrap">
           <span class="stem-dot ${escapeHtml(st.key)}"></span>
@@ -791,6 +809,10 @@ export class PracticeUI {
         </div>
         <input class="stem-slider" type="range" min="0" max="100" step="1" value="${m.gainPct}" aria-label="${escapeHtml(shortName)}" />
         <span class="stem-pct">${m.gainPct}%</span>
+        <button class="stem-upload-btn${localOv ? " is-local" : ""}" type="button" title="${localOv ? `Archivo local: ${escapeHtml(localOv.fileName)}` : "Probar audio local en esta pista"}" aria-label="Cargar audio local para ${escapeHtml(shortName)}">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </button>
+        <input class="stem-hidden-input" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" aria-label="Archivo para ${escapeHtml(shortName)}" />
         ${
           isBack
             ? `<div class="stem-norm-row">
@@ -805,6 +827,33 @@ export class PracticeUI {
             : ""
         }
       `;
+
+      const uploadBtn = row.querySelector(".stem-upload-btn");
+      const fileInput = row.querySelector(".stem-hidden-input");
+      uploadBtn?.addEventListener("click", () => fileInput?.click());
+      fileInput?.addEventListener("change", async () => {
+        const file = fileInput.files?.[0];
+        fileInput.value = "";
+        if (!file) return;
+        try {
+          const wasPlaying = Boolean(this.app.engine.activeDeck?.isPlaying);
+          const curPos = this.app.currentPosition();
+          this.app.showToast(`Cargando ${shortName}...`);
+          await this.app.engine.loadLocalStemFile(song, st.key, file);
+          const reloaded = await this.app.engine.loadDeck(song, { forceReload: true, fromGesture: true, emitProgress: true });
+          if (reloaded && this.app.dj.currentTrack?.id === song.id) {
+            this.app.engine.activeDeck = reloaded;
+            reloaded.pausedOffset = Math.min(curPos, reloaded.effectiveDuration());
+            if (wasPlaying) {
+              this.app.engine.playDeck(reloaded, reloaded.pausedOffset, this.app.engine.playbackRate, 0, null);
+            }
+          }
+          this.renderMixer(song);
+          this.app.showToast(`${shortName}: ${file.name}`);
+        } catch {
+          this.app.showToast("No se pudo abrir ese archivo de audio");
+        }
+      });
 
       const pctLabel = row.querySelector(".stem-pct");
       const slider = row.querySelector(".stem-slider");
@@ -1107,7 +1156,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=23`);
+      const resp = await fetch(`./${song.lrc}?v=28`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;
