@@ -1,7 +1,7 @@
-import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=36";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=36";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=36";
-import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=36";
+import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=37";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=37";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=37";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=37";
 
 const STORAGE_SB_TRANSLATE_KEY = "enp1_noel_sb_translate_v1";
 
@@ -39,7 +39,18 @@ export class SongbookUI {
       btnPlayHere: document.getElementById("sb-btn-play"),
       btnPractice: document.getElementById("sb-btn-practice"),
       btnFullscreen: document.getElementById("sb-btn-fullscreen"),
+      storyCard: document.getElementById("sb-story-card"),
+      storyKicker: document.getElementById("sb-story-kicker"),
+      storySummary: document.getElementById("sb-story-summary"),
+      btnStoryMore: document.getElementById("sb-btn-story-more"),
       reader: document.getElementById("sb-lyrics-scroll"),
+      followBar: document.getElementById("sb-follow-bar"),
+      followNext: document.getElementById("sb-follow-next"),
+      followProgress: document.querySelector(".sb-follow-progress"),
+      followProgressFill: document.getElementById("sb-follow-progress-fill"),
+      followCurrent: document.getElementById("sb-follow-current"),
+      followDuration: document.getElementById("sb-follow-duration"),
+      platformLinks: document.getElementById("sb-platform-links"),
     };
 
     this.wire();
@@ -90,6 +101,7 @@ export class SongbookUI {
     });
 
     this.el.btnPlayHere.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       if (!this.selectedTrack) return;
       this.app.engine.ensureContext(true);
       const dj = this.app.dj;
@@ -103,6 +115,7 @@ export class SongbookUI {
     });
 
     this.el.btnPractice?.addEventListener("click", async () => {
+      if (this.app.sync?.role === "audience") return;
       if (!this.selectedTrack) return;
       this.app.engine.ensureContext(true);
       const song = this.selectedTrack;
@@ -121,10 +134,15 @@ export class SongbookUI {
         this.app.fullscreenUI.open(null, preLyrics);
       }
     });
+    this.el.btnStoryMore?.addEventListener("click", () => {
+      if (this.selectedTrack) {
+        this.app.openStoryModal?.(this.selectedTrack);
+      }
+    });
   }
 
   setMobileTab(tab) {
-    this.mobileTab = tab === "reader" ? "reader" : "list";
+    this.mobileTab = this.app.sync?.role === "audience" || tab === "reader" ? "reader" : "list";
     if (this.el.root) this.el.root.dataset.sbMobile = this.mobileTab;
     this.el.mobileTabBtns.forEach((b) => {
       const act = b.dataset.sbtab === this.mobileTab;
@@ -203,7 +221,9 @@ export class SongbookUI {
   async openTrack(track, { fromUserClick = false } = {}) {
     if (!track) return;
     this.selectedTrack = track;
-    if (fromUserClick && window.innerWidth <= 900) {
+    if (this.app.sync?.role === "audience") {
+      this.setMobileTab("reader");
+    } else if (fromUserClick && window.innerWidth <= 900) {
       this.setMobileTab("reader");
     }
     this._listSig = "";
@@ -232,6 +252,7 @@ export class SongbookUI {
     this.el.title.textContent = track.title;
     this.el.artist.textContent = track.artist || "—";
     this.el.role.textContent = `${track.blockTitle} · ${track.role}`;
+    this.renderPlatformLinks(track);
     this.syncReaderButtons();
 
     const hasPhon = Boolean(track.hasPhonetics || this.app.phonetics?.[track.id]);
@@ -243,6 +264,8 @@ export class SongbookUI {
     this.el.btnTranslate?.setAttribute("aria-pressed", this.showTranslation ? "true" : "false");
     this.el.btnAdaptation?.classList.toggle("hidden", !hasTrans);
     this.el.btnAdaptation?.setAttribute("aria-pressed", this.showAdaptation ? "true" : "false");
+
+    this.renderStoryCard(track);
 
     this.lyrics = [];
     this.activeIdx = -1;
@@ -259,7 +282,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=36`);
+      const resp = await fetch(`./${track.lrc}?v=37`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;
@@ -290,6 +313,7 @@ export class SongbookUI {
       translationsMap: transMap,
       lineClass: "lyric-line",
       onSeekLine: (item) => {
+        if (this.app.sync?.role === "audience") return;
         const target = this.selectedTrack;
         if (!target) return;
         this.app.engine.ensureContext(true);
@@ -313,21 +337,20 @@ export class SongbookUI {
     this.el.reader.classList.add("reading-mode");
     this.el.reader.scrollTop = 0;
 
-    if (transEntry?.adaptation && this.showAdaptation) {
+    if (transEntry?.adaptation && this.showAdaptation && this.app.sync?.role !== "audience") {
       const ad = transEntry.adaptation;
       const card = document.createElement("section");
       card.className = "sb-adaptation-card";
-      card.setAttribute("aria-label", "Adaptación famosa en español");
+      card.setAttribute("aria-label", "Versión en español");
       card.innerHTML = `
         <div class="sb-adaptation-head">
           <div>
-            <span class="sb-adaptation-kicker">Adaptación famosa en español</span>
+            <span class="sb-adaptation-kicker">Versión en español</span>
             <h3>${escapeHtml(ad.title || transEntry.titleEs || this.selectedTrack.title)}</h3>
-            ${ad.subtitle ? `<p class="sb-adaptation-sub">${escapeHtml(ad.subtitle)}</p>` : ""}
+            <p class="sb-adaptation-sub">Se suele usar para interpretaciones en español.</p>
           </div>
           <button type="button" class="tool-chip sb-adaptation-close">Ocultar</button>
         </div>
-        ${ad.note ? `<p class="sb-adaptation-note">${escapeHtml(ad.note)}</p>` : ""}
         <div class="sb-adaptation-body">
           ${(ad.sections || [])
             .map(
@@ -349,16 +372,85 @@ export class SongbookUI {
 
     this.el.reader.appendChild(frag);
     this.activeIdx = -1;
+    const followSync =
+      !this.app.engine.activeDeck?.isPlaying &&
+      this.app.sync?.isFollowingTrack?.(this.selectedTrack.id);
     const sameTrack = this.app.dj.currentTrack?.id === this.selectedTrack.id;
-    this.tick(sameTrack ? this.app.currentPosition() : 0, true);
+    const initialPos = followSync
+      ? this.app.sync.getInterpolatedPosition()
+      : sameTrack
+        ? this.app.currentPosition()
+        : 0;
+    this.tick(initialPos, true);
+  }
+
+  renderPlatformLinks(track) {
+    if (!this.el.platformLinks) return;
+    const query = encodeURIComponent([track?.title, track?.artist].filter(Boolean).join(" "));
+    const links = [
+      {
+        name: "Spotify",
+        href: `https://open.spotify.com/search/${query}`,
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M6.5 9.2c3.7-1.1 7.8-.7 11 1.2M7.3 12.2c3-0.8 6.3-.4 8.9 1M8 15c2.3-.5 4.6-.2 6.6.7"/></svg>',
+      },
+      {
+        name: "Apple Music",
+        href: `https://music.apple.com/mx/search?term=${query}`,
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4v11.2a3.1 3.1 0 1 1-1.7-2.8V7.1l6-1.3v7.9a3.1 3.1 0 1 1-1.7-2.8V3.3z"/></svg>',
+      },
+      {
+        name: "YouTube",
+        href: `https://www.youtube.com/results?search_query=${query}`,
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>',
+      },
+    ];
+    this.el.platformLinks.innerHTML = links
+      .map((item) => `<a href="${item.href}" target="_blank" rel="noopener noreferrer" aria-label="Buscar ${item.name}">${item.icon}<span>${item.name}</span></a>`)
+      .join("");
+  }
+
+  renderStoryCard(track) {
+    if (!this.el.storyCard) return;
+    const story = track ? this.app.stories?.[track.id] : null;
+    if (!story) {
+      this.el.storyCard.classList.add("hidden");
+      return;
+    }
+    if (this.el.storyKicker) {
+      this.el.storyKicker.textContent = `${story.author || ""} · ${story.year || ""}`;
+    }
+    if (this.el.storySummary) {
+      this.el.storySummary.textContent = story.summary || "";
+    }
+    this.el.storyCard.classList.remove("hidden");
   }
 
   tick(posSec, forceScroll = false) {
+    const audience = this.app.sync?.role === "audience";
+    const state = audience ? this.app.sync?.remoteState : null;
+    this.el.followBar?.classList.toggle("hidden", !state);
+    if (state) {
+      const duration = Math.max(1, Number(state.duration) || this.selectedTrack?.duration || 1);
+      const current = Math.min(duration, this.app.sync.getInterpolatedPosition());
+      const pct = Math.max(0, Math.min(100, (current / duration) * 100));
+      const next = state.nextTrackId ? this.app.dj?.trackById?.get(state.nextTrackId) : null;
+      if (this.el.followNext) this.el.followNext.textContent = next ? `Sigue: ${next.title}` : "Fin del bloque";
+      if (this.el.followCurrent) this.el.followCurrent.textContent = fmtTime(current);
+      if (this.el.followDuration) this.el.followDuration.textContent = fmtTime(duration);
+      if (this.el.followProgressFill) this.el.followProgressFill.style.width = `${pct}%`;
+      this.el.followProgress?.setAttribute("aria-valuenow", String(Math.round(pct)));
+    }
     if (!this.selectedTrack || !this.lyrics.length) return;
-    const sameTrack = this.app.dj.currentTrack?.id === this.selectedTrack.id;
-    const isPlaying = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
+    const localMatch = this.app.dj.currentTrack?.id === this.selectedTrack.id;
+    const localPlaying = Boolean(localMatch && this.app.engine.activeDeck?.isPlaying);
+    const followSync = Boolean(
+      !localPlaying && this.app.sync?.isFollowingTrack?.(this.selectedTrack.id)
+    );
+    const isPlaying = localPlaying || Boolean(followSync && this.app.sync.remoteState?.isPlaying);
+    const activePos = followSync ? this.app.sync.getInterpolatedPosition() : posSec;
+    const sameTrack = localMatch || followSync;
 
-    if (!sameTrack || (!isPlaying && posSec <= 0)) {
+    if (!sameTrack || (!isPlaying && activePos <= 0)) {
       if (this.activeIdx !== -1) {
         this.activeIdx = -1;
         this.renderReaderContent();
@@ -369,7 +461,7 @@ export class SongbookUI {
     }
 
     const offset = this.app.offsetBySong[this.selectedTrack.id] || 0;
-    this.activeIdx = updateLyricsView(this.el.reader, this.lyrics, posSec + offset, {
+    this.activeIdx = updateLyricsView(this.el.reader, this.lyrics, activePos + offset, {
       isPlaying,
       forceScroll,
       prevActiveIdx: this.activeIdx,

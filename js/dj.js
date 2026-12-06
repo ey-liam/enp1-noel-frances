@@ -1,4 +1,4 @@
-import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=36";
+import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=37";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 
@@ -338,6 +338,9 @@ export class DJController {
     this.b4Mode = nextMode;
     this.persistSettings();
     this.closeVote(false);
+    this.engine.cancelTransitionTimers();
+    this.transitionScheduledKey = null;
+    this._timingCache = null;
     if (this.currentBlockId === 4 && this.currentTrack?.kind !== "interlude") {
       if (nextMode === "random") {
         this.pickRandomNextForB4();
@@ -664,7 +667,11 @@ export class DJController {
 
     const customId = this.customInterludeByAfterBlock.get(afterBlockId);
     const planItem = (this.catalog.interludePlan || []).find((x) => x.afterBlock === afterBlockId);
-    const chosenId = customId || planItem?.interludeId || this.catalog.interludes?.[0]?.id;
+    if (!forcePrompt && !customId && !planItem?.interludeId) {
+      await this.selectBlockStart(nextBlkId, this.continuous);
+      return;
+    }
+    const chosenId = customId || planItem?.interludeId || (forcePrompt ? this.catalog.interludes?.[0]?.id : null);
     const interlude = chosenId ? this.trackById.get(chosenId) : null;
     if (interlude) {
       this.interludeReady = { interlude, nextBlockId: nextBlkId };
@@ -807,7 +814,14 @@ export class DJController {
   }
 
   async handleNaturalEnd(deck) {
-    if (this.finishingBlockOut || this.transitionScheduledKey) return;
+    if (this.finishingBlockOut || this.isMixingNow) return;
+    if (this.transitionScheduledKey) {
+      if (this.engine.transition) {
+        this.engine.triggerTransitionSwitch?.(this.engine.transition.gen);
+        return;
+      }
+      this.transitionScheduledKey = null;
+    }
     if (this.mode === "practice") {
       if (deck.track.kind === "interlude") {
         deck.pause();
@@ -939,7 +953,11 @@ export class DJController {
         setTimeout(() => rej(new Error("Tiempo de espera agotado al preparar mezcla")), 15000)
       );
       const inDeck = await Promise.race([loadP, timeoutP]);
-      if (!inDeck || this.engine.activeDeck !== outDeck || !outDeck.isPlaying) return;
+      if (!inDeck || this.engine.activeDeck !== outDeck || this.currentTrack?.id !== outDeck.track?.id) return;
+      if (!outDeck.isPlaying) {
+        await this.selectTrack(nextTrack, { autoPlay: true, fromGesture: true, resetQueue: false });
+        return;
+      }
 
       const curCfg = this.getActiveTransitionConfig();
       const trCfg =
@@ -1285,11 +1303,19 @@ export class DJController {
               finalRamp: null,
             }
           : cfg;
-        this.engine.scheduleTransition(deck, nextDeck, trCfg, this.fxMode, {
+        const tr = this.engine.scheduleTransition(deck, nextDeck, trCfg, this.fxMode, {
           immediate: false,
           outEndOverride: this.getSegmentEnd(track, trCfg),
           inSegment: inSeg,
         });
+        if (!tr) {
+          this.transitionScheduledKey = null;
+        }
+      } else {
+        this.preloadNext(nextTrack);
+        if (timeToTs <= 1.2) {
+          this.mixNow();
+        }
       }
     }
   }

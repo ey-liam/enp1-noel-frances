@@ -1,5 +1,5 @@
 {
-  "version": 36,
+  "version": 37,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
   "eventDate": "Martes 8 de diciembre",
   "blocks": [
@@ -477,10 +477,6 @@
       "interludeId": "int-dp-veridis-quo"
     },
     {
-      "afterBlock": 2,
-      "interludeId": "int-dioses-ocultos"
-    },
-    {
       "afterBlock": 3,
       "interludeId": "int-dp-wdpk"
     },
@@ -515,7 +511,7 @@
       "key": "Mi menor (Em)",
       "metronome": null,
       "sourceFormat": "44.1 kHz · 16-bit FLAC",
-      "duration": 147.13,
+      "duration": 93.5,
       "accent": "#8c1715",
       "cover": "assets/covers/01-nutcracker.jpg",
       "lrc": "data/lyrics/01-nutcracker.lrc",
@@ -528,8 +524,8 @@
         {
           "key": "inst",
           "label": "Instrumental (Orquesta)",
-          "src": "assets/audio/mp3/01-nutcracker/inst.mp3?v=5",
-          "srcHifi": "assets/audio/hifi/01-nutcracker/inst.flac?v=5",
+          "src": "assets/audio/mp3/01-nutcracker/inst.mp3?v=6",
+          "srcHifi": "assets/audio/hifi/01-nutcracker/inst.flac?v=6",
           "defaultGain": 100
         }
       ],
@@ -545,11 +541,11 @@
         "lufs": -20.1,
         "gainDb": 0.1,
         "audioStart": 0.058,
-        "audioEnd": 147.119,
+        "audioEnd": 92.6,
         "cueIn": 0.479,
-        "cueOutFull": 145.0,
-        "cueOutQuick": 116.833,
-        "cueOutShort": 116.833,
+        "cueOutFull": 91.0,
+        "cueOutQuick": 91.0,
+        "cueOutShort": 91.0,
         "chorus": []
       }
     },

@@ -1,0 +1,12 @@
+name = "noel-enp1-sync"
+main = "sync-worker.js"
+compatibility_date = "2026-12-06"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "SYNC_ROOM"
+class_name = "SyncRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SyncRoom"]

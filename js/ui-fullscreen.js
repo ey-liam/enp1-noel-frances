@@ -1,9 +1,9 @@
-import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=36";
-import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=36";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=36";
-import { createFullscreenSnow } from "./snow.js?v=36";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=36";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=36";
+import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=37";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=37";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=37";
+import { createFullscreenSnow } from "./snow.js?v=37";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=37";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=37";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 const STORAGE_FS_WAVE_SCALE_KEY = "enp1_noel_fs_wave_scale_v1";
@@ -21,6 +21,7 @@ const WAVE_LEGEND_LABELS = {
   inst: "Instrumental",
   back: "Voces de fondo",
   lead: "Voz principal",
+  mix: "Audio completo",
 };
 
 export class FullscreenUI {
@@ -47,6 +48,7 @@ export class FullscreenUI {
       inst: savedWaveLayers?.inst !== false,
       back: savedWaveLayers?.back !== false,
       lead: savedWaveLayers?.lead !== false,
+      mix: savedWaveLayers?.mix !== false,
     };
     this.waveformKeys = [];
     this.waveformDeck = null;
@@ -70,6 +72,8 @@ export class FullscreenUI {
       cover: document.getElementById("fs-cover"),
       title: document.getElementById("fs-title"),
       sub: document.getElementById("fs-sub"),
+      audienceNext: document.getElementById("fs-audience-next"),
+      vinylOverlay: document.getElementById("fs-vinyl-overlay"),
       btnMidiVis: document.getElementById("fs-btn-midi-vis"),
       optionsMenu: document.getElementById("fs-options-menu"),
       volumeMenu: document.getElementById("fs-volume-menu"),
@@ -213,6 +217,7 @@ export class FullscreenUI {
       this.bumpIdle();
     });
     this.el.btnPlay.addEventListener("click", async () => {
+      if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
       this.app.engine.ensureContext(true);
       if (this.customSong && this.app.dj.currentTrack?.id !== this.customSong.id) {
@@ -225,14 +230,17 @@ export class FullscreenUI {
       this.app.dj.playOrResume();
     });
     this.el.btnPrev.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
       this.app.skipPrev();
     });
     this.el.btnNext.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
       this.app.skipNext();
     });
     this.el.btnMixNow.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
       this.customSong = null;
       this.app.engine.ensureContext(true);
@@ -240,11 +248,13 @@ export class FullscreenUI {
     });
 
     this.el.btnMixes.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
       this.app.dj.setMixes(!this.app.dj.mixes);
       this.syncMixControls();
     });
     this.el.btnFx.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
       const idx = FX_MODE_ORDER.indexOf(this.app.dj.fxMode);
       const next = FX_MODE_ORDER[(idx + 1) % FX_MODE_ORDER.length];
@@ -253,6 +263,7 @@ export class FullscreenUI {
       this.app.showToast(FX_LONG_LABELS[next]);
     });
     this.el.btnMixer.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       const nextOpen = !this.drawerOpen;
       if (nextOpen) {
         this.closeOptionsMenu();
@@ -262,10 +273,12 @@ export class FullscreenUI {
       this.bumpIdle();
     });
     this.el.btnLrcMinus?.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
       this.app.changeLrcOffset(-0.5);
     });
     this.el.btnLrcPlus?.addEventListener("click", () => {
+      if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
       this.app.changeLrcOffset(0.5);
     });
@@ -350,6 +363,7 @@ export class FullscreenUI {
     };
 
     this.el.seekTrack.addEventListener("pointerdown", (e) => {
+      if (this.app.sync?.role === "audience") return;
       const song = this.displayedSong();
       if (!song) return;
       this.app.engine.ensureContext(true);
@@ -368,6 +382,7 @@ export class FullscreenUI {
     });
 
     const finish = (e) => {
+      if (this.app.sync?.role === "audience") return;
       if (!this.isScrubbing) return;
       this.isScrubbing = false;
       try {
@@ -479,12 +494,16 @@ export class FullscreenUI {
     const song = this.displayedSong();
     const active = this.app.engine.activeDeck;
     const matches = active && !active.disposed && active.track?.id === song?.id;
-    const isPlaying = Boolean(matches && active.isPlaying);
+    const localPlaying = Boolean(matches && active.isPlaying);
+    const followSync = Boolean(song && !localPlaying && this.app.sync?.isFollowingTrack?.(song.id));
+    const isPlaying = localPlaying || Boolean(followSync && this.app.sync.remoteState?.isPlaying);
     const pos = this.isScrubbing
       ? this.scrubOffset
-      : matches
-        ? active.currentSongTime()
-        : 0;
+      : followSync
+        ? this.app.sync.getInterpolatedPosition()
+        : matches
+          ? active.currentSongTime()
+          : 0;
     const bpm = parseFloat(song?.bpm) || Number(song?.metronome?.bpm) || 95;
     const rate = matches ? (active.currentRate() || 1) : 1;
     const beatPhase = isPlaying ? (((pos * (bpm * rate / 60)) % 1) + 1) % 1 : 0;
@@ -588,7 +607,7 @@ export class FullscreenUI {
 
   waveformStemKeys(song) {
     const available = new Set((song?.stems || []).map((stem) => stem.key));
-    return ["inst", "back", "lead"].filter((key) => available.has(key));
+    return ["inst", "back", "lead", "mix"].filter((key) => available.has(key));
   }
 
   updateWaveformButtons() {
@@ -597,7 +616,7 @@ export class FullscreenUI {
   }
 
   toggleWaveform() {
-    if (this.waveformKeys.length < 2) return;
+    if (this.waveformKeys.length < 1) return;
     this.bumpIdle();
     this.waveformPref = !this.waveformVisible;
     this.waveformVisible = this.waveformPref;
@@ -621,11 +640,11 @@ export class FullscreenUI {
   }
 
   toggleWaveformLayer(stemKey) {
-    if (!stemKey || !["inst", "back", "lead"].includes(stemKey)) return;
+    if (!stemKey || !["inst", "back", "lead", "mix"].includes(stemKey)) return;
     this.bumpIdle();
     this.waveformLayerVis[stemKey] = !(this.waveformLayerVis[stemKey] !== false);
     saveJsonStorage(STORAGE_FS_WAVE_LAYERS_KEY, this.waveformLayerVis);
-    if (!this.waveformVisible && this.waveformKeys.length >= 2) {
+    if (!this.waveformVisible && this.waveformKeys.length >= 1) {
       this.waveformPref = true;
       this.waveformVisible = true;
       saveSimpleStorage(STORAGE_FS_WAVE_KEY, "1");
@@ -640,7 +659,7 @@ export class FullscreenUI {
   }
 
   renderWaveformControls(keys) {
-    const canShow = keys.length >= 2;
+    const canShow = keys.length >= 1;
     const isFixed = this.waveformScaleMode === "fixed";
 
     if (this.el.waveformLegend) {
@@ -679,7 +698,7 @@ export class FullscreenUI {
   }
 
   syncWaveformControlsUI() {
-    const canShow = this.waveformKeys.length >= 2;
+    const canShow = this.waveformKeys.length >= 1;
     const isFixed = this.waveformScaleMode === "fixed";
     this.el.spectrumSubopts?.classList.toggle("hidden", !canShow);
     this.el.btnWaveScaleVol?.setAttribute("aria-pressed", !isFixed ? "true" : "false");
@@ -720,7 +739,7 @@ export class FullscreenUI {
   isCenteredMidiActive() {
     return Boolean(
       this.isOpen &&
-      this.waveformKeys.length >= 2 &&
+      this.waveformKeys.length >= 1 &&
       this.waveformVisible &&
       this.midiVisVisible &&
       this.el.midiRollWrap &&
@@ -735,7 +754,7 @@ export class FullscreenUI {
   getSyncedMidiViewport() {
     if (
       !this.waveformVisible ||
-      this.waveformKeys.length < 2 ||
+      this.waveformKeys.length < 1 ||
       !this.el.waveformCanvas ||
       !this.el.midiRollCanvas ||
       this.el.waveformStage?.classList.contains("hidden")
@@ -788,7 +807,7 @@ export class FullscreenUI {
   }
 
   applySpectrumState() {
-    const showWave = this.waveformKeys.length >= 2 && this.waveformVisible;
+    const showWave = this.waveformKeys.length >= 1 && this.waveformVisible;
     this.updateWaveformButtons();
     this.el.modal.classList.toggle("has-spectrum-active", showWave);
     this.el.waveformStage?.classList.toggle("hidden", !showWave);
@@ -823,7 +842,7 @@ export class FullscreenUI {
 
   syncWaveformUI(song) {
     const keys = this.waveformStemKeys(song);
-    const canShow = keys.length >= 2;
+    const canShow = keys.length >= 1;
     const legendSig = keys.join("|");
     this.waveformKeys = keys;
     this.el.btnWaveform?.classList.toggle("hidden", !canShow);
@@ -964,6 +983,16 @@ export class FullscreenUI {
         stroke: "rgba(255, 255, 255, 0.90)",
         lineW: 1.55,
         glowRgb: "238, 247, 255",
+      },
+      mix: {
+        ampRatio: 0.46,
+        futureInner: "rgba(56, 152, 248, 0.20)",
+        futureEdge: "rgba(116, 206, 255, 0.50)",
+        pastInner: "rgba(42, 126, 224, 0.11)",
+        pastEdge: "rgba(84, 168, 242, 0.28)",
+        stroke: "rgba(218, 242, 255, 0.84)",
+        lineW: 1.35,
+        glowRgb: "120, 206, 255",
       },
     };
 
@@ -1217,6 +1246,17 @@ export class FullscreenUI {
     if (!this.isOpen) return;
     const song = this.displayedSong();
     if (!song) return;
+    const audience = this.app.sync?.role === "audience";
+    this.el.modal.classList.toggle("is-audience", audience);
+    this.el.seekTrack?.setAttribute("role", audience ? "progressbar" : "slider");
+    this.el.seekTrack?.setAttribute("tabindex", audience ? "-1" : "0");
+    if (audience) {
+      this.el.seekTrack?.setAttribute("aria-valuemin", "0");
+      this.el.seekTrack?.setAttribute("aria-valuemax", "100");
+      this.el.seekTrack?.setAttribute("aria-label", "Avance de la canción");
+    } else {
+      this.el.seekTrack?.setAttribute("aria-label", "Progreso en pantalla completa");
+    }
 
     this.el.modal.style.setProperty("--fs-accent", song.accent || "#286ba6");
     this.el.bgCover.src = `./${song.cover}`;
@@ -1232,10 +1272,23 @@ export class FullscreenUI {
     this.el.btnPhonetics.setAttribute("aria-pressed", this.app.showPhonetics ? "true" : "false");
 
     const sameTrack = this.app.dj.currentTrack?.id === song.id;
-    const playing = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
+    const localPlaying = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
+    const followSync = Boolean(!localPlaying && this.app.sync?.isFollowingTrack?.(song.id));
+    const playing = localPlaying || Boolean(followSync && this.app.sync.remoteState?.isPlaying);
+    this.renderVinylOverlay(song, playing);
+    this.syncAudienceNext();
     applyCoverAura(this.el.coverWrap, song, playing);
     this.el.iconPlay.classList.toggle("hidden", playing);
     this.el.iconPause.classList.toggle("hidden", !playing);
+
+    if (this.trackId === song.id && !this.lyrics.length) {
+      const nextHintEl = this.el.lyricsScroll?.querySelector(".fs-vinyl-next");
+      if (nextHintEl) {
+        const upNext = this.app.dj.getUpNextTrack();
+        nextHintEl.textContent = upNext ? `Sigue: ${upNext.title}` : "";
+        nextHintEl.classList.toggle("hidden", !upNext);
+      }
+    }
 
     try {
       this.syncMixControls();
@@ -1268,7 +1321,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=36`);
+          const resp = await fetch(`./${song.lrc}?v=37`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -1282,32 +1335,45 @@ export class FullscreenUI {
     }
   }
 
-  renderNoLyricsScreen(song) {
-    const dj = this.app.dj;
-    if (song.kind === "interlude") {
-      const targetId = dj.activeInterludeTargetBlockId || dj.interludeReady?.nextBlockId;
-      const nextBlk = targetId ? dj.getBlock(targetId) : null;
-      const nextFirst = nextBlk ? dj.trackById.get(nextBlk.trackIds[0]) : null;
-      const nextMsg = nextFirst
-        ? `Sigue: Bloque ${nextBlk.id} · ${nextFirst.title}`
-        : "Preparando siguiente bloque";
-      this.el.lyricsScroll.innerHTML = `
-        <div class="fs-interlude-screen">
-          <span class="fs-tag">Intermedio</span>
-          <h2>${escapeHtml(song.title)}</h2>
-          <p class="fs-artist">${escapeHtml(song.artist || "")}</p>
-          <p class="fs-next-hint">${escapeHtml(nextMsg)}</p>
-        </div>
-      `;
-    } else {
-      this.el.lyricsScroll.innerHTML = `
-        <div class="fs-interlude-screen">
-          <span class="fs-tag">Instrumental</span>
-          <h2>${escapeHtml(song.title)}</h2>
-          <p class="fs-artist">${escapeHtml(song.role || "")}</p>
-        </div>
-      `;
+  renderVinylOverlay(song, isPlaying) {
+    const wrap = this.el.vinylOverlay;
+    if (!wrap || !song) return;
+    const isInterlude = song.kind === "interlude";
+    const isDance = !isInterlude && (song.block === 4 || song.block === 6);
+    wrap.classList.remove("hidden");
+    wrap.classList.toggle("is-dance", isDance);
+    wrap.classList.toggle("is-spinning", Boolean(isPlaying));
+    if (wrap.dataset.trackId === song.id) return;
+
+    wrap.dataset.trackId = song.id;
+    const cover = song.cover || "assets/icons/icon-512.png?v=37";
+    wrap.innerHTML = `
+      <span class="vinyl-particle vinyl-particle-a"></span><span class="vinyl-particle vinyl-particle-b"></span>
+      <span class="vinyl-particle vinyl-particle-c"></span><span class="vinyl-particle vinyl-particle-d"></span>
+      <div class="vinyl-disc fs-vinyl-disc">
+        <div class="vinyl-grooves" aria-hidden="true"></div><div class="vinyl-sheen" aria-hidden="true"></div>
+        <div class="vinyl-label-ring"><img class="vinyl-label-cover" src="./${escapeHtml(cover)}" alt="" /></div>
+        <span class="vinyl-spindle" aria-hidden="true"></span>
+      </div>`;
+  }
+
+  syncAudienceNext() {
+    const isAudience = this.app.sync?.role === "audience";
+    const nextId = this.app.sync?.remoteState?.nextTrackId;
+    const next = nextId ? this.app.dj?.trackById?.get(nextId) : null;
+    this.el.audienceNext?.classList.toggle("hidden", !isAudience);
+    if (isAudience && this.el.audienceNext) {
+      this.el.audienceNext.textContent = next ? `Sigue: ${next.title}` : "Fin del bloque";
     }
+  }
+
+  renderNoLyricsScreen(song) {
+    const label = this.app.sync?.role === "audience"
+      ? "No hay letra sincronizada para este tema."
+      : song.kind === "interlude"
+        ? "Intermedio musical"
+        : "Pista instrumental";
+    this.el.lyricsScroll.innerHTML = `<div class="fs-empty fs-no-lyrics">${escapeHtml(label)}</div>`;
   }
 
   renderLyrics(forceScroll = false) {
@@ -1321,6 +1387,7 @@ export class FullscreenUI {
       lineClass: "fs-line",
       pauseClass: "fs-pause",
       onSeekLine: (item) => {
+        if (this.app.sync?.role === "audience") return;
         if (!song) return;
         this.bumpIdle();
         this.app.engine.ensureContext(true);
@@ -1592,8 +1659,11 @@ export class FullscreenUI {
     const song = this.displayedSong();
     if (!song) return;
     const dj = this.app.dj;
-    const sameTrack = dj.currentTrack?.id === song.id;
-    const pos = sameTrack ? posSec : 0;
+    const localMatch = dj.currentTrack?.id === song.id;
+    const localPlaying = Boolean(localMatch && this.app.engine.activeDeck?.isPlaying);
+    const followSync = Boolean(!localPlaying && this.app.sync?.isFollowingTrack?.(song.id));
+    const sameTrack = localMatch || followSync;
+    const pos = followSync ? this.app.sync.getInterpolatedPosition() : (localMatch ? posSec : 0);
     const start = this.segmentStart(song);
     const end = this.segmentEnd(song);
     const span = Math.max(1, end - start);
@@ -1615,6 +1685,9 @@ export class FullscreenUI {
       const pctStr = `${pctTenth / 10}%`;
       this.el.seekFill.style.width = pctStr;
       this.el.seekThumb.style.left = pctStr;
+      if (this.app.sync?.role === "audience") {
+        this.el.seekTrack?.setAttribute("aria-valuenow", String(pctTenth / 10));
+      }
     }
 
     const nextTrack = dj.getUpNextTrack();
@@ -1704,20 +1777,27 @@ export class FullscreenUI {
 
   tick(posSec, forceScroll = false, nowMs = performance.now()) {
     if (!this.isOpen) return;
+    const song = this.displayedSong();
+    const localMatch = Boolean(song && this.app.dj.currentTrack?.id === song.id);
+    const localPlaying = Boolean(localMatch && this.app.engine.activeDeck?.isPlaying);
+    const followSync = Boolean(song && !localPlaying && this.app.sync?.isFollowingTrack?.(song.id));
+    const effPos = followSync ? this.app.sync.getInterpolatedPosition() : posSec;
+    const sameTrack = localMatch || followSync;
+    const isPlaying = localPlaying || Boolean(followSync && this.app.sync.remoteState?.isPlaying);
+    this.el.vinylOverlay?.classList.toggle("is-spinning", isPlaying);
+    this.syncAudienceNext();
+
     if (!this.isScrubbing) {
-      this.renderTimeline(posSec);
+      this.renderTimeline(effPos);
     }
-    this.renderMixHud(posSec);
-    this.drawWaveform(this.isScrubbing ? this.scrubOffset : posSec, nowMs);
+    this.renderMixHud(effPos);
+    this.drawWaveform(this.isScrubbing ? this.scrubOffset : effPos, nowMs);
 
     if (this.manualScrollUntil > 0 && Date.now() > this.manualScrollUntil) {
       this.manualScrollUntil = 0;
       this.el.syncFollow?.classList.add("hidden");
     }
 
-    const song = this.displayedSong();
-    const sameTrack = song && this.app.dj.currentTrack?.id === song.id;
-    const isPlaying = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
     this.el.coverWrap?.classList.toggle("is-playing", isPlaying);
 
     if (
@@ -1726,17 +1806,18 @@ export class FullscreenUI {
       !this.el.midiRollWrap.classList.contains("hidden") &&
       this.midiRoll?.data
     ) {
-      const showPos = this.isScrubbing ? this.scrubOffset : (sameTrack ? posSec : 0);
+      const showPos = this.isScrubbing ? this.scrubOffset : (sameTrack ? effPos : 0);
       try {
         this.midiRoll.render(showPos, nowMs, isPlaying, this.getSyncedMidiViewport());
       } catch {}
     }
 
     if (!this.lyrics.length) {
+      this.el.lyricsScroll?.querySelector(".fs-vinyl-showcase")?.classList.toggle("is-spinning", isPlaying);
       this.updatePauseCountdown(null);
       return;
     }
-    const activePos = sameTrack ? (this.isScrubbing ? this.scrubOffset : posSec) : 0;
+    const activePos = sameTrack ? (this.isScrubbing ? this.scrubOffset : effPos) : 0;
     const adj = activePos + (this.app.offsetBySong[song.id] || 0);
     const pauseInfo = sameTrack && (isPlaying || activePos > 0)
       ? computePauseCountdown(this.lyrics, adj, song)

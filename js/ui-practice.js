@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=36";
-import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=36";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=36";
-import { renderStructuredProgram } from "./program-view.js?v=36";
+import { SPEED_STEPS } from "./engine.js?v=37";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=37";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=37";
+import { renderStructuredProgram } from "./program-view.js?v=37";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -1245,7 +1245,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=36`);
+      const resp = await fetch(`./${song.lrc}?v=37`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

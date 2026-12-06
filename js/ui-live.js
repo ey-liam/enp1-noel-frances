@@ -1,6 +1,6 @@
-import { compatLabel, compatibilityScore } from "./dj.js?v=36";
-import { parseLrc } from "./lyrics.js?v=36";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=36";
+import { compatLabel, compatibilityScore } from "./dj.js?v=37";
+import { parseLrc } from "./lyrics.js?v=37";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=37";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -30,6 +30,8 @@ export class LiveUI {
     this.liveLyricIdx = -2;
     this._tlCache = {};
     this._zoneCache = {};
+    this._lastCoverSrc = "";
+    this._coverSwapTimer = null;
 
     this.el = {
       root: document.getElementById("view-live"),
@@ -46,6 +48,8 @@ export class LiveUI {
       finishedCard: document.getElementById("live-finished-card"),
       btnRestartB1: document.getElementById("btn-live-restart-b1"),
       btnRestartB6: document.getElementById("btn-live-restart-b6"),
+      hero: document.querySelector("#view-live .live-hero"),
+      vinylStage: document.getElementById("live-vinyl-stage"),
       coverWrap: document.getElementById("live-cover-wrap"),
       cover: document.getElementById("live-cover"),
       blockPill: document.getElementById("live-block-pill"),
@@ -318,18 +322,21 @@ export class LiveUI {
       `);
       if (idx < cat.blocks.length - 1) {
         const plan = (cat.interludePlan || []).find((p) => p.afterBlock === blk.id);
-        const intTrack = plan ? dj.trackById.get(plan.interludeId) : null;
+        const customId = dj.customInterludeByAfterBlock?.get(blk.id);
         const intActive =
           (dj.interludeReady && dj.interludeReady.nextBlockId === blk.id + 1) ||
           dj.activeInterludeTargetBlockId === blk.id + 1;
-        const titleTip = intTrack
-          ? `Intermedio ${blk.id} (entre Bloque ${blk.id} y ${blk.id === 5 ? "Bloque 6" : blk.id === 6 ? "Cierre Final" : `Bloque ${blk.id + 1}`}): ${intTrack.title}`
-          : `Intermedio antes del Bloque ${blk.id + 1}`;
-        parts.push(`
-          <button class="live-int-chip${intActive ? " active" : ""}" data-intafter="${blk.id}" type="button" title="${escapeHtml(titleTip)}">
-            <span>Int. ${blk.id}</span>
-          </button>
-        `);
+        if (plan || customId || intActive) {
+          const intTrack = dj.trackById.get(customId || plan?.interludeId || "");
+          const titleTip = intTrack
+            ? `Intermedio ${blk.id} (entre Bloque ${blk.id} y ${blk.id === 5 ? "Bloque 6" : blk.id === 6 ? "Cierre Final" : `Bloque ${blk.id + 1}`}): ${intTrack.title}`
+            : `Intermedio antes del Bloque ${blk.id + 1}`;
+          parts.push(`
+            <button class="live-int-chip${intActive ? " active" : ""}" data-intafter="${blk.id}" type="button" title="${escapeHtml(titleTip)}">
+              <span>Int. ${blk.id}</span>
+            </button>
+          `);
+        }
       }
     });
 
@@ -405,11 +412,26 @@ export class LiveUI {
     }
     this.el.finishedCard.classList.toggle("hidden", !dj.eventFinished);
 
-    // Current track card
+    // Current track card + Spinning Vinyl showcase
     const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
     const canMix = dj.isMixAllowedForTrack(track);
-    this.el.cover.src = `./${track.cover}`;
-    applyCoverAura(this.el.coverWrap, track, playing);
+    const nextCover = `./${track.cover}`;
+    if (this._lastCoverSrc !== nextCover) {
+      if (this._lastCoverSrc && this.el.cover) {
+        this.el.cover.classList.add("is-swapping");
+        clearTimeout(this._coverSwapTimer);
+        this._coverSwapTimer = setTimeout(() => {
+          this.el.cover?.classList.remove("is-swapping");
+        }, 320);
+      }
+      this._lastCoverSrc = nextCover;
+      this.el.cover.src = nextCover;
+    }
+    const isDanceShowcase = (track.block === 4 || track.block === 6) && track.kind !== "interlude";
+    this.el.hero?.classList.toggle("is-dance-showcase", isDanceShowcase);
+    this.el.hero?.classList.toggle("is-spinning", playing);
+    this.el.vinylStage?.classList.toggle("is-spinning", playing);
+    this.el.coverWrap?.classList.toggle("is-spinning", playing);
     if (track.kind === "interlude" || dj.activeInterludeTargetBlockId != null) {
       this.el.blockPill.textContent = `Intermedio · Sigue Bloque ${dj.activeInterludeTargetBlockId || ""}`;
     } else if (track.playToEnd) {
@@ -563,7 +585,7 @@ export class LiveUI {
     if (this.el.lyricNext) this.el.lyricNext.textContent = "";
     this.el.lyricsPreview.classList.remove("hidden");
     try {
-      const resp = await fetch(`./${track.lrc}?v=36`);
+      const resp = await fetch(`./${track.lrc}?v=37`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.liveLyricsTrackId !== track.id) return;

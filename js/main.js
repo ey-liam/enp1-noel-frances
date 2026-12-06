@@ -1,12 +1,13 @@
-import { DJController } from "./dj.js?v=36";
-import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=36";
-import { MidiGuideController } from "./midi-guide.js?v=36";
-import { initSnowCanvas } from "./snow.js?v=36";
-import { FullscreenUI } from "./ui-fullscreen.js?v=36";
-import { LiveUI } from "./ui-live.js?v=36";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=36";
-import { SongbookUI } from "./ui-songbook.js?v=36";
-import { VoteUI } from "./ui-vote.js?v=36";
+import { DJController } from "./dj.js?v=37";
+import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=37";
+import { MidiGuideController } from "./midi-guide.js?v=37";
+import { initSnowCanvas } from "./snow.js?v=37";
+import { SyncController } from "./sync.js?v=37";
+import { FullscreenUI } from "./ui-fullscreen.js?v=37";
+import { LiveUI } from "./ui-live.js?v=37";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=37";
+import { SongbookUI } from "./ui-songbook.js?v=37";
+import { VoteUI } from "./ui-vote.js?v=37";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -25,13 +26,18 @@ class NoelApp {
     this.catalog = null;
     this.phonetics = {};
     this.translations = {};
+    this.stories = {};
     this.engine = new AudioEngine();
     this.midiGuide = new MidiGuideController(this.engine);
     this.dj = null;
 
     this.engine.onTransportChange = () => {
       this.midiGuide.onTransportEvent();
+      this.sync?.notifyHostChange?.();
       this.wakeTickLoop();
+    };
+    this.engine.onMixChange = () => {
+      this.sync?.notifyHostChange?.();
     };
     this.midiGuide.onChange = () => {
       if (this.dj?.currentTrack) {
@@ -59,6 +65,8 @@ class NoelApp {
 
     this.el = {
       snowCanvas: document.getElementById("snow-canvas"),
+      ambientVinyl: document.getElementById("app-vinyl"),
+      ambientVinylCover: document.getElementById("app-vinyl-cover"),
       eventSubtitle: document.getElementById("event-subtitle"),
       modeBtns: Array.from(document.querySelectorAll(".top-mode-btn")),
       viewSongbook: document.getElementById("view-songbook"),
@@ -106,8 +114,25 @@ class NoelApp {
       modalSongArtist: document.getElementById("modal-song-artist"),
       modalSongRole: document.getElementById("modal-song-role"),
       modalMetaGrid: document.getElementById("modal-meta-grid"),
+      modalStoryWrap: document.getElementById("meta-story-wrap"),
+      modalStoryKicker: document.getElementById("meta-story-kicker"),
+      modalStorySummary: document.getElementById("meta-story-summary"),
+      btnMetaStoryMore: document.getElementById("meta-btn-story-more"),
       modalCreditsWrap: document.getElementById("modal-credits-wrap"),
       modalCreditsGrid: document.getElementById("modal-credits-grid"),
+      storyModal: document.getElementById("story-modal"),
+      btnCloseStory: document.getElementById("btn-close-story"),
+      storyModalTitle: document.getElementById("story-modal-title"),
+      storyCover: document.getElementById("story-cover"),
+      storyAuthorYear: document.getElementById("story-author-year"),
+      storyOrigin: document.getElementById("story-origin"),
+      storyParagraphs: document.getElementById("story-paragraphs"),
+      storyCompareWrap: document.getElementById("story-compare-wrap"),
+      storyCompareText: document.getElementById("story-compare-text"),
+      storyVersionsWrap: document.getElementById("story-versions-wrap"),
+      storyVersionsList: document.getElementById("story-versions-list"),
+      storyFactWrap: document.getElementById("story-fact-wrap"),
+      storyFactText: document.getElementById("story-fact-text"),
       toast: document.getElementById("toast"),
     };
 
@@ -125,6 +150,7 @@ class NoelApp {
     this.liveUI = new LiveUI(this);
     this.songbookUI = new SongbookUI(this);
     this.fullscreenUI = new FullscreenUI(this);
+    this.sync = new SyncController(this);
     this.voteUI = null;
   }
 
@@ -136,6 +162,7 @@ class NoelApp {
   }
 
   skipNext() {
+    if (this.sync?.role === "audience") return false;
     this.engine.ensureContext(true);
     this.practiceUI.loopA = null;
     this.practiceUI.loopB = null;
@@ -145,6 +172,7 @@ class NoelApp {
   }
 
   skipPrev() {
+    if (this.sync?.role === "audience") return false;
     this.engine.ensureContext(true);
     this.practiceUI.loopA = null;
     this.practiceUI.loopB = null;
@@ -306,6 +334,7 @@ class NoelApp {
 
   setAppMode(nextMode) {
     if (!["practice", "live", "songbook"].includes(nextMode)) return;
+    if (this.sync?.role === "audience" && nextMode !== "songbook") return;
     if (nextMode === "live" && this.midiGuide.enabled) {
       this.midiGuide.setEnabled(false);
     }
@@ -352,7 +381,27 @@ class NoelApp {
     }
     this.refreshVolumeUI();
     this.updateGlobalMiniPlayer(this.currentPosition());
+    this.updateAmbientVinyl();
     this.wakeTickLoop();
+  }
+
+  updateAmbientVinyl() {
+    const wrap = this.el.ambientVinyl;
+    if (!wrap) return;
+    const song = this.dj?.mode === "songbook"
+      ? this.songbookUI?.selectedTrack || this.dj?.currentTrack
+      : this.dj?.currentTrack || this.songbookUI?.selectedTrack;
+    const visible = Boolean(song && this.dj?.mode !== "live" && this.sync?.role !== "audience");
+    wrap.classList.toggle("hidden", !visible);
+    if (!visible) return;
+
+    const cover = this.el.ambientVinylCover;
+    if (cover && cover.dataset.trackId !== song.id) {
+      cover.dataset.trackId = song.id;
+      cover.src = song.cover ? `./${song.cover}` : "./assets/icons/icon-512.png?v=37";
+    }
+    const isPlaying = Boolean(this.engine.activeDeck?.track?.id === song.id && this.engine.activeDeck.isPlaying);
+    wrap.classList.toggle("is-spinning", isPlaying);
   }
 
   setGuidePage(index) {
@@ -449,11 +498,69 @@ class NoelApp {
       this.el.modalCreditsWrap.classList.add("hidden");
       this.el.modalCreditsGrid.innerHTML = "";
     }
+
+    const story = this.stories?.[song.id] || null;
+    if (this.el.modalStoryWrap) {
+      if (story) {
+        this.el.modalStoryKicker.textContent = `${story.author || ""} · ${story.year || ""}`;
+        this.el.modalStorySummary.textContent = story.summary || "";
+        this.el.modalStoryWrap.classList.remove("hidden");
+      } else {
+        this.el.modalStoryWrap.classList.add("hidden");
+      }
+    }
     this.el.metaModal.classList.remove("hidden");
   }
 
   closeMetadataModal() {
     this.el.metaModal.classList.add("hidden");
+  }
+
+  openStoryModal(track = null) {
+    const song = track || this.dj?.currentTrack;
+    if (!song) return;
+    const story = this.stories?.[song.id];
+    if (!story) return;
+
+    if (this.el.storyModalTitle) this.el.storyModalTitle.textContent = song.title;
+    if (this.el.storyCover && song.cover) this.el.storyCover.src = `./${song.cover}`;
+    if (this.el.storyAuthorYear) {
+      this.el.storyAuthorYear.textContent = `${story.author || "—"} (${story.year || "—"})`;
+    }
+    if (this.el.storyOrigin) this.el.storyOrigin.textContent = story.origin || "";
+    if (this.el.storyParagraphs) {
+      this.el.storyParagraphs.innerHTML = (story.fullStory || [])
+        .map((p) => `<p>${escapeHtml(p)}</p>`)
+        .join("");
+    }
+    if (this.el.storyCompareWrap) {
+      const hasCmp = Boolean(story.frenchVsOriginal);
+      this.el.storyCompareWrap.classList.toggle("hidden", !hasCmp);
+      if (hasCmp && this.el.storyCompareText) {
+        this.el.storyCompareText.textContent = story.frenchVsOriginal;
+      }
+    }
+    if (this.el.storyVersionsWrap) {
+      const vers = story.famousVersions || [];
+      this.el.storyVersionsWrap.classList.toggle("hidden", !vers.length);
+      if (vers.length && this.el.storyVersionsList) {
+        this.el.storyVersionsList.innerHTML = vers
+          .map((v) => `<li>${escapeHtml(v)}</li>`)
+          .join("");
+      }
+    }
+    if (this.el.storyFactWrap) {
+      const hasFact = Boolean(story.funFact);
+      this.el.storyFactWrap.classList.toggle("hidden", !hasFact);
+      if (hasFact && this.el.storyFactText) {
+        this.el.storyFactText.textContent = story.funFact;
+      }
+    }
+    this.el.storyModal?.classList.remove("hidden");
+  }
+
+  closeStoryModal() {
+    this.el.storyModal?.classList.add("hidden");
   }
 
   updateMediaSession() {
@@ -635,10 +742,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v36; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v37; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v36");
+        localStorage.setItem("enp1_app_build", "v37");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -665,6 +772,15 @@ class NoelApp {
     this.el.metaModal.addEventListener("click", (e) => {
       if (e.target === this.el.metaModal) this.closeMetadataModal();
     });
+    this.el.btnMetaStoryMore?.addEventListener("click", () => {
+      const song = this.dj?.currentTrack;
+      this.closeMetadataModal();
+      if (song) this.openStoryModal(song);
+    });
+    this.el.btnCloseStory?.addEventListener("click", () => this.closeStoryModal());
+    this.el.storyModal?.addEventListener("click", (e) => {
+      if (e.target === this.el.storyModal) this.closeStoryModal();
+    });
 
     if (isIOSDevice && !isStandalone) {
       this.el.btnIosTip.classList.remove("hidden");
@@ -684,6 +800,7 @@ class NoelApp {
       const tag = e.target.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target.isContentEditable) return;
       if (e.repeat) return;
+      if (this.sync?.role === "audience" && e.code !== "Escape") return;
       if (
         e.code === "Space" &&
         e.target.closest("button, a, [role='button'], [role='slider'], [role='tab']")
@@ -704,7 +821,13 @@ class NoelApp {
           input.select?.();
         }
       } else if (e.code === "Escape") {
-        if (this.el.guideModal && !this.el.guideModal.classList.contains("hidden")) {
+        if (this.sync?.el?.remoteModal && !this.sync.el.remoteModal.classList.contains("hidden")) {
+          this.sync.closeRemotePanel();
+        } else if (this.sync?.el?.modal && !this.sync.el.modal.classList.contains("hidden")) {
+          this.sync.closeModal();
+        } else if (this.el.storyModal && !this.el.storyModal.classList.contains("hidden")) {
+          this.closeStoryModal();
+        } else if (this.el.guideModal && !this.el.guideModal.classList.contains("hidden")) {
           this.closeGuideModal();
         } else if (this.fullscreenUI.isOpen) {
           if (
@@ -757,8 +880,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v36")) {
-        sessionStorage.setItem("enp1_reloaded_v36", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v37")) {
+        sessionStorage.setItem("enp1_reloaded_v37", "1");
         window.location.reload();
       }
     });
@@ -798,6 +921,7 @@ class NoelApp {
     const isPlaying = Boolean(this.engine.activeDeck?.isPlaying);
     const activeMotion =
       isPlaying ||
+      Boolean(this.sync?.isFollowingActive?.() && this.sync.remoteState?.isPlaying) ||
       Boolean(this.engine.transition) ||
       this.practiceUI.isScrubbing ||
       this.liveUI.isScrubbing ||
@@ -809,6 +933,7 @@ class NoelApp {
     if (activeMotion || now - this._lastIdleUiMs >= idleStepMs) {
       this._lastIdleUiMs = now;
       this.updateModeLiveDot();
+      this.updateAmbientVinyl();
       const pos = this.currentPosition();
       if (this.dj?.mode === "practice") {
         this.practiceUI.tick(pos, now);
@@ -949,6 +1074,21 @@ class NoelApp {
         deckCount: this.engine.decks.size,
         pos: this.currentPosition(),
       }),
+      sync: {
+        role: () => this.sync.role,
+        roomCode: () => this.sync.roomCode,
+        adminPin: () => this.sync.adminPin,
+        baseUrl: () => this.sync.baseUrl,
+        remoteState: () => this.sync.remoteState,
+        pos: () => this.sync.getInterpolatedPosition(),
+        startHost: (opts) => this.sync.startHostSession(opts),
+        joinAudience: (code, opts) => this.sync.joinAudience(code, opts),
+        joinAdmin: (code, pin, opts) => this.sync.joinAdmin(code, pin, opts),
+        sendCommand: (cmd, payload) => this.sync.sendCommand(cmd, payload),
+        pushNow: () => this.sync.pushStateNow(),
+        pullNow: () => this.sync.pollCommands(),
+        stop: () => this.sync.stopSession(true),
+      },
     };
   }
 
@@ -986,10 +1126,11 @@ class NoelApp {
     };
 
     try {
-      const [catResp, phonResp, transResp] = await Promise.all([
-        fetch("./data/catalog.json?v=36", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=36", { cache: "no-cache" }).catch(() => null),
-        fetch("./data/translations.json?v=36", { cache: "no-cache" }).catch(() => null),
+      const [catResp, phonResp, transResp, storyResp] = await Promise.all([
+        fetch("./data/catalog.json?v=37", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=37", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/translations.json?v=37", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/stories.json?v=37", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();
@@ -1005,6 +1146,10 @@ class NoelApp {
       }
       if (transResp && transResp.ok) {
         this.translations = await transResp.json();
+      }
+      if (storyResp && storyResp.ok) {
+        this.stories = await storyResp.json();
+        this.songbookUI?.renderStoryCard?.(this.songbookUI.selectedTrack);
       }
       if (this.catalog?.localMode && loadSimpleStorage("enp1_noel_quality_v1") == null) {
         this.engine.audioQuality = "hifi";
@@ -1028,6 +1173,7 @@ class NoelApp {
         if (this.fullscreenUI.isOpen) this.fullscreenUI.syncWithTrack();
         this.updateGlobalMiniPlayer(this.currentPosition());
         this.updateMediaSession();
+        this.sync?.notifyHostChange?.();
         this.wakeTickLoop();
       };
       this.dj.onVoteChange = () => this.voteUI.render();
@@ -1056,8 +1202,10 @@ class NoelApp {
         await this.ensureInitialAudioLoaded();
       }
 
+      await this.sync.init();
+
       // Open interactive tutorial ONLY on the very first visit
-      if (params.get("noguide") !== "1" && loadSimpleStorage(STORAGE_GUIDE_SEEN_KEY) !== "1") {
+      if (params.get("noguide") !== "1" && !params.get("sync") && loadSimpleStorage(STORAGE_GUIDE_SEEN_KEY) !== "1") {
         this.openGuideModal(0);
       }
 

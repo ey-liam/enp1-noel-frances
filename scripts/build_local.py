@@ -30,23 +30,57 @@ EXTRA_LOCAL_INTERLUDES = [
 
 SERVER_LOCAL_PY = r'''import argparse
 import functools
+import getpass
+import hashlib
+import hmac
 import http.server
+import json
 import mimetypes
 import os
 import re
+import secrets
 import socket
 import sys
 import threading
+import time
 import urllib.parse
 import webbrowser
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+SERVER_PORT = 8787
+SERVER_LAN_IP = "127.0.0.1"
 
 AUDIO_MOUNTS = {
     "/local-audio/main-mp3/": r"__MAIN_MP3__",
     "/local-audio/main-hifi/": r"__MAIN_HIFI__",
     "/local-audio/ext-hifi/": r"__EXT_HIFI__",
     "/local-audio/extras/": r"__EXTRAS__",
+}
+
+SYNC_LOCK = threading.Lock()
+SYNC_ROOMS = {}
+SYNC_TTL_SEC = 12 * 3600
+SYNC_CONTROL_SALT = ""
+SYNC_CONTROL_HASH = ""
+SYNC_CREATE_FAILS = 0
+SYNC_CREATE_RESET_MS = 0
+SYNC_ALLOWED_CMDS = {
+    "playPause",
+    "next",
+    "prev",
+    "mixNow",
+    "seek",
+    "seekDelta",
+    "setMasterVolume",
+    "toggleMasterMute",
+    "setStemGain",
+    "selectTrack",
+    "selectBlock",
+    "promoteNext",
+    "setB4Mode",
+    "setB4Length",
+    "playInterlude",
+    "skipInterlude",
 }
 
 mimetypes.add_type("audio/flac", ".flac")
@@ -61,11 +95,70 @@ mimetypes.add_type("application/ttml+xml", ".ttml")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
+def get_lan_ip():
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            if ip and not ip.startswith("127."):
+                return ip
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127."):
+                return ip
+    except OSError:
+        pass
+    return "127.0.0.1"
+
+
+def normalize_room(raw):
+    clean = re.sub(r"[^A-Z0-9]", "", str(raw or "").upper())[:12]
+    return clean if len(clean) >= 4 else ""
+
+
+def hash_sync_pin(pin, salt):
+    return hashlib.sha256(f"{salt}:{pin}".encode("utf-8")).hexdigest()
+
+
+def purge_expired_rooms(now_ms):
+    dead = [k for k, v in SYNC_ROOMS.items() if now_ms > v.get("expiresAt", 0)]
+    for k in dead:
+        SYNC_ROOMS.pop(k, None)
+
+
 class LocalCabinHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format, *args):
         pass
+
+    def send_cors_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Host-Token")
+
+    def send_json(self, obj, status=200):
+        payload = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_cors_headers()
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def read_json_body(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > 2 * 1024 * 1024:
+            return {}
+        raw = self.rfile.read(length)
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except Exception:
+            return {}
 
     def resolve_path(self, raw_path):
         clean_path = urllib.parse.unquote(raw_path.split("?", 1)[0])
@@ -86,6 +179,211 @@ class LocalCabinHandler(http.server.BaseHTTPRequestHandler):
         if os.path.isdir(target):
             target = os.path.join(target, "index.html")
         return target
+
+    def handle_sync_get(self, parsed):
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+        now_ms = int(time.time() * 1000)
+
+        if path == "/api/sync/health":
+            self.send_json({"ok": True, "service": "noel-enp1-local-sync", "serverNowMs": now_ms})
+            return True
+
+        if path == "/api/sync/info":
+            lan_url = f"http://{SERVER_LAN_IP}:{SERVER_PORT}/index.html"
+            self.send_json({
+                "ok": True,
+                "local": True,
+                "lanIp": SERVER_LAN_IP,
+                "port": SERVER_PORT,
+                "lanOrigin": f"http://{SERVER_LAN_IP}:{SERVER_PORT}",
+                "lanUrl": lan_url,
+                "syncAvailable": bool(SYNC_CONTROL_HASH),
+                "serverNowMs": now_ms,
+            })
+            return True
+
+        if path == "/api/sync/state":
+            room = normalize_room((qs.get("room") or [""])[0])
+            if not room:
+                self.send_json({"ok": False, "error": "Código de sala inválido"}, 400)
+                return True
+            with SYNC_LOCK:
+                purge_expired_rooms(now_ms)
+                ent = SYNC_ROOMS.get(room)
+                if not ent:
+                    self.send_json({"ok": False, "error": "Sala no encontrada"}, 404)
+                    return True
+                self.send_json({
+                    "ok": True,
+                    "roomCode": room,
+                    "state": ent["state"],
+                    "lastSeq": ent["lastSeq"],
+                    "serverNowMs": now_ms,
+                })
+            return True
+
+        if path == "/api/sync/cmds":
+            room = normalize_room((qs.get("room") or [""])[0])
+            host_tok = self.headers.get("X-Host-Token") or (qs.get("hostToken") or [""])[0]
+            try:
+                since = int((qs.get("since") or ["0"])[0])
+            except ValueError:
+                since = 0
+            if not room or not host_tok:
+                self.send_json({"ok": False, "error": "Faltan parámetros"}, 400)
+                return True
+            with SYNC_LOCK:
+                purge_expired_rooms(now_ms)
+                ent = SYNC_ROOMS.get(room)
+                if not ent:
+                    self.send_json({"ok": False, "error": "Sala no encontrada"}, 404)
+                    return True
+                if not hmac.compare_digest(str(host_tok), str(ent["hostToken"])):
+                    self.send_json({"ok": False, "error": "Token inválido"}, 403)
+                    return True
+                cmds = [c for c in ent["cmds"] if c["seq"] > since]
+                self.send_json({
+                    "ok": True,
+                    "commands": cmds,
+                    "lastSeq": ent["lastSeq"],
+                    "serverNowMs": now_ms,
+                })
+            return True
+
+        return False
+
+    def handle_sync_post(self, parsed):
+        global SYNC_CREATE_FAILS, SYNC_CREATE_RESET_MS
+        path = parsed.path
+        if not path.startswith("/api/sync/"):
+            return False
+        data = self.read_json_body()
+        qs = urllib.parse.parse_qs(parsed.query)
+        now_ms = int(time.time() * 1000)
+
+        if path == "/api/sync/room":
+            pin = str(data.get("pin") or "")
+            if not SYNC_CONTROL_HASH:
+                self.send_json({"ok": False, "error": "La sincronización local no tiene una clave configurada"}, 503)
+                return True
+            with SYNC_LOCK:
+                if now_ms > SYNC_CREATE_RESET_MS:
+                    SYNC_CREATE_FAILS = 0
+                    SYNC_CREATE_RESET_MS = now_ms + 300000
+                if SYNC_CREATE_FAILS >= 10:
+                    self.send_json({"ok": False, "error": "Demasiados intentos; espera 5 minutos"}, 429)
+                    return True
+                valid_control = hmac.compare_digest(hash_sync_pin(pin, SYNC_CONTROL_SALT), SYNC_CONTROL_HASH)
+                if not valid_control:
+                    SYNC_CREATE_FAILS += 1
+                else:
+                    SYNC_CREATE_FAILS = 0
+            if not valid_control:
+                self.send_json({"ok": False, "error": "Clave de control incorrecta"}, 403)
+                return True
+            code = normalize_room(data.get("roomCode"))
+            if code != "NOELP1":
+                self.send_json({"ok": False, "error": "La sala local debe usar el código NOELP1"}, 400)
+                return True
+            host_tok = secrets.token_hex(16)
+            init_state = data.get("state") if isinstance(data.get("state"), dict) else {}
+            with SYNC_LOCK:
+                purge_expired_rooms(now_ms)
+                SYNC_ROOMS[code] = {
+                    "roomCode": code,
+                    "adminPinSalt": SYNC_CONTROL_SALT,
+                    "adminPinHash": SYNC_CONTROL_HASH,
+                    "hostToken": host_tok,
+                    "expiresAt": now_ms + SYNC_TTL_SEC * 1000,
+                    "state": {**init_state, "updatedAtMs": init_state.get("updatedAtMs") or now_ms, "serverReceivedAtMs": now_ms},
+                    "lastSeq": 0,
+                    "cmds": [],
+                    "fails": 0,
+                    "failReset": now_ms + 300000,
+                }
+            self.send_json({
+                "ok": True,
+                "roomCode": code,
+                "hostToken": host_tok,
+                "serverNowMs": now_ms,
+            })
+            return True
+
+        if path == "/api/sync/state":
+            room = normalize_room(data.get("room") or (qs.get("room") or [""])[0])
+            host_tok = self.headers.get("X-Host-Token") or data.get("hostToken") or ""
+            st = data.get("state") if isinstance(data.get("state"), dict) else {}
+            if not room or not host_tok:
+                self.send_json({"ok": False, "error": "Faltan room o hostToken"}, 400)
+                return True
+            with SYNC_LOCK:
+                purge_expired_rooms(now_ms)
+                ent = SYNC_ROOMS.get(room)
+                if not ent:
+                    self.send_json({"ok": False, "error": "Sala no encontrada"}, 404)
+                    return True
+                if not hmac.compare_digest(str(host_tok), str(ent["hostToken"])):
+                    self.send_json({"ok": False, "error": "Token inválido"}, 403)
+                    return True
+                ent["expiresAt"] = now_ms + SYNC_TTL_SEC * 1000
+                ent["state"] = {**st, "updatedAtMs": st.get("updatedAtMs") or now_ms, "serverReceivedAtMs": now_ms}
+            self.send_json({"ok": True, "serverNowMs": now_ms})
+            return True
+
+        if path in ("/api/sync/verify-pin", "/api/sync/cmd"):
+            room = normalize_room(data.get("room"))
+            pin = str(data.get("pin") or "")
+            if not room or not pin:
+                self.send_json({"ok": False, "error": "Ingresa sala y PIN"}, 400)
+                return True
+            with SYNC_LOCK:
+                purge_expired_rooms(now_ms)
+                ent = SYNC_ROOMS.get(room)
+                if not ent:
+                    self.send_json({"ok": False, "error": "Sala no encontrada"}, 404)
+                    return True
+                if now_ms > ent["failReset"]:
+                    ent["fails"] = 0
+                    ent["failReset"] = now_ms + 300000
+                if ent["fails"] >= 10:
+                    self.send_json({"ok": False, "error": "Demasiados intentos; espera 5 minutos"}, 429)
+                    return True
+                if not hmac.compare_digest(hash_sync_pin(pin, ent["adminPinSalt"]), ent["adminPinHash"]):
+                    ent["fails"] += 1
+                    self.send_json({"ok": False, "error": "PIN incorrecto"}, 403)
+                    return True
+                ent["fails"] = 0
+                if path == "/api/sync/verify-pin":
+                    self.send_json({"ok": True, "roomCode": room, "serverNowMs": now_ms})
+                    return True
+                cmd = str(data.get("cmd") or "")
+                if cmd not in SYNC_ALLOWED_CMDS:
+                    self.send_json({"ok": False, "error": "Comando no permitido"}, 400)
+                    return True
+                ent["lastSeq"] += 1
+                seq = ent["lastSeq"]
+                payload = data.get("payload") if isinstance(data.get("payload"), dict) else {}
+                ent["cmds"] = (ent["cmds"] + [{"seq": seq, "cmd": cmd, "payload": payload, "ts": now_ms}])[-40:]
+                ent["expiresAt"] = now_ms + SYNC_TTL_SEC * 1000
+            self.send_json({"ok": True, "seq": seq, "serverNowMs": now_ms})
+            return True
+
+        if path == "/api/sync/close":
+            room = normalize_room(data.get("room") or (qs.get("room") or [""])[0])
+            host_tok = self.headers.get("X-Host-Token") or data.get("hostToken") or (qs.get("hostToken") or [""])[0]
+            with SYNC_LOCK:
+                ent = SYNC_ROOMS.get(room)
+                if ent and hmac.compare_digest(str(host_tok), str(ent["hostToken"])):
+                    SYNC_ROOMS.pop(room, None)
+                elif ent:
+                    self.send_json({"ok": False, "error": "Token inválido"}, 403)
+                    return True
+            self.send_json({"ok": True})
+            return True
+
+        self.send_json({"ok": False, "error": "Ruta no encontrada"}, 404)
+        return True
 
     def send_file(self, send_body=True):
         target = self.resolve_path(self.path)
@@ -146,48 +444,97 @@ class LocalCabinHandler(http.server.BaseHTTPRequestHandler):
                     break
                 rem -= len(chunk)
 
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_HEAD(self):
         self.send_file(send_body=False)
 
     def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path.startswith("/api/sync/") and self.handle_sync_get(parsed):
+            return
         self.send_file(send_body=True)
 
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if self.handle_sync_post(parsed):
+            return
+        self.send_error(404, "Not found")
 
-def pick_port(preferred):
+    def do_DELETE(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/sync/room":
+            qs = urllib.parse.parse_qs(parsed.query)
+            room = normalize_room((qs.get("room") or [""])[0])
+            host_tok = self.headers.get("X-Host-Token") or (qs.get("hostToken") or [""])[0]
+            with SYNC_LOCK:
+                ent = SYNC_ROOMS.get(room)
+                if ent and not hmac.compare_digest(str(host_tok), str(ent["hostToken"])):
+                    self.send_json({"ok": False, "error": "Token inválido"}, 403)
+                    return
+                if ent:
+                    SYNC_ROOMS.pop(room, None)
+            self.send_json({"ok": True})
+            return
+        self.send_error(404, "Not found")
+
+
+def pick_port(bind_host, preferred):
     if preferred == 0:
         with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
+            s.bind((bind_host, 0))
             return s.getsockname()[1]
     for p in range(preferred, preferred + 20):
         with socket.socket() as s:
             try:
-                s.bind(("127.0.0.1", p))
+                s.bind((bind_host, p))
                 return p
             except OSError:
                 continue
     with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
+        s.bind((bind_host, 0))
         return s.getsockname()[1]
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Servidor local sin conexion para Noel ENP 1")
+    global SERVER_PORT, SERVER_LAN_IP, SYNC_CONTROL_SALT, SYNC_CONTROL_HASH
+    parser = argparse.ArgumentParser(description="Servidor local sin conexion y sincronizacion para Noel ENP 1")
+    parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
 
-    port = pick_port(args.port)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), LocalCabinHandler)
-    url = f"http://127.0.0.1:{port}/index.html"
+    control_pin = os.environ.get("NOEL_SYNC_CONTROL_CODE", "")
+    if not control_pin and sys.stdin.isatty():
+        control_pin = getpass.getpass("Clave privada de control (no se guarda): ").strip()
+    if len(control_pin) >= 8:
+        SYNC_CONTROL_SALT = secrets.token_hex(16)
+        SYNC_CONTROL_HASH = hash_sync_pin(control_pin, SYNC_CONTROL_SALT)
+        del control_pin
+    else:
+        print("Sin clave privada: la cabina local funcionará, pero la sincronización queda desactivada.")
+
+    port = pick_port(args.host, args.port)
+    lan_ip = get_lan_ip()
+    SERVER_PORT = port
+    SERVER_LAN_IP = lan_ip
+    srv = http.server.ThreadingHTTPServer((args.host, port), LocalCabinHandler)
+    local_url = f"http://127.0.0.1:{port}/index.html"
+    lan_url = f"http://{lan_ip}:{port}/index.html"
     print("============================================================")
     print("  Noel ENP 1 - Cabina Local Sin Conexion (Hi-Fi FLAC)")
-    print(f"  Abriendo: {url}")
+    print(f"  PC Local:  {local_url}")
+    print(f"  Red Wi-Fi: {lan_url}")
     print("  Manten esta ventana abierta durante el evento.")
     print("  Presiona Ctrl+C o cierra la ventana al terminar.")
     print("============================================================", flush=True)
 
     if not args.no_browser:
-        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+        threading.Timer(0.6, lambda: webbrowser.open(local_url)).start()
 
     try:
         srv.serve_forever()
@@ -220,10 +567,13 @@ README_LOCAL_TXT = '''NOEL ENP 1 - CABINA LOCAL SIN CONEXION PARA PC
 ================================================
 
 1. Haz doble clic en "Abrir Noel ENP1 Local.bat".
-2. Se abrira tu navegador en http://127.0.0.1:8787/index.html automaticamente.
-3. No necesitas internet: todas las pistas Hi-Fi FLAC, 320k, portadas y letras se leen directo del disco duro.
-4. Incluye todas las canciones del evento y los 13 intermedios musicales, sin conexion.
-5. No cierres la ventana negra mientras estes reproduciendo el evento.
+2. Cuando la ventana lo pida, escribe tu clave privada de control. No se mostrara en pantalla ni se guardara en archivos. Si se configura la variable NOEL_SYNC_CONTROL_CODE, no la volvera a pedir.
+3. Se abrira tu navegador en http://127.0.0.1:8787/index.html automaticamente.
+4. Para compartir la letra en la misma red Wi-Fi, inicia una sala desde Sincronizacion, elige Red Wi-Fi local y comparte el QR. El codigo publico local es NOELP1.
+5. En el telefono, conecta la misma red Wi-Fi y abre el QR. La vista publica es ligera, muestra la letra y fonetica sincronizadas y no reproduce audio.
+6. Para transmisiones por Internet, usa el modo Nube con el codigo NOEL1 y el Worker preparado en cloudflare-worker/README.md.
+7. No necesitas internet para reproducir en cabina: las pistas Hi-Fi FLAC, 320k, portadas y letras se leen directo del disco duro.
+8. No cierres la ventana negra mientras estes reproduciendo el evento.
 
 Proyecto escolar de Francés - ENP 1 "Gabino Barreda" UNAM
 '''
@@ -289,6 +639,7 @@ def copy_static_tree():
                 os.remove(os.path.join(local_covers_dir, fn))
     shutil.copy2(os.path.join(PROJECT_DIR, "data", "phonetics.json"), os.path.join(LOCAL_DIR, "data", "phonetics.json"))
     shutil.copy2(os.path.join(PROJECT_DIR, "data", "translations.json"), os.path.join(LOCAL_DIR, "data", "translations.json"))
+    shutil.copy2(os.path.join(PROJECT_DIR, "data", "stories.json"), os.path.join(LOCAL_DIR, "data", "stories.json"))
 
 
 def rewrite_web_entry_to_local(entry, extras_filename_by_id):

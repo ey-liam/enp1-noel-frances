@@ -1,14 +1,14 @@
-import { isAndroidDevice, isIOSDevice } from "./engine.js?v=36";
+import { isAndroidDevice, isIOSDevice } from "./engine.js?v=37";
 
 function createSnowSprites() {
   const dotSprite = document.createElement("canvas");
-  dotSprite.width = 12;
-  dotSprite.height = 12;
+  dotSprite.width = 16;
+  dotSprite.height = 16;
   const dctx = dotSprite.getContext("2d");
   if (dctx) {
     dctx.fillStyle = "rgba(248, 252, 255, 0.94)";
     dctx.beginPath();
-    dctx.arc(6, 6, 4.4, 0, Math.PI * 2);
+    dctx.arc(8, 8, 5.8, 0, Math.PI * 2);
     dctx.fill();
   }
 
@@ -101,7 +101,7 @@ export function initSnowCanvas(canvas, getMotionState) {
     return {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -10,
-      r: 2.0 + Math.random() * 2.2,
+      r: 2.6 + Math.random() * 2.7,
       vy: 17 + Math.random() * 21,
       drift: 8 + Math.random() * 14,
       phase: Math.random() * Math.PI * 2,
@@ -113,7 +113,7 @@ export function initSnowCanvas(canvas, getMotionState) {
     return {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -20,
-      r: 7 + Math.random() * 6,
+      r: 8 + Math.random() * 7,
       vy: 13 + Math.random() * 15,
       drift: 10 + Math.random() * 15,
       phase: Math.random() * Math.PI * 2,

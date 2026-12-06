@@ -1,33 +1,43 @@
 # Noël ENP 1 · Festival Navideño
 
-Aplicación web navideña para ensayos, presentación en vivo, mezclas por bloque y cancionero del **Evento Navideño de Francés (Martes 8 de diciembre · 12:00 pm)** en la **ENP No. 1 "Gabino Barreda" · UNAM**.
+Reproductor web/PWA y cabina local para ensayos, presentación en vivo y lectura sincronizada de letras del Festival Navideño de Francés de la ENP 1. El código local está en **v37**; el sitio público sigue en la versión anterior hasta completar la publicación.
 
-## Modos principales
+## Modos
 
-- **Ensayo:** reproductor por pistas (`Instrumental`, `Fondo`, `Voz` o `Volumen` en pistas únicas) con silencio táctil integrado, calidad dual (`320k` / `Hi-Fi` FLAC), portadas HD `1000x1000`, botón `Normalizar fondo`, metrónomo sincronizado, velocidad (`0.5x–1.5x`), bucle `A–B` y confirmación automática al terminar cada bloque para pasar al siguiente.
-- **En vivo:** **mezclas automáticas exclusivamente en los bloques de baile (Bloque 4 y Bloque 6)** sincronizadas al beat (`FX: Auto | Club | Eco | Suave`), eco rítmico y reverb de sala; **los bloques vocales (1, 2, 3, 5 y 7) reproducen completos y limpios sin mezcla**. Entre bloques tienes **intermedio opcional** (con botón para omitir o elegir intermedio, canción del repertorio o un archivo MP3 local sin requerir FLAC), cola editable, modo **Orden / Aleatorio / Votación** en el Bloque 4 y **Cierre Final** dedicado con *La vie en rose*.
-- **Cancionero público y QR:** buscador adaptado para iPhone y Android, lectura sincronizada, tamaño ajustable, fonética y **código QR compartible** para abrir el Cancionero directo el día del festival. En teléfono, tocar una canción abre directamente su letra; en pantalla completa el **Espectro de audio** opcional alinea la letra a la izquierda mientras las pistas superpuestas avanzan hacia el cabezal derecho con desvanecido suave. Interfaz invernal con tipografía `Fraunces` y `Plus Jakarta Sans`.
+- **Cancionero:** repertorio por bloques, buscador, letra sincronizada, fonética, traducción cuando existe, versiones en español disponibles, historia de canciones y accesos para buscar en Spotify, Apple Music o YouTube.
+- **Ensayo:** pistas de voz, voces de fondo e instrumental con volúmenes separados; velocidad, metrónomo, bucle A–B y guía MIDI cuando está disponible.
+- **En vivo:** mezclas automáticas solo en Bloques 4 y 6. Las canciones vocales se reproducen completas. Incluye cola, intermedios configurables, votación del Bloque 4 y cierre final.
+- **Pantalla completa:** letras grandes con avance sincronizado, fonética, ondas de audio opcionales, MIDI, nieve y disco de vinilo. Las pistas visuales no modifican el audio.
+- **Público conectado:** vista ligera para teléfono que cambia automáticamente con la canción del escenario. Muestra letra, fonética, siguiente tema y avance; no reproduce ni controla audio.
+- **Cabina local:** reproductor offline con archivos Hi‑Fi desde el disco y sincronización de letras por Wi‑Fi local.
 
-## Repertorio (7 Bloques + Intermedios opcionales)
+## Salas para el evento
 
-1. **Bloque 1 · Apertura y Coro Francés:** *The Nutcracker (III. March)*, *L'Enfant Au Tambour*, *Vive le vent*
-2. **Bloque 2 · Solos de Azamar:** *Je Veux*, *Dernière danse*
-3. **Bloque 3 · Clásicos Franceses:** *Voilà*
-4. **Bloque 4 · Pista de Baile, Botargas y Rifa (con mezclas):** 33 temas encabezados por *De Noche En La Ciudad*, *De Groovy* y *Voyage voyage*, con cumbias y bailables combinables por tempo y tonalidad
-5. **Bloque 5 · Navidad Latina:** *El Burrito Sabanero (Tuki-Tuki)*
-6. **Bloque 6 · Gran Cierre (con mezclas):** *El Sonidito*, *La Boda del Huitlacoche*, *La Chona*, *Payaso de rodeo* (completo)
-7. **Bloque 7 · Cierre Final:** *La vie en rose* (única canción final, completa y sin mezcla)
+- **Internet / datos móviles:** la sala pública usa `NOEL1`.
+- **Wi‑Fi local:** la cabina local usa `NOELP1`.
+- El anfitrión inicia la sala desde la PC y comparte el QR. El público abre el lector. El control de cabina usa una clave privada que no se guarda en el sitio ni en estos documentos.
+- Para sincronización online debe estar desplegado el Worker y su secreto de Cloudflare. Sigue [cloudflare-worker/README.md](cloudflare-worker/README.md).
 
----
-Proyecto escolar de **Francés** · **ENP No. 1 "Gabino Barreda" · UNAM**.
+## Enlaces
 
+- [Abrir el sitio en GitHub Pages](https://ey-liam.github.io/enp1-noel-frances/)
+- Para una lectura directa del cancionero, agrega `?mode=songbook&noguide=1` a la dirección.
+- Para trabajar con el repertorio, consulta [ANTIGRAVITY.md](ANTIGRAVITY.md) y [AGENTS.md](AGENTS.md).
+- Historial resumido: [CHANGELOG.md](CHANGELOG.md).
 
-## Antes de publicar
+## Cabina sin conexión
 
-Los 68 archivos MP3 y 26 FLAC incluidos en el repo ocupan aproximadamente 774 MB (~778 MB en total el sitio). GitHub Pages limita el sitio publicado a 1 GB; deja espacio para el código y evita duplicar audio sin revisar primero el tamaño de la publicación. [Límites oficiales de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+Desde el repositorio ejecuta `python scripts/build_local.py`. La salida se crea en la carpeta hermana `enp1-noel-frances-local`. Abre `Abrir Noel ENP1 Local.bat` y conserva la ventana del servidor abierta durante el evento. Para compartir la lectura sincronizada por Wi‑Fi, la cabina solicitará la clave privada al arrancar.
 
-Antes de usar un repositorio público, evita añadir nombres completos, grupos, teléfonos u otros datos personales de estudiantes.
+## Estructura de datos
 
-## Guía para editar el proyecto
+- `data/catalog.json`: canciones, pistas, orden, bloques e intermedios.
+- `data/lyrics/`: letras con marcas de tiempo.
+- `data/phonetics.json`, `data/translations.json`, `data/stories.json`: apoyos de lectura e información de las canciones.
+- `assets/audio/mp3/`: audio del sitio. El generador local agrega FLAC y otros archivos disponibles en las rutas locales del equipo.
 
-Consulta [ANTIGRAVITY.md](ANTIGRAVITY.md) para añadir, reemplazar, mover, fusionar o eliminar canciones sin romper IDs, audio, letras, fonética ni caché.
+## Revisiones
+
+- `python scripts/audit_site.py` revisa el catálogo, referencias, IDs y versiones.
+- `python scripts/build_local.py` valida y regenera la cabina local.
+- Guía para cambios y verificación: [AGENTS.md](AGENTS.md).

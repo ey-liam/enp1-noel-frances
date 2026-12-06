@@ -1,32 +1,35 @@
-const CACHE_NAME = "noel-enp1-v36";
+const CACHE_NAME = "noel-enp1-v37";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=36",
-  "./js/main.js?v=36",
-  "./js/timestretch-worklet.js?v=36",
-  "./js/engine.js?v=36",
-  "./js/midi-guide.js?v=36",
-  "./js/midi-visualizer.js?v=36",
-  "./js/dj.js?v=36",
-  "./js/lyrics.js?v=36",
-  "./js/program-view.js?v=36",
-  "./js/snow.js?v=36",
-  "./js/ui-practice.js?v=36",
-  "./js/ui-live.js?v=36",
-  "./js/ui-songbook.js?v=36",
-  "./js/ui-fullscreen.js?v=36",
-  "./js/ui-vote.js?v=36",
+  "./styles.css?v=37",
+  "./js/main.js?v=37",
+  "./js/timestretch-worklet.js?v=37",
+  "./js/engine.js?v=37",
+  "./js/midi-guide.js?v=37",
+  "./js/midi-visualizer.js?v=37",
+  "./js/dj.js?v=37",
+  "./js/lyrics.js?v=37",
+  "./js/program-view.js?v=37",
+  "./js/qr.js?v=37",
+  "./js/snow.js?v=37",
+  "./js/sync.js?v=37",
+  "./js/ui-practice.js?v=37",
+  "./js/ui-live.js?v=37",
+  "./js/ui-songbook.js?v=37",
+  "./js/ui-fullscreen.js?v=37",
+  "./js/ui-vote.js?v=37",
   "./manifest.webmanifest",
-  "./data/catalog.json?v=36",
-  "./data/phonetics.json?v=36",
-  "./data/translations.json?v=36",
-  "./assets/icons/apple-touch-icon.png?v=36",
-  "./assets/icons/icon-192.png?v=36",
-  "./assets/icons/icon-512.png?v=36",
-  "./assets/icons/favicon.png?v=36",
-  "./assets/icons/qr-cancionero.svg?v=36",
-  "./assets/icons/qr-cancionero.png?v=36",
+  "./data/catalog.json?v=37",
+  "./data/phonetics.json?v=37",
+  "./data/translations.json?v=37",
+  "./data/stories.json?v=37",
+  "./assets/icons/apple-touch-icon.png?v=37",
+  "./assets/icons/icon-192.png?v=37",
+  "./assets/icons/icon-512.png?v=37",
+  "./assets/icons/favicon.png?v=37",
+  "./assets/icons/qr-cancionero.svg?v=37",
+  "./assets/icons/qr-cancionero.png?v=37",
   "./assets/fonts/fraunces-latin-ext-1.woff2",
   "./assets/fonts/fraunces-latin-2.woff2",
   "./assets/fonts/jakarta-latin-ext-1.woff2",
@@ -40,21 +43,21 @@ self.addEventListener("install", (event) => {
         APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
       );
       try {
-        const resp = await fetch("./data/catalog.json?v=36", { cache: "reload" });
+        const resp = await fetch("./data/catalog.json?v=37", { cache: "reload" });
         if (resp.ok) {
           const cat = await resp.json();
           const dataUrls = [];
           const seen = new Set();
           for (const t of [...(cat.tracks || []), ...(cat.interludes || [])]) {
             if (t.lrc) {
-              const u = `./${t.lrc}?v=36`;
+              const u = `./${t.lrc}?v=37`;
               if (!seen.has(u)) {
                 seen.add(u);
                 dataUrls.push(u);
               }
             }
             if (t.midi && t.midi.src && !t.midi.maintenance) {
-              const mu = `./${t.midi.src}?v=36`;
+              const mu = `./${t.midi.src}?v=37`;
               if (!seen.has(mu)) {
                 seen.add(mu);
                 dataUrls.push(mu);
@@ -88,8 +91,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Audio streams and local disk audio bypass CacheStorage
-  if (url.pathname.includes("/assets/audio/") || url.pathname.startsWith("/local-audio/")) {
+  // Audio streams and local disk audio and sync endpoints bypass CacheStorage
+  if (
+    url.pathname.includes("/assets/audio/") ||
+    url.pathname.startsWith("/local-audio/") ||
+    url.pathname.startsWith("/api/sync/")
+  ) {
     return;
   }
 

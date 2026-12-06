@@ -17,12 +17,12 @@
   <title>Noël ENP 1 · Festival Navideño de Francés</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=36" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=36" />
-  <link rel="stylesheet" href="./styles.css?v=36" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=37" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=37" />
+  <link rel="stylesheet" href="./styles.css?v=37" />
   <script>
   (function () {
-    var APP_BUILD = "v36";
+    var APP_BUILD = "v37";
     var LS_KEY = "enp1_app_build";
     var getCookie = function (name) {
       var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -65,13 +65,13 @@
     if (isUpgrade) {
       if ("caches" in window) {
         caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v36"; }).map(function (k) { return caches.delete(k); }));
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v37"; }).map(function (k) { return caches.delete(k); }));
         }).catch(function () {});
       }
       var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v36") === "1"; } catch (e) {}
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v37") === "1"; } catch (e) {}
       if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v36", "1"); } catch (e) {}
+        try { sessionStorage.setItem("enp1_hard_refresh_v37", "1"); } catch (e) {}
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(function (regs) {
             return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
@@ -88,12 +88,21 @@
   <div class="ambient-bg" aria-hidden="true"></div>
   <div class="frost-ribbon" aria-hidden="true"></div>
   <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
+  <div id="app-vinyl" class="app-vinyl hidden" aria-hidden="true">
+    <span class="vinyl-particle vinyl-particle-a"></span><span class="vinyl-particle vinyl-particle-b"></span>
+    <span class="vinyl-particle vinyl-particle-c"></span><span class="vinyl-particle vinyl-particle-d"></span>
+    <div class="vinyl-disc app-vinyl-disc">
+      <div class="vinyl-grooves"></div><div class="vinyl-sheen"></div>
+      <div class="vinyl-label-ring"><img id="app-vinyl-cover" class="vinyl-label-cover" src="./assets/icons/icon-512.png?v=37" alt="" /></div>
+      <span class="vinyl-spindle"></span>
+    </div>
+  </div>
 
   <div class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png?v=36" alt="Noël ENP 1" width="38" height="38" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=37" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-shimmer">Noël ENP 1</h1>
@@ -126,6 +135,15 @@
       </nav>
 
       <div class="topbar-actions">
+        <button id="btn-open-sync" class="icon-pill sync-pill" type="button" title="Sincronizar PC y teléfonos en vivo" aria-label="Sincronizar computadora con teléfonos">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+            <circle cx="12" cy="20" r="1" />
+          </svg>
+          <span>Sincro</span>
+          <span id="sync-top-dot" class="sync-top-dot hidden" aria-hidden="true"></span>
+        </button>
         <button id="btn-open-qr" class="icon-pill qr-pill" type="button" title="Mostrar código QR del Cancionero" aria-label="Mostrar código QR para compartir el Cancionero">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1"/>
@@ -162,6 +180,20 @@
         </button>
       </div>
     </header>
+
+    <!-- Live Sync Status Banner -->
+    <div id="sync-live-bar" class="sync-live-bar hidden" role="region" aria-label="Estado de sincronización en vivo">
+      <div class="sync-bar-left">
+        <span class="sync-live-beacon" aria-hidden="true"></span>
+        <strong id="sync-live-bar-room">Sala</strong>
+        <span id="sync-live-bar-text" class="sync-live-bar-text">—</span>
+      </div>
+      <div class="sync-bar-actions">
+        <button id="btn-sync-open-remote" class="btn-primary-pill hidden" type="button">Panel remoto</button>
+        <button id="btn-sync-configure" class="tool-chip" type="button">Detalles / QR</button>
+        <button id="btn-sync-leave" class="tool-chip" type="button">Desconectar</button>
+      </div>
+    </div>
 
     <!-- iOS Install Banner (shown only on iOS Safari) -->
     <div id="ios-install-banner" class="ios-banner hidden" role="region" aria-label="Instalar en iPhone">
@@ -209,7 +241,7 @@
             <div class="sb-reader-lead">
               <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
               <div id="sb-cover-wrap" class="cover-aura sb-cover-wrap">
-                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=36" alt="Portada" width="56" height="56" />
+                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=37" alt="Portada" width="56" height="56" />
               </div>
               <div class="sb-reader-title">
                 <span id="sb-block-badge" class="pill-accent">Programa</span>
@@ -225,12 +257,30 @@
               </div>
               <button id="sb-btn-phonetics" class="tool-chip hidden" type="button" aria-pressed="false">Fonética</button>
               <button id="sb-btn-translate" class="tool-chip hidden" type="button" aria-pressed="false">Traducción</button>
-              <button id="sb-btn-adaptation" class="tool-chip hidden" type="button" aria-pressed="false">Adaptación ES</button>
+              <button id="sb-btn-adaptation" class="tool-chip hidden" type="button" aria-pressed="false">Versión en español</button>
               <button id="sb-btn-play" class="tool-chip" type="button">Escuchar</button>
               <button id="sb-btn-practice" class="tool-chip" type="button">Practicar en Ensayo</button>
               <button id="sb-btn-fullscreen" class="btn-primary-pill" type="button">Pantalla completa</button>
             </div>
+            <div id="sb-platform-links" class="sb-platform-links" aria-label="Buscar esta canción en plataformas"></div>
           </div>
+          <div id="sb-follow-bar" class="sb-follow-bar hidden" aria-live="off">
+            <span id="sb-follow-next">Sigue: —</span>
+            <div class="sb-follow-progress" role="progressbar" aria-label="Avance de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span id="sb-follow-progress-fill"></span>
+            </div>
+            <span><time id="sb-follow-current">0:00</time> / <time id="sb-follow-duration">0:00</time></span>
+          </div>
+          <section id="sb-story-card" class="sb-story-card hidden" aria-label="Historia de la canción">
+            <div class="sb-story-main">
+              <div class="sb-story-head">
+                <span class="sb-story-pill">Historia</span>
+                <span id="sb-story-kicker" class="sb-story-kicker">Autor · Año</span>
+              </div>
+              <p id="sb-story-summary" class="sb-story-summary"></p>
+            </div>
+            <button id="sb-btn-story-more" class="tool-chip sb-story-btn" type="button">Leer más</button>
+          </section>
           <div id="sb-lyrics-scroll" class="lyrics-scroll sb-lyrics-scroll"></div>
         </article>
       </div>
@@ -284,7 +334,7 @@
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
             <button id="btn-cover-info" class="cover-wrap cover-aura" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-              <img id="np-cover" src="./assets/icons/icon-512.png?v=36" alt="Portada del álbum" />
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=37" alt="Portada del álbum" />
               <span id="np-order-badge" class="order-badge">#1</span>
             </button>
 
@@ -547,9 +597,6 @@
         <!-- Main Deck -->
         <section class="panel live-deck-panel">
           <div class="live-hero">
-            <div id="live-cover-wrap" class="cover-aura live-cover-wrap">
-              <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=36" alt="Portada actual" />
-            </div>
             <div class="live-meta">
               <div class="live-badges">
                 <span id="live-block-pill" class="pill-accent">Bloque 1</span>
@@ -559,14 +606,27 @@
               <p id="live-artist" class="live-artist">—</p>
               <p id="live-role" class="live-role">—</p>
             </div>
+            <div id="live-vinyl-stage" class="live-vinyl-stage">
+              <div id="live-cover-wrap" class="live-cover-wrap vinyl-disc-wrap">
+                <div class="vinyl-disc live-vinyl-disc">
+                  <div class="vinyl-grooves" aria-hidden="true"></div>
+                  <div class="vinyl-sheen" aria-hidden="true"></div>
+                  <div class="vinyl-label-ring">
+                    <img id="live-cover" class="live-cover vinyl-label-cover" src="./assets/icons/icon-512.png?v=37" alt="Portada actual" />
+                  </div>
+                  <span class="vinyl-spindle" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="vinyl-tonearm" aria-hidden="true"></div>
+            </div>
           </div>
 
           <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
             <div class="mix-hud-top">
               <div class="mix-hud-decks">
-                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=36" alt="" />
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
                 <span class="mix-hud-arrow" aria-hidden="true">→</span>
-                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=36" alt="" />
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
               </div>
               <div class="mix-hud-text">
                 <strong id="live-mix-pair">Preparando mezcla...</strong>
@@ -681,7 +741,7 @@
             <span class="next-kicker">Siguiente en cabina</span>
             <div class="next-body">
               <div id="live-next-cover-wrap" class="cover-aura next-cover-wrap">
-                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=36" alt="Siguiente tema" />
+                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=37" alt="Siguiente tema" />
               </div>
               <div class="next-info">
                 <strong id="live-next-title">—</strong>
@@ -721,7 +781,7 @@
       <div class="mini-inner">
         <button id="mini-open-player" class="mini-info" type="button">
           <span id="mini-cover-wrap" class="cover-aura mini-cover-wrap">
-            <img id="mini-cover" src="./assets/icons/icon-192.png?v=36" alt="" />
+            <img id="mini-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
           </span>
           <div class="mini-text">
             <strong id="mini-title">—</strong>
@@ -752,7 +812,7 @@
   <!-- Fullscreen Lyrics & Mixer Overlay -->
   <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
     <div class="fs-backdrop">
-      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=36" alt="" />
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=37" alt="" />
       <div class="fs-scrim"></div>
     </div>
     <canvas id="fs-snow-canvas" class="fs-snow-canvas hidden" aria-hidden="true"></canvas>
@@ -760,11 +820,12 @@
     <header class="fs-top">
       <div class="fs-track">
         <div id="fs-cover-wrap" class="cover-aura fs-cover-wrap">
-          <img id="fs-cover" src="./assets/icons/icon-512.png?v=36" alt="" />
+          <img id="fs-cover" src="./assets/icons/icon-512.png?v=37" alt="" />
         </div>
         <div class="fs-track-meta">
           <h2 id="fs-title">—</h2>
           <p id="fs-sub">—</p>
+          <p id="fs-audience-next" class="fs-audience-next hidden">Sigue: —</p>
         </div>
       </div>
 
@@ -778,9 +839,9 @@
         <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
           <div class="mix-hud-top">
             <div class="mix-hud-decks">
-              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=36" alt="" />
+              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
               <span class="mix-hud-arrow" aria-hidden="true">→</span>
-              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=36" alt="" />
+              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
             </div>
             <div class="mix-hud-text">
               <strong id="fs-mix-pair">Preparando mezcla...</strong>
@@ -843,10 +904,11 @@
       <canvas id="fs-waveform-canvas" class="fs-waveform-canvas" aria-hidden="true"></canvas>
       <p id="fs-waveform-status" class="fs-waveform-status hidden" role="status" aria-live="polite"></p>
     </section>
+    <div id="fs-vinyl-overlay" class="fs-vinyl-overlay hidden" aria-hidden="true"></div>
 
     <details id="fs-waveform-legend-wrap" class="fs-wave-legend-wrap hidden">
       <summary class="fs-wave-legend-summary" aria-label="Capas y tamaño del espectro">
-        <span class="fs-wave-legend-dots" aria-hidden="true"><i data-dot-stem="inst"></i><i data-dot-stem="back"></i><i data-dot-stem="lead"></i></span>
+        <span class="fs-wave-legend-dots" aria-hidden="true"><i data-dot-stem="inst"></i><i data-dot-stem="back"></i><i data-dot-stem="lead"></i><i data-dot-stem="mix"></i></span>
         <span>Espectro</span>
       </summary>
       <div id="fs-waveform-legend" class="fs-waveform-legend" role="group" aria-label="Capas y tamaño del espectro"></div>
@@ -969,7 +1031,7 @@
       <div class="modal-body">
         <div class="modal-hero">
           <div id="modal-cover-wrap" class="cover-aura modal-cover-wrap">
-            <img id="modal-cover" src="./assets/icons/icon-512.png?v=36" alt="Portada del álbum" />
+            <img id="modal-cover" src="./assets/icons/icon-512.png?v=37" alt="Portada del álbum" />
           </div>
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
@@ -981,10 +1043,59 @@
 
         <dl id="modal-meta-grid" class="meta-grid"></dl>
 
+        <div id="meta-story-wrap" class="meta-story-wrap hidden">
+          <div class="meta-story-head">
+            <h4>Historia de la canción</h4>
+            <span id="meta-story-kicker" class="pill-muted">Autor · Año</span>
+          </div>
+          <p id="meta-story-summary" class="meta-story-summary"></p>
+          <button id="meta-btn-story-more" class="tool-chip" type="button">Leer historia completa</button>
+        </div>
+
         <div id="modal-credits-wrap" class="credits-wrap hidden">
           <h4>Créditos de Producción</h4>
           <dl id="modal-credits-grid" class="credits-grid"></dl>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Song Story Modal ("Leer más") -->
+  <div id="story-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="story-modal-title">
+    <div class="modal-sheet story-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div class="story-hdr-title-wrap">
+          <span class="pill-accent">Historia de la canción</span>
+          <h3 id="story-modal-title">—</h3>
+        </div>
+        <button id="btn-close-story" class="modal-close" type="button" aria-label="Cerrar historia">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body story-body">
+        <div class="story-meta-banner">
+          <img id="story-cover" class="story-cover" src="./assets/icons/icon-512.png?v=37" alt="" width="64" height="64" />
+          <div class="story-meta-copy">
+            <p id="story-author-year" class="story-author-year">—</p>
+            <p id="story-origin" class="story-origin">—</p>
+          </div>
+        </div>
+        <div id="story-paragraphs" class="story-paragraphs"></div>
+        <section id="story-compare-wrap" class="story-info-box hidden">
+          <h4>Versión original y contexto</h4>
+          <p id="story-compare-text"></p>
+        </section>
+        <section id="story-versions-wrap" class="story-info-box hidden">
+          <h4>Interpretaciones más conocidas</h4>
+          <ul id="story-versions-list" class="story-versions-list"></ul>
+        </section>
+        <section id="story-fact-wrap" class="story-fact-box hidden">
+          <span class="story-fact-kicker">Dato curioso</span>
+          <p id="story-fact-text"></p>
+        </section>
       </div>
     </div>
   </div>
@@ -1015,7 +1126,7 @@
         <!-- Page 0: Welcome -->
         <section class="guide-page is-active" data-guide-page="0" aria-label="Bienvenida">
           <div class="guide-visual-hero">
-            <img src="./assets/icons/icon-192.png?v=36" alt="" width="64" height="64" class="guide-hero-icon" />
+            <img src="./assets/icons/icon-192.png?v=37" alt="" width="64" height="64" class="guide-hero-icon" />
             <div>
               <span class="guide-kicker">Festival Navideño de Francés · 8 de diciembre</span>
               <h4>Todo el repertorio, letras y cabinas en un solo lugar</h4>
@@ -1113,7 +1224,7 @@
         <section class="guide-page hidden" data-guide-page="4" aria-label="Código QR del Cancionero">
           <div class="guide-qr-stage">
             <div class="guide-qr-frame">
-              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=36" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
+              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=37" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
             </div>
             <div class="guide-qr-copy">
               <span class="pill-accent">Para el público · 8 de diciembre</span>
@@ -1121,7 +1232,7 @@
               <p>Comparte este código QR el día del festival para que estudiantes y asistentes abran directo el <strong>Cancionero</strong> en su teléfono y cantemos todos al mismo tiempo.</p>
               <div class="guide-qr-actions">
                 <button id="btn-copy-qr-link" class="tool-chip" type="button">Copiar enlace</button>
-                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=36" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
+                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=37" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
               </div>
               <p class="guide-qr-url">https://ey-liam.github.io/enp1-noel-frances/?mode=songbook&amp;noguide=1</p>
             </div>
@@ -1147,8 +1258,192 @@
     </div>
   </div>
 
+  <!-- Sync Room Modal (Host / Audience / Admin PIN) -->
+  <div id="sync-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="modal-sheet sync-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <span class="pill-accent">Tiempo real · PC y Teléfonos</span>
+          <h3 id="sync-modal-title">Sincronización del Evento</h3>
+        </div>
+        <button id="btn-close-sync" class="modal-close" type="button" aria-label="Cerrar sincronización">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body sync-modal-body">
+        <div class="sync-tabs" role="tablist" aria-label="Rol de sincronización">
+          <button class="sync-tab-btn" data-synctab="host" type="button" aria-pressed="false">Cabina (PC)</button>
+          <button class="sync-tab-btn active" data-synctab="audience" type="button" aria-pressed="true">Público (Letra)</button>
+          <button class="sync-tab-btn" data-synctab="admin" type="button" aria-pressed="false">Control (PIN)</button>
+        </div>
+
+        <!-- Tab 1: Host PC -->
+        <section class="sync-panel hidden" data-syncpanel="host" aria-label="Iniciar transmisión desde PC">
+          <div id="sync-host-idle" class="sync-box">
+            <p class="sync-lead">Inicia la sala desde la computadora de cabina. El público podrá seguir la letra y tu celular controlar el reproductor.</p>
+            <div class="sync-transport-row" role="group" aria-label="Tipo de conexión">
+              <button class="tool-chip active" data-synctransport="cloud" type="button" aria-pressed="true">Nube global (Internet / 4G-5G)</button>
+              <button id="sync-lan-option" class="tool-chip hidden" data-synctransport="lan" type="button" aria-pressed="false">Red Wi-Fi local (sin internet)</button>
+            </div>
+            <p id="sync-lan-hint" class="sync-muted-note">En modo Nube cualquier celular puede conectarse con datos móviles o Wi-Fi.</p>
+            <label class="sync-field sync-control-field">
+              <span>Clave privada de control</span>
+              <input id="sync-host-control-input" type="password" minlength="8" maxlength="64" autocomplete="new-password" placeholder="Escríbela para iniciar la sala" required />
+            </label>
+            <p id="sync-host-status" class="sync-status-msg hidden" role="alert"></p>
+            <button id="btn-sync-start-host" class="btn-primary-pill sync-big-btn" type="button">Iniciar sala en vivo</button>
+          </div>
+
+          <div id="sync-host-active" class="sync-box hidden">
+            <div class="sync-creds-grid">
+              <div class="sync-cred-card">
+                <span>Código de Sala (Público)</span>
+                <strong id="sync-host-room-code">——</strong>
+              </div>
+              <div class="sync-cred-card is-pin"><span>Control protegido</span><strong>Solo con tu clave privada</strong></div>
+            </div>
+            <p id="sync-host-transport-badge" class="sync-muted-note"></p>
+            <div class="sync-qr-grid">
+              <div class="sync-qr-box">
+                <span class="sync-qr-title">QR Público · Seguir letra</span>
+                <canvas id="sync-qr-audience" width="172" height="172"></canvas>
+                <button id="btn-sync-copy-aud" class="tool-chip" type="button">Copiar enlace</button>
+              </div>
+              <div class="sync-qr-box">
+                <span class="sync-qr-title">QR Tu Celular · Control Admin</span>
+                <canvas id="sync-qr-admin" width="172" height="172"></canvas>
+                <span class="sync-qr-sub">Pide el PIN al abrirlo</span>
+              </div>
+            </div>
+            <button id="btn-sync-stop-host" class="tool-chip sync-danger-btn" type="button">Finalizar sala en vivo</button>
+          </div>
+        </section>
+
+        <!-- Tab 2: Audience Read-Only -->
+        <section class="sync-panel" data-syncpanel="audience" aria-label="Seguir letra como público">
+          <form id="sync-aud-form" class="sync-box sync-form">
+            <p class="sync-lead">Conéctate para ver la letra y la fonética en sincronía. No se reproducirá audio ni podrás pausar o adelantar.</p>
+            <label class="sync-field">
+              <span>Código de Sala</span>
+                <input id="sync-aud-room-input" type="text" maxlength="12" placeholder="NOEL1" autocomplete="off" autocapitalize="characters" required />
+            </label>
+            <p id="sync-aud-status" class="sync-status-msg hidden" role="alert"></p>
+            <button class="btn-primary-pill sync-big-btn" type="submit">Conectar y seguir letra</button>
+          </form>
+        </section>
+
+        <!-- Tab 3: Admin PIN Remote -->
+        <section class="sync-panel hidden" data-syncpanel="admin" aria-label="Control remoto con PIN">
+          <form id="sync-adm-form" class="sync-box sync-form">
+            <p class="sync-lead">Acceso privado para controlar la música de la cabina.</p>
+            <div class="sync-two-inputs">
+              <label class="sync-field">
+                <span>Código de Sala</span>
+                <input id="sync-adm-room-input" type="text" maxlength="12" placeholder="NOEL1 o NOELP1" autocomplete="off" autocapitalize="characters" required />
+              </label>
+              <label class="sync-field">
+                <span>Clave privada de control</span>
+                <input id="sync-adm-pin-input" type="password" minlength="8" maxlength="64" placeholder="Escríbela aquí" autocomplete="off" required />
+              </label>
+            </div>
+            <p id="sync-adm-status" class="sync-status-msg hidden" role="alert"></p>
+            <button class="btn-primary-pill sync-big-btn" type="submit">Desbloquear control remoto</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exclusive Admin Phone Remote Panel -->
+  <div id="remote-admin-panel" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Control remoto exclusivo de cabina">
+    <div class="modal-sheet remote-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div class="remote-hdr-meta">
+          <span id="remote-room-pill" class="pill-accent">Sala —</span>
+          <span id="remote-state-badge" class="pill-muted">Conectado</span>
+        </div>
+        <button id="btn-close-remote-panel" class="modal-close" type="button" aria-label="Minimizar control remoto">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body remote-body">
+        <div class="remote-now-card">
+          <img id="remote-cover" src="./assets/icons/icon-512.png?v=37" alt="" width="62" height="62" />
+          <div class="remote-now-text">
+            <span id="remote-block" class="remote-block-lbl">Bloque 1</span>
+            <h4 id="remote-title">—</h4>
+            <p id="remote-artist">—</p>
+          </div>
+          <button id="btn-remote-lyrics" class="tool-chip" type="button">Ver letra</button>
+        </div>
+
+        <div id="remote-interlude-box" class="remote-interlude-box hidden">
+          <span id="remote-interlude-title">Intermedio listo</span>
+          <div class="remote-interlude-btns">
+            <button id="btn-remote-skip-int" class="tool-chip" type="button">Saltar</button>
+            <button id="btn-remote-play-int" class="btn-primary-pill" type="button">Iniciar</button>
+          </div>
+        </div>
+
+        <div class="remote-seek-box">
+          <input id="remote-seek" class="remote-seek-slider" type="range" min="0" max="1000" step="1" value="0" aria-label="Posición de la canción en PC" />
+          <div class="remote-time-row">
+            <span id="remote-time-cur">0:00</span>
+            <span id="remote-time-dur">0:00</span>
+          </div>
+        </div>
+
+        <div class="remote-transport-row">
+          <button id="btn-remote-prev" class="ctrl-btn" type="button" title="Anterior" aria-label="Canción anterior">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6V6z"/></svg>
+          </button>
+          <button id="btn-remote-back10" class="tool-chip" type="button">−10s</button>
+          <button id="btn-remote-play" class="play-btn remote-play-btn" type="button" aria-label="Reproducir o pausar en PC">
+            <svg id="remote-icon-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            <svg id="remote-icon-pause" class="hidden" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button id="btn-remote-fwd10" class="tool-chip" type="button">+10s</button>
+          <button id="btn-remote-mix" class="tool-chip" type="button">Mezclar</button>
+          <button id="btn-remote-next" class="ctrl-btn" type="button" title="Siguiente" aria-label="Siguiente canción">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
+          </button>
+        </div>
+
+        <div class="remote-mix-section">
+          <div class="remote-master-row">
+            <button id="btn-remote-mute" class="vol-mute-btn" type="button" aria-label="Silenciar PC">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            </button>
+            <span class="remote-stem-lbl">Volumen PC</span>
+            <input id="remote-master-vol" class="vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volumen general de PC" />
+            <span id="remote-master-pct" class="remote-stem-pct">100%</span>
+          </div>
+          <div id="remote-stems-wrap" class="remote-stems-wrap"></div>
+        </div>
+
+        <div class="remote-blocks-box">
+          <span class="remote-section-lbl">Saltar a bloque</span>
+          <div id="remote-blocks-row" class="remote-blocks-row"></div>
+        </div>
+
+        <div class="remote-queue-box">
+          <span class="remote-section-lbl">Cola en cabina</span>
+          <div id="remote-queue-list" class="remote-queue-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=36"></script>
+  <script type="module" src="./js/main.js?v=37"></script>
 </body>
 </html>

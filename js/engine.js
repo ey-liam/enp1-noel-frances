@@ -77,7 +77,8 @@ const FX_LABELS = {
   club: "Club · tempo unido",
   echo: "Eco · tempo unido",
   smooth: "Mezcla larga · tempo unido",
-  echo_wash_cut: "Puente al ritmo",
+  muffle_reverb_bridge: "Puente ahogado · reverb",
+  echo_wash_cut: "Puente ahogado · reverb",
   smooth_bridge: "Puente suave",
 };
 
@@ -254,7 +255,7 @@ export class Deck {
       const resolvedBuckets = bucketCount > 0
         ? bucketCount
         : Math.min(10800, Math.max(3200, Math.round(dur * 40)));
-      const visualStems = new Set(["lead", "back", "inst"]);
+      const visualStems = new Set(["lead", "back", "inst", "mix"]);
       for (const stem of this.track?.stems || []) {
         if (!visualStems.has(stem.key)) continue;
         const audio = this.buffers[stem.key];
@@ -1184,6 +1185,8 @@ export function computeTransitionPlan(outObj, inObj, cfg = {}, fxMode = "auto", 
     typeof outObj?.effectiveDuration === "function"
       ? outObj.effectiveDuration()
       : (outAn.cueOutFull || outTrack?.duration || 30);
+  const audioEndCap = Math.min(effDur, outAn.audioEnd && outAn.audioEnd > 2 ? outAn.audioEnd : effDur);
+  const endBound = curPos < audioEndCap - 0.6 ? Math.max(2.0, audioEndCap - 0.04) : Math.max(2.0, effDur - 0.04);
 
   const defaultFx =
     outTrack?.kind === "interlude"
@@ -1197,8 +1200,8 @@ export function computeTransitionPlan(outObj, inObj, cfg = {}, fxMode = "auto", 
   const barOut = 4 * 60 / bpmOutBase;
   const beatOut = barOut / 4;
 
-  let Tout = opts.outEndOverride ?? (cfg?.segment === "quick" ? (outAn.cueOutQuick || outAn.cueOutFull) : outAn.cueOutFull) ?? effDur;
-  Tout = Math.min(effDur, Tout);
+  let Tout = opts.outEndOverride ?? (cfg?.segment === "quick" ? (outAn.cueOutQuick || outAn.cueOutFull) : outAn.cueOutFull) ?? audioEndCap;
+  Tout = Math.min(audioEndCap, Tout);
   const segStart = opts.segStart ?? (cfg?.segment === "quick" ? (outAn.cueIn || 0) : 0);
 
   let tempoMult = 1;
@@ -1241,7 +1244,7 @@ export function computeTransitionPlan(outObj, inObj, cfg = {}, fxMode = "auto", 
       const bpmOutEffFinal = bpmOutBase * rateOutTarget;
       rateIn = 1.0;
       bpmMeet = bpmOutEffFinal;
-      method = effectiveFx === "smooth" ? "smooth_bridge" : "echo_wash_cut";
+      method = effectiveFx === "smooth" ? "smooth_bridge" : "muffle_reverb_bridge";
       L = 4;
       rampBars = maxStretch <= 0 ? 0 : 4;
     }
@@ -1258,35 +1261,36 @@ export function computeTransitionPlan(outObj, inObj, cfg = {}, fxMode = "auto", 
     rampBars = 0;
     const nBar = b0 + Math.ceil((curPos + 0.06 - b0) / barOut) * barOut;
     let candTs = nBar;
-    if (candTs - curPos < 0.25 && candTs + barOut <= effDur - barOut * 2) {
+    if (candTs - curPos < 0.25 && candTs + barOut <= endBound - barOut * 2) {
       candTs += barOut;
     }
-    if (effDur - candTs < Math.max(1.2, barOut * 1.5)) {
+    if (endBound - candTs < Math.max(1.2, barOut * 1.5)) {
       const nBeat = b0 + Math.ceil((curPos + 0.05 - b0) / beatOut) * beatOut;
-      const minTail = Math.min(Math.max(1.1, beatOut * 2), Math.max(0.45, (effDur - curPos) * 0.65));
-      Ts = Math.max(curPos + 0.04, Math.min(nBeat, Math.max(curPos + 0.04, effDur - minTail)));
+      const minTail = Math.min(Math.max(1.1, beatOut * 2), Math.max(0.45, (endBound - curPos) * 0.65));
+      Ts = Math.max(curPos + 0.04, Math.min(nBeat, Math.max(curPos + 0.04, endBound - minTail)));
     } else {
       Ts = Math.max(curPos + 0.06, candTs);
     }
     rampStart = curPos;
-    const avail = Math.max(0.65, effDur - Ts - 0.05);
+    const avail = Math.max(0.8, endBound - Ts);
     const fitBars = Math.floor(avail / barOut);
     L = fitBars >= 1 ? Math.min(4, fitBars) : 1;
-    crossfadeSongDur = Math.min(L * barOut, avail);
+    const minBridgeDur = Math.min(2.2, Math.max(0.8, endBound - Ts));
+    crossfadeSongDur = Math.max(minBridgeDur, Math.min(L * barOut, avail));
   } else {
     const floorStart = segStart + 2.0;
     const minEnd = floorStart + barOut;
-    const maxEnd = Math.min(effDur - 0.04, Math.max(minEnd, Tout + barOut * 1.5));
+    const maxEnd = Math.min(endBound, Math.max(minEnd, Tout + barOut * 1.5));
     let ToutAligned = b0 + Math.round((Tout - b0) / phraseOut) * phraseOut;
     if (ToutAligned > maxEnd) ToutAligned -= phraseOut;
     if (ToutAligned - L * barOut < floorStart) {
       ToutAligned = b0 + Math.round((Tout - b0) / barOut) * barOut;
-      if (ToutAligned > effDur - 0.04) ToutAligned -= barOut;
+      if (ToutAligned > endBound) ToutAligned -= barOut;
     }
-    while (ToutAligned < minEnd && ToutAligned + barOut <= effDur - 0.04) {
+    while (ToutAligned < minEnd && ToutAligned + barOut <= endBound) {
       ToutAligned += barOut;
     }
-    ToutAligned = Math.min(effDur - 0.04, Math.max(floorStart + 0.8, ToutAligned));
+    ToutAligned = Math.min(endBound, Math.max(floorStart + 0.8, ToutAligned));
     Ts = ToutAligned - L * barOut;
     if (Ts < floorStart) {
       const kBars = Math.max(1, Math.min(L, Math.floor((ToutAligned - floorStart) / barOut)));
@@ -1295,13 +1299,15 @@ export function computeTransitionPlan(outObj, inObj, cfg = {}, fxMode = "auto", 
     }
     if (opts.clampToCurPos && Ts < curPos + 0.08) {
       const nextBarPos = b0 + Math.ceil((curPos + 0.12 - b0) / barOut) * barOut;
-      Ts = Math.max(curPos + 0.04, Math.min(nextBarPos, Math.max(curPos + 0.04, effDur - 0.8)));
-      const availBars = Math.floor((effDur - 0.04 - Ts) / barOut);
+      Ts = Math.max(curPos + 0.04, Math.min(nextBarPos, Math.max(curPos + 0.04, endBound - 1.2)));
+      const availBars = Math.floor((endBound - Ts) / barOut);
       L = availBars >= 4 ? 4 : Math.max(1, availBars || 1);
-      ToutAligned = Math.min(effDur - 0.04, Ts + L * barOut);
+      ToutAligned = Math.min(endBound, Ts + L * barOut);
     }
     rampStart = Math.max(segStart + 0.4, Ts - rampBars * barOut);
-    crossfadeSongDur = Math.max(0.8, Math.min(L * barOut, Math.max(0.8, ToutAligned - Ts)));
+    const baseDur = Math.max(0.8, Math.min(L * barOut, Math.max(0.8, ToutAligned - Ts)));
+    const minClampDur = opts.clampToCurPos ? Math.min(2.2, Math.max(0.8, endBound - Ts)) : baseDur;
+    crossfadeSongDur = Math.max(baseDur, minClampDur);
   }
 
   const inSeg = opts.inSegment ?? (cfg?.segment || "full");
@@ -1654,7 +1660,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=36")
+      .addModule("./js/timestretch-worklet.js?v=37")
       .then(() => {
         this.workletReady = true;
         return true;
@@ -1692,6 +1698,7 @@ export class AudioEngine {
     for (const deck of this.decks.values()) {
       if (!deck.disposed) deck.applyStemGains();
     }
+    this.onMixChange?.();
   }
 
   resetGlobalStemMix() {
@@ -1704,6 +1711,7 @@ export class AudioEngine {
     for (const deck of this.decks.values()) {
       if (!deck.disposed) deck.applyStemGains();
     }
+    this.onMixChange?.();
   }
 
   getEffectiveStemGain(song, stemKey) {
@@ -1774,6 +1782,7 @@ export class AudioEngine {
     }
     saveSimpleStorage("enp1_noel_master_vol_v1", String(Number.isFinite(clean) ? clean : 100));
     this.applyMasterGain();
+    this.onMixChange?.();
     return Math.round(this.masterVolume * 100);
   }
 
@@ -1781,6 +1790,7 @@ export class AudioEngine {
     this.masterMuted = Boolean(muted);
     saveSimpleStorage("enp1_noel_master_muted_v1", this.masterMuted ? "1" : "0");
     this.applyMasterGain();
+    this.onMixChange?.();
     return this.masterMuted;
   }
 
@@ -2307,81 +2317,109 @@ export class AudioEngine {
 
     const inAn = inDeck.track.analysis;
     const midBars = plan.bars >= 2 ? Math.round(plan.bars / 2) : 1;
+    const safeTime = (t, minT) => Math.max(minT + 0.015, t);
     let tMid;
     let tEnd;
 
-    if (plan.method === "echo_wash_cut" || plan.method === "smooth_bridge") {
-      tEnd = tStart + crossfadeReal;
+    if (
+      plan.method === "muffle_reverb_bridge" ||
+      plan.method === "echo_wash_cut" ||
+      plan.method === "smooth_bridge"
+    ) {
+      const isSmoothBridge = plan.method === "smooth_bridge";
+      tEnd = safeTime(tStart + crossfadeReal, tStart + 1.1);
       const midAligned = tStart + midBars * barReal;
-      tMid = Math.max(tStart + Math.min(0.4, crossfadeReal * 0.3), Math.min(tEnd - Math.min(0.4, crossfadeReal * 0.3), midAligned));
+      tMid = Math.max(tStart + 0.35, Math.min(tEnd - 0.35, midAligned));
+      const overlapLead = Math.min(0.75, Math.max(0.28, (tMid - tStart) * 0.28));
+      const overlapTail = Math.min(2.4, Math.max(1.1, (tEnd - tMid) * 0.85));
+      const tInStart = Math.max(tStart + 0.15, tMid - overlapLead);
+      const tOutFadeEnd = safeTime(Math.min(tEnd, tMid + overlapTail), Math.max(tMid, tInStart) + 0.25);
 
-      // Outgoing wash into beat drop
+      const tInGainFull = safeTime(tInStart + (isSmoothBridge ? 1.15 : 0.85), tInStart + 0.35);
+      const tInFilterOpen = safeTime(tInStart + 1.25, tInStart + 0.45);
+      const tInRevEnd = safeTime(tInStart + 1.2, tInStart + 0.4);
+      tEnd = Math.max(tEnd, tOutFadeEnd + 0.06, tInFilterOpen + 0.06);
+
+      // Outgoing: filtro pasa-bajos progresivo ("ahogado") + reverb cálida + curva S-cosine superpuesta
+      const nBridgeSteps = 16;
+      const midSplit = 8;
       outNodes.deckFader.gain.cancelScheduledValues(tStart);
       outNodes.deckFader.gain.setValueAtTime(1.0, tStart);
-      outNodes.echoSend.gain.cancelScheduledValues(tStart);
-      outNodes.echoSend.gain.setValueAtTime(0.0, tStart);
+      let prevFaderT = tStart;
+      for (let k = 1; k <= midSplit; k++) {
+        const u = k / midSplit;
+        const tk = safeTime(tStart + (tMid - tStart) * u, prevFaderT);
+        prevFaderT = tk;
+        const gVal = Math.max(0.0001, 0.55 + 0.45 * 0.5 * (1 + Math.cos(Math.PI * u)));
+        outNodes.deckFader.gain.linearRampToValueAtTime(gVal, tk);
+      }
+      for (let k = 1; k <= nBridgeSteps - midSplit; k++) {
+        const u = k / (nBridgeSteps - midSplit);
+        const tk = k === nBridgeSteps - midSplit
+          ? safeTime(tOutFadeEnd, prevFaderT)
+          : safeTime(tMid + (tOutFadeEnd - tMid) * u, prevFaderT);
+        prevFaderT = tk;
+        const gVal = k === nBridgeSteps - midSplit
+          ? 0.0001
+          : Math.max(0.0001, 0.55 * 0.5 * (1 + Math.cos(Math.PI * u)));
+        outNodes.deckFader.gain.linearRampToValueAtTime(gVal, tk);
+      }
+      const tFadeSilence = safeTime(prevFaderT + 0.02, prevFaderT);
+      outNodes.deckFader.gain.setValueAtTime(0.0, tFadeSilence);
+
+      outNodes.bassShelf.gain.cancelScheduledValues(tStart);
+      outNodes.bassShelf.gain.setValueAtTime(0, tStart);
+      outNodes.bassShelf.gain.linearRampToValueAtTime(-10, safeTime(tMid, tStart));
+
+      outNodes.highpass.frequency.cancelScheduledValues(tStart);
+      outNodes.highpass.frequency.setValueAtTime(10, tStart);
+      outNodes.highpass.frequency.exponentialRampToValueAtTime(160, prevFaderT);
+      outNodes.highpass.Q.cancelScheduledValues(tStart);
+      outNodes.highpass.Q.setValueAtTime(0.707, tStart);
+
+      outNodes.lowpass.frequency.cancelScheduledValues(tStart);
+      outNodes.lowpass.frequency.setValueAtTime(20000, tStart);
+      outNodes.lowpass.frequency.exponentialRampToValueAtTime(isSmoothBridge ? 680 : 440, prevFaderT);
+      outNodes.lowpass.Q.cancelScheduledValues(tStart);
+      outNodes.lowpass.Q.setValueAtTime(0.707, tStart);
+      outNodes.lowpass.Q.linearRampToValueAtTime(1.35, safeTime(tMid, tStart));
+      outNodes.lowpass.Q.linearRampToValueAtTime(0.95, prevFaderT);
+
+      const revStopT = safeTime(prevFaderT, safeTime(tMid, tStart));
       outNodes.reverbSend.gain.cancelScheduledValues(tStart);
       outNodes.reverbSend.gain.setValueAtTime(0.0, tStart);
+      outNodes.reverbSend.gain.linearRampToValueAtTime(0.52, safeTime(tMid, tStart));
+      outNodes.reverbSend.gain.linearRampToValueAtTime(0.0, revStopT);
 
-      if (plan.method === "echo_wash_cut") {
-        outNodes.bassShelf.gain.cancelScheduledValues(tStart);
-        outNodes.bassShelf.gain.setValueAtTime(0, tStart);
-        outNodes.bassShelf.gain.linearRampToValueAtTime(-18, tMid);
+      outNodes.echoSend.gain.cancelScheduledValues(tStart);
+      outNodes.echoSend.gain.setValueAtTime(0.0, tStart);
+      outNodes.echoSend.gain.linearRampToValueAtTime(isSmoothBridge ? 0.14 : 0.24, safeTime(tMid, tStart));
+      outNodes.echoSend.gain.linearRampToValueAtTime(0.0, revStopT);
 
-        outNodes.highpass.frequency.cancelScheduledValues(tStart);
-        outNodes.highpass.frequency.setValueAtTime(10, tStart);
-        outNodes.highpass.frequency.exponentialRampToValueAtTime(1400, tMid);
-        outNodes.highpass.Q.setValueAtTime(0.707, tStart);
-        outNodes.highpass.Q.linearRampToValueAtTime(1.8, tMid);
+      outDeck.scheduleStopAt(tFadeSilence + 0.02);
 
-        outNodes.echoSend.gain.linearRampToValueAtTime(0.56, tMid - 0.04);
-        outNodes.echoSend.gain.linearRampToValueAtTime(0.0, tMid + 0.06);
-        outNodes.reverbSend.gain.linearRampToValueAtTime(0.36, tMid - 0.04);
-        outNodes.reverbSend.gain.linearRampToValueAtTime(0.0, tMid + 0.08);
-        outNodes.deckFader.gain.linearRampToValueAtTime(0.35, Math.max(tStart + 0.2, tMid - beatReal * 0.4));
-        outNodes.deckFader.gain.linearRampToValueAtTime(0.0001, tMid + 0.05);
-        outNodes.deckFader.gain.setValueAtTime(0.0, tMid + 0.06);
-        outDeck.scheduleStopAt(tMid + 0.07);
-      } else {
-        outNodes.highpass.frequency.cancelScheduledValues(tStart);
-        outNodes.highpass.frequency.setValueAtTime(10, tStart);
-        outNodes.highpass.frequency.exponentialRampToValueAtTime(420, tMid);
-        outNodes.lowpass.frequency.cancelScheduledValues(tStart);
-        outNodes.lowpass.frequency.setValueAtTime(20000, tStart);
-        outNodes.lowpass.frequency.exponentialRampToValueAtTime(4800, tMid + 0.14);
-
-        outNodes.reverbSend.gain.linearRampToValueAtTime(0.42, tMid - 0.04);
-        outNodes.reverbSend.gain.linearRampToValueAtTime(0.0, tMid + 0.18);
-        outNodes.echoSend.gain.linearRampToValueAtTime(0.22, tMid - 0.04);
-        outNodes.echoSend.gain.linearRampToValueAtTime(0.0, tMid + 0.16);
-        outNodes.deckFader.gain.linearRampToValueAtTime(0.0001, tMid + 0.16);
-        outNodes.deckFader.gain.setValueAtTime(0.0, tMid + 0.18);
-        outDeck.scheduleStopAt(tMid + 0.20);
-      }
-
-      // Incoming starts cleanly right on downbeat at plan.rateIn
-      inDeck.startAt(tMid, plan.inOffset, plan.rateIn, () => {
+      // Entrante arranca antes del corte (tInStart) abriendo filtro y reverb suavemente
+      inDeck.applyTrimGain(tInStart);
+      inDeck.startAt(tInStart, plan.inOffset, plan.rateIn, () => {
         if (this.activeDeck === inDeck) {
           this.onTrackEnded?.(inDeck);
         }
       });
 
-      const bloomSec = plan.method === "echo_wash_cut" ? 0.18 : 0.45;
-      const tailAvail = Math.max(0.25, tEnd - tMid);
-      const lpfDur = Math.min(0.65, Math.max(0.22, tailAvail - 0.05));
-      const revDur = Math.min(0.85, Math.max(0.25, tailAvail - 0.04));
+      inNodes.deckFader.gain.cancelScheduledValues(tInStart);
+      inNodes.deckFader.gain.setValueAtTime(0.0001, tInStart);
+      inNodes.deckFader.gain.linearRampToValueAtTime(1.0, tInGainFull);
 
-      inNodes.deckFader.gain.cancelScheduledValues(tMid);
-      inNodes.deckFader.gain.setValueAtTime(0.0001, tMid);
-      inNodes.deckFader.gain.linearRampToValueAtTime(1.0, tMid + bloomSec);
-      inNodes.lowpass.frequency.cancelScheduledValues(tMid);
-      inNodes.lowpass.frequency.setValueAtTime(plan.method === "echo_wash_cut" ? 1600 : 3200, tMid);
-      inNodes.lowpass.frequency.exponentialRampToValueAtTime(20000, tMid + lpfDur);
-      inNodes.reverbSend.gain.setValueAtTime(0.18, tMid);
-      inNodes.reverbSend.gain.linearRampToValueAtTime(0.0, tMid + revDur);
+      inNodes.lowpass.frequency.cancelScheduledValues(tInStart);
+      inNodes.lowpass.frequency.setValueAtTime(isSmoothBridge ? 1400 : 900, tInStart);
+      inNodes.lowpass.frequency.exponentialRampToValueAtTime(20000, tInFilterOpen);
+
+      inNodes.reverbSend.gain.cancelScheduledValues(tInStart);
+      inNodes.reverbSend.gain.setValueAtTime(0.22, tInStart);
+      inNodes.reverbSend.gain.linearRampToValueAtTime(0.0, tInRevEnd);
 
       if (!cfg?.carryTempo || inDeck.track?.playToEnd) {
-        const songAtEnd = plan.inOffset + Math.max(0.6, tEnd - tMid) * plan.rateIn;
+        const songAtEnd = plan.inOffset + Math.max(0.6, tEnd - tInStart) * plan.rateIn;
         this.scheduleTempoReturnToUnity(inDeck, songAtEnd, inAn, opts.inSegment, plan.rateIn);
       }
     } else {
@@ -2597,9 +2635,15 @@ export class AudioEngine {
     fader.cancelScheduledValues(now);
     fader.setValueAtTime(curVal, now);
     fader.linearRampToValueAtTime(0.0001, now + fadeSec);
+    if (nodes.lowpass) {
+      nodes.lowpass.frequency.cancelScheduledValues(now);
+      nodes.lowpass.frequency.setValueAtTime(Math.max(520, nodes.lowpass.frequency.value || 20000), now);
+      nodes.lowpass.frequency.exponentialRampToValueAtTime(520, now + fadeSec);
+    }
     if (nodes.reverbSend) {
+      nodes.reverbSend.gain.cancelScheduledValues(now);
       nodes.reverbSend.gain.setValueAtTime(0, now);
-      nodes.reverbSend.gain.linearRampToValueAtTime(0.28, now + fadeSec * 0.5);
+      nodes.reverbSend.gain.linearRampToValueAtTime(0.36, now + fadeSec * 0.5);
       nodes.reverbSend.gain.linearRampToValueAtTime(0, now + fadeSec);
     }
     this.fadeEndTimer = setTimeout(() => {
