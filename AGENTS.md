@@ -20,11 +20,11 @@ Guía principal para futuras IAs y personas que editen este proyecto. Actualizad
 - `data/catalog.json`: repertorio, bloques, pistas, tiempos y configuración de mezclas.
 - `data/lyrics/`, `data/phonetics.json`, `data/translations.json`, `data/stories.json`: letra sincronizada, fonética, traducciones/adaptaciones disponibles e historias.
 - `assets/audio/mp3/`: audio ligero del sitio. Audio Hi-Fi y archivos extra se resuelven desde los repositorios locales indicados por `scripts/build_v8.py`.
-- `scripts/audit_site.py`: revisa referencias, catálogo, IDs y coherencia de versión.
+- `scripts/audit_site.py`: revisa referencias, imports locales de JavaScript, IDs HTML usados desde JavaScript, archivos precargados por el service worker y coherencia de versiones.
 
 ## Estado de la aplicación
 
-- La fuente está en **v37**: 7 bloques, 45 canciones y 5 intermedios web. La cabina local añade sus audios y 13 intermedios.
+- La fuente está en **v40**: 7 bloques, 45 canciones y 5 intermedios web. La cabina local añade sus audios y 13 intermedios.
 - Cancionero: búsqueda, filtros, fonética, traducción cuando existe, versión en español solo cuando hay material, historia de canciones y enlaces de búsqueda a Spotify, Apple Music y YouTube.
 - Ensayo: stems con volumen individual, velocidad, metrónomo, bucle A–B y guía MIDI donde está habilitada.
 - En vivo: mezclas automáticas solo en Bloques 4 y 6. Las canciones vocales de los demás bloques se reproducen completas y sin mezcla. No hay intermedio programado entre Bloques 2 y 3.
@@ -37,8 +37,10 @@ Guía principal para futuras IAs y personas que editen este proyecto. Actualizad
 - La cabina solicita la clave de control al iniciar. Nunca la escribas en archivos, HTML, documentación, `localStorage`, `sessionStorage`, logs ni capturas. En web debe existir como secreto `SYNC_ADMIN_CODE` en Cloudflare; en cabina local se ingresa en el diálogo oculto de la ventana del servidor o se proporciona con `NOEL_SYNC_CONTROL_CODE`.
 - El navegador no recibe la clave al crear una sala. El Worker conserva una huella con sal; el teléfono de control la conserva solo en memoria mientras controla la cabina.
 - Público conectado: solo Cancionero y letra en vivo, fonética encendida, nombre del siguiente tema y avance de tiempo. No inicia ni escucha audio, no pausa, busca, salta versos o canciones, no cambia mezcla/FX/volumen/pistas y no ve espectros. En pantalla completa conserva avance informativo y tamaño de letra.
+- La consola remota controla el volumen general y la reproducción; solo muestra controles por pista cuando la canción tiene stems separados. Para canciones de una sola pista se usa el volumen general.
+- En Bloque 4, si la cabina abre una votación, el público puede elegir una de hasta seis canciones. El servidor acepta un voto por dispositivo y la cabina recibe los conteos antes de resolver al ganador.
 - El código de sala es público y no sirve como clave de control. Un solo anfitrión a la vez reemplaza la sala activa al volver a iniciarla.
-- La sala en nube requiere desplegar `cloudflare-worker/sync-worker.js` y el secreto de Cloudflare. Pasos: [cloudflare-worker/README.md](cloudflare-worker/README.md).
+- La sala en nube requiere desplegar `cloudflare-worker/sync-worker.js` y el secreto de Cloudflare. Las acciones en línea quedan asignadas a Antigravity u OpenCode y siguen [ONLINE_HANDOFF.md](ONLINE_HANDOFF.md); la guía técnica del Worker está en [cloudflare-worker/README.md](cloudflare-worker/README.md).
 
 ## Audio y estructura del programa
 
@@ -50,8 +52,8 @@ Guía principal para futuras IAs y personas que editen este proyecto. Actualizad
 
 ## Versionado y edición
 
-- Al cerrar cambios de la versión pendiente v37, conserva una versión uniforme. Para una versión nueva, actualiza juntos `data/catalog.json`, `APP_BUILD`, el nombre de caché de `sw.js`, parámetros `?v=`, claves de recarga en `index.html`/`js/main.js` y el manifiesto si aplica.
-- No reemplaces `v37` con una búsqueda global: `LOG10_INV20` es una constante matemática, no una versión.
+- Para cada versión, actualiza juntos `data/catalog.json`, `APP_BUILD`, el nombre de caché de `sw.js`, parámetros `?v=`, claves de recarga en `index.html`/`js/main.js` y el manifiesto si aplica.
+- No cambies identificadores o constantes que solo contienen dígitos al actualizar una versión; `LOG10_INV20` es una constante matemática, no una versión.
 - Tras cambios en el sitio, usa `python scripts/audit_site.py`. Si la tarea incluye cabina local, corre `python scripts/build_local.py` desde el origen y revisa la salida `LOCAL CABIN READY`.
 - No asegures que un equipo fue probado si solo se revisó el código. Prueba Android/iOS cuando los cambios afectan gestos, fullscreen, Web Audio o PWA.
 - Actualiza `README.md`, esta guía y `CHANGELOG.md` cuando cambie una función, un flujo o una ruta relevante. Evita duplicar manuales; `AGENTS.md` es la referencia técnica principal.

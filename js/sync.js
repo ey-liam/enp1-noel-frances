@@ -1,9 +1,10 @@
-import { drawQrToCanvas } from "./qr.js?v=37";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=37";
+import { drawQrToCanvas } from "./qr.js?v=40";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=40";
 
 export const CLOUD_SYNC_BASE = "https://noel-enp1-sync.liamchuchundra1.workers.dev";
 const CANONICAL_PUBLIC_WEB = "https://ey-liam.github.io/enp1-noel-frances/";
 const STORAGE_HOST_KEY = "enp1_sync_host_v1";
+const STORAGE_VOTER_KEY = "enp1_b4_voter_v1";
 const PUBLIC_ROOM_CODE = "NOEL1";
 const LOCAL_ROOM_CODE = "NOELP1";
 
@@ -37,6 +38,9 @@ export class SyncController {
     this.lanInfo = null;
 
     this.remoteState = null;
+    this.remoteVoteCounts = {};
+    this._voterId = "";
+    this._pendingVoteRound = "";
     this.lastSeq = 0;
     this.localRefMs = 0;
     this.refPosSec = 0;
@@ -83,7 +87,6 @@ export class SyncController {
       hostIdleBox: document.getElementById("sync-host-idle"),
       hostActiveBox: document.getElementById("sync-host-active"),
       hostRoomDisplay: document.getElementById("sync-host-room-code"),
-      hostPinDisplay: document.getElementById("sync-host-pin"),
       hostTransportBadge: document.getElementById("sync-host-transport-badge"),
       qrAudienceCanvas: document.getElementById("sync-qr-audience"),
       qrAdminCanvas: document.getElementById("sync-qr-admin"),
@@ -156,6 +159,12 @@ export class SyncController {
       });
     });
 
+    this.el.hostControlInput?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this.el.btnStartHost?.click();
+      }
+    });
     this.el.btnStartHost?.addEventListener("click", () => {
       const pin = cleanPin(this.el.hostControlInput?.value);
       if (pin.length < 8) {
@@ -240,6 +249,10 @@ export class SyncController {
       if (this.el.remoteMasterPct) this.el.remoteMasterPct.textContent = `${pct}%`;
       this.el.remoteMasterVol.style.setProperty("--vol-pct", `${pct}%`);
       this.sendDebounced("masterVol", "setMasterVolume", { pct }, 90);
+    });
+    this.el.remoteMasterVol?.addEventListener("change", () => {
+      const pct = parseInt(this.el.remoteMasterVol.value, 10);
+      this.sendDebounced("masterVol", "setMasterVolume", { pct }, 0);
     });
     this.el.remoteSeek?.addEventListener("input", () => {
       const dur = Math.max(1, Number(this.remoteState?.duration) || 1);
@@ -507,6 +520,15 @@ export class SyncController {
       nextTrackId: nextTrack?.id || null,
       b4Mode: dj?.b4Mode || "order",
       b4Length: dj?.b4Length || "extended",
+      voteOpen: Boolean(dj?.voteOpen),
+      voteRoundId: dj?.voteRoundId || "",
+      voteRemaining: Math.max(0, Number(dj?.voteRemaining) || 0),
+      voteSeconds: Math.max(1, Number(dj?.voteSeconds) || 20),
+      voteCandidates: (dj?.voteCandidates || []).map((candidate) => ({
+        trackId: candidate.track?.id,
+        label: candidate.label || "",
+        votes: Math.max(0, Number(candidate.votes) || 0),
+      })).filter((candidate) => candidate.trackId),
       fxMode: dj?.fxMode || "auto",
       continuous: Boolean(dj?.continuous),
       mixes: Boolean(dj?.mixes),
@@ -628,9 +650,11 @@ export class SyncController {
     try {
       const url = `${this.baseUrl}/api/sync/cmds?room=${encodeURIComponent(this.roomCode)}&since=${this.lastSeq}&hostToken=${encodeURIComponent(this.hostToken)}`;
       const res = await this.fetchJson(url, { method: "GET" });
-      if (!res.ok || !Array.isArray(res.data?.commands) || !res.data.commands.length) {
-        return;
+      if (!res.ok || !res.data) return;
+      if (res.data.voteRoundId && res.data.voteCounts && this.app.dj?.voteOpen) {
+        this.app.dj.syncVoteCounts(res.data.voteRoundId, res.data.voteCounts);
       }
+      if (!Array.isArray(res.data.commands) || !res.data.commands.length) return;
       for (const item of res.data.commands) {
         if (item.seq > this.lastSeq) this.lastSeq = item.seq;
         await this.executeHostCommand(item.cmd, item.payload || {});
@@ -692,6 +716,8 @@ export class SyncController {
         const gainPct = Math.max(0, Math.min(100, Math.round(Number(payload.gainPct))));
         if (!stemKey || !Number.isFinite(gainPct)) break;
         const curSong = dj.currentTrack;
+        if (payload.trackId && payload.trackId !== curSong?.id) break;
+        if (curSong?.stems?.length && !curSong.stems.some((stem) => stem.key === stemKey)) break;
         const enabled = typeof payload.enabled === "boolean" ? payload.enabled : gainPct > 0;
         eng.saveSongMix(curSong, { [stemKey]: { gainPct, enabled } });
         if (curSong) {
@@ -838,6 +864,7 @@ export class SyncController {
     const prevPlaying = this.refPlaying;
 
     this.remoteState = st;
+    this.remoteVoteCounts = resData?.voteCounts && typeof resData.voteCounts === "object" ? resData.voteCounts : {};
     const serverNow = Number(resData.serverNowMs) || Date.now();
     const updatedAt = Number(st.updatedAtMs) || serverNow;
     const ageSec = Math.max(0, Math.min(3.5, (serverNow - updatedAt) / 1000));
@@ -871,6 +898,10 @@ export class SyncController {
         this.app.setAppMode("songbook");
         this.app.songbookUI?.openTrack(track, { fromUserClick: false });
         this.app.songbookUI?.setMobileTab("reader");
+        if (this.app.fullscreenUI?.isOpen && this.app.fullscreenUI.displayedSong()?.id !== track.id) {
+          this.app.fullscreenUI.customSong = track;
+          this.app.fullscreenUI.syncWithTrack();
+        }
       } else if (track && !this.app.engine?.activeDeck?.isPlaying) {
         if (this.app.dj?.mode === "songbook" && this.app.songbookUI?.selectedTrack?.id !== track.id) {
           this.app.songbookUI.openTrack(track, { fromUserClick: false });
@@ -884,6 +915,8 @@ export class SyncController {
 
     if (this.role === "admin") {
       this.renderRemotePanel();
+    } else if (this.role === "audience") {
+      this.app.voteUI?.renderAudience(st, this.remoteVoteCounts);
     }
     this.updateLiveBar();
     this.app.wakeTickLoop?.();
@@ -922,14 +955,20 @@ export class SyncController {
     });
     if (res.ok) {
       setTimeout(() => this.pollRemoteState(), 140);
-    } else if (res.status === 403 || res.status === 429) {
-      this.app.showToast(res.data?.error || "Acceso denegado");
+    } else {
+      const message = res.data?.error || (res.status === 0 ? "Sin conexión con la cabina" : "No se pudo enviar la orden");
+      this.app.showToast(message);
     }
     return res;
   }
 
   sendDebounced(key, cmd, payload, delayMs = 100) {
     if (this._stemTimers.has(key)) clearTimeout(this._stemTimers.get(key));
+    if (delayMs <= 0) {
+      this._stemTimers.delete(key);
+      this.sendCommand(cmd, payload);
+      return;
+    }
     this._stemTimers.set(
       key,
       setTimeout(() => {
@@ -937,6 +976,62 @@ export class SyncController {
         this.sendCommand(cmd, payload);
       }, delayMs)
     );
+  }
+
+  getAudienceVoterId() {
+    if (this._voterId) return this._voterId;
+    try {
+      let voterId = localStorage.getItem(STORAGE_VOTER_KEY) || "";
+      if (!/^[a-zA-Z0-9_-]{20,80}$/.test(voterId)) {
+        voterId = globalThis.crypto?.randomUUID?.() || `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+        localStorage.setItem(STORAGE_VOTER_KEY, voterId);
+      }
+      this._voterId = voterId;
+    } catch {
+      this._voterId = `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    }
+    return this._voterId;
+  }
+
+  getSavedAudienceVote(roundId) {
+    if (!roundId) return "";
+    try {
+      return localStorage.getItem(`enp1_b4_vote_${this.roomCode}_${roundId}`) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  async castAudienceVote(trackId, roundId) {
+    if (this.role !== "audience" || !this.roomCode || !trackId || !roundId) return { ok: false };
+    if (this.getSavedAudienceVote(roundId)) {
+      this.app.voteUI?.renderAudience(this.remoteState, this.remoteVoteCounts);
+      return { ok: false, error: "Ya registraste un voto en esta ronda." };
+    }
+    if (this._pendingVoteRound === roundId) return { ok: false };
+    this._pendingVoteRound = roundId;
+    this.app.voteUI?.renderAudience(this.remoteState, this.remoteVoteCounts);
+    const res = await this.fetchJson(`${this.baseUrl}/api/sync/vote`, {
+      method: "POST",
+      body: { room: this.roomCode, roundId, voterId: this.getAudienceVoterId(), trackId },
+    });
+    if (!res.ok) {
+      this._pendingVoteRound = "";
+      if (res.data?.votedTrackId) {
+        try { localStorage.setItem(`enp1_b4_vote_${this.roomCode}_${roundId}`, res.data.votedTrackId); } catch {}
+      }
+      this.app.showToast(res.data?.error || "No se pudo registrar el voto");
+      this.app.voteUI?.renderAudience(this.remoteState, this.remoteVoteCounts);
+      return res;
+    }
+    this._pendingVoteRound = "";
+    const chosen = res.data?.votedTrackId || trackId;
+    try {
+      localStorage.setItem(`enp1_b4_vote_${this.roomCode}_${roundId}`, chosen);
+    } catch {}
+    this.remoteVoteCounts = res.data?.voteCounts || this.remoteVoteCounts;
+    this.app.voteUI?.renderAudience(this.remoteState, this.remoteVoteCounts);
+    return res;
   }
 
   openRemotePanel() {
@@ -971,7 +1066,10 @@ export class SyncController {
     if (this.el.remoteRoomPill) this.el.remoteRoomPill.textContent = `Sala ${this.roomCode}`;
     if (this.el.remoteCover) {
       const cov = track?.cover || st.trackCover || "assets/icons/icon-512.png";
-      this.el.remoteCover.src = `./${cov}`;
+      if (this.el.remoteCover.dataset.cov !== cov) {
+        this.el.remoteCover.dataset.cov = cov;
+        this.el.remoteCover.src = `./${cov}`;
+      }
     }
     if (this.el.remoteBlock) this.el.remoteBlock.textContent = `Bloque ${st.blockId || 1}`;
     if (this.el.remoteTitle) this.el.remoteTitle.textContent = st.trackTitle || track?.title || "—";
@@ -1003,11 +1101,7 @@ export class SyncController {
       }
     }
 
-    const stems = track?.stems || [
-      { key: "lead", label: "Voz principal" },
-      { key: "back", label: "Voces de fondo" },
-      { key: "inst", label: "Instrumental" },
-    ];
+    const stems = Array.isArray(track?.stems) && track.stems.length > 1 ? track.stems : [];
     const sig = `${st.trackId || ""}|${stems.map((s) => s.key).join(",")}|${st.blockId}|${(st.queue || []).slice(0, 6).join(",")}`;
     if (!force && sig === this._lastAdminSig) {
       // Only refresh non-focused stem values smoothly
@@ -1026,7 +1120,8 @@ export class SyncController {
     this._lastAdminSig = sig;
 
     if (this.el.remoteStemsWrap) {
-      this.el.remoteStemsWrap.innerHTML = stems
+      this.el.remoteStemsWrap.innerHTML = stems.length
+        ? stems
         .map((s) => {
           const val = st.stemMix?.[s.key]?.gainPct ?? 100;
           const label = STEM_LABELS[s.key] || s.label || s.key;
@@ -1037,7 +1132,8 @@ export class SyncController {
               <span class="remote-stem-pct" data-r-stem-pct="${escapeHtml(s.key)}">${val}%</span>
             </div>`;
         })
-        .join("");
+        .join("")
+        : `<p class="remote-stems-empty">Esta canción usa una sola pista. Ajusta el volumen general.</p>`;
 
       this.el.remoteStemsWrap.querySelectorAll("[data-r-stem]").forEach((inp) => {
         inp.addEventListener("input", () => {
@@ -1047,6 +1143,11 @@ export class SyncController {
           const pctEl = this.el.remoteStemsWrap.querySelector(`[data-r-stem-pct="${k}"]`);
           if (pctEl) pctEl.textContent = `${v}%`;
           this.sendDebounced(`stem:${k}`, "setStemGain", { trackId: st.trackId, stemKey: k, gainPct: v }, 95);
+        });
+        inp.addEventListener("change", () => {
+          const k = inp.dataset.rStem;
+          const v = parseInt(inp.value, 10);
+          this.sendDebounced(`stem:${k}`, "setStemGain", { trackId: st.trackId, stemKey: k, gainPct: v }, 0);
         });
       });
     }
@@ -1173,6 +1274,7 @@ export class SyncController {
     this.adminPin = "";
     this.hostToken = "";
     this.remoteState = null;
+    this.remoteVoteCounts = {};
     this._lastAutoTrackId = null;
     this._lastAdminSig = "";
     try {
@@ -1180,6 +1282,7 @@ export class SyncController {
     } catch {}
 
     this.closeRemotePanel();
+    this.app.voteUI?.renderAudience(null, {});
     this.updateAllUI();
 
     if (wasHost && oldRoom && oldTok && oldBase) {

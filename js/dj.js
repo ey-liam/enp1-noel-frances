@@ -1,4 +1,4 @@
-import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=37";
+import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=40";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 
@@ -82,6 +82,7 @@ export class DJController {
     this.voteCandidates = [];
     this.voteRemaining = 0;
     this.voteTimerId = null;
+    this.voteRoundId = "";
     this.voteResolvedTrackId = null;
 
     this.monitorId = null;
@@ -1072,7 +1073,7 @@ export class DJController {
       const j = Math.floor(Math.random() * (i + 1));
       [top6[i], top6[j]] = [top6[j], top6[i]];
     }
-    const picks = top6.slice(0, Math.min(4, top6.length));
+    const picks = top6.slice(0, Math.min(6, top6.length));
 
     this.voteCandidates = picks.map((t) => {
       const score = compatibilityScore(cur, t);
@@ -1083,6 +1084,7 @@ export class DJController {
         votes: 0,
       };
     });
+    this.voteRoundId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     this.voteOpen = true;
     this.voteRemaining = Math.max(1, this.voteSeconds);
 
@@ -1104,6 +1106,19 @@ export class DJController {
     if (!cand) return;
     cand.votes += 1;
     this.emitVote();
+  }
+
+  syncVoteCounts(roundId, counts = {}) {
+    if (!this.voteOpen || !roundId || roundId !== this.voteRoundId) return;
+    let changed = false;
+    for (const candidate of this.voteCandidates) {
+      const next = Math.max(0, Math.floor(Number(counts[candidate.track.id]) || 0));
+      if (candidate.votes !== next) {
+        candidate.votes = next;
+        changed = true;
+      }
+    }
+    if (changed) this.emitVote();
   }
 
   resolveVote(fromTimerOrNow = false) {

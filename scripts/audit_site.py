@@ -3,9 +3,11 @@
 
 Checks:
   * duplicate DOM ids and broken local references in index.html
+  * missing JavaScript module imports and static getElementById targets
+  * missing files in the service-worker app shell
   * missing covers / lyrics / audio stems referenced by data/catalog.json
   * block <-> track consistency
-  * build/version coherence between index.html, sw.js and catalog.json
+  * build/version coherence across index.html, JavaScript, sw.js and catalog.json
   * basic presence of the local-cabin build script
 
 Usage:
@@ -19,6 +21,7 @@ import argparse
 import json
 import re
 import sys
+import urllib.parse
 from collections import Counter
 from pathlib import Path
 
@@ -71,6 +74,46 @@ def audit(root: Path) -> dict:
     if missing_refs:
         errors.append({"kind": "missing-html-refs", "files": missing_refs})
 
+    # 3. JavaScript module imports and references to static HTML IDs
+    js_files = sorted((root / "js").glob("*.js"))
+    missing_modules: list[dict] = []
+    missing_dom_ids: list[dict] = []
+    js_asset_versions: list[dict] = []
+    module_pattern = re.compile(r'\b(?:from\s*|import\s*(?:\(\s*)?)["\']([^"\']+)["\']')
+    for js_path in js_files:
+        source = js_path.read_text(encoding="utf-8")
+        for match in re.finditer(r'\bdocument\.getElementById\(\s*["\']([^"\']+)["\']\s*\)', source):
+            dom_id = match.group(1)
+            if dom_id not in ids:
+                missing_dom_ids.append({"file": js_path.relative_to(root).as_posix(), "id": dom_id})
+
+        for match in module_pattern.finditer(source):
+            specifier = match.group(1)
+            if specifier.startswith(EXTERNAL_PREFIXES):
+                continue
+            if not specifier.startswith(("./", "../")):
+                continue
+            parsed = urllib.parse.urlsplit(specifier)
+            target = (js_path.parent / urllib.parse.unquote(parsed.path)).resolve()
+            try:
+                target.relative_to(root)
+            except ValueError:
+                missing_modules.append({"file": js_path.relative_to(root).as_posix(), "specifier": specifier})
+                continue
+            if not target.is_file():
+                missing_modules.append({"file": js_path.relative_to(root).as_posix(), "specifier": specifier})
+
+        for match in re.finditer(r'[?&]v=(v?\d+)', source):
+            js_asset_versions.append({
+                "file": js_path.relative_to(root).as_posix(),
+                "version": match.group(1),
+            })
+
+    if missing_modules:
+        errors.append({"kind": "missing-js-imports", "imports": missing_modules})
+    if missing_dom_ids:
+        errors.append({"kind": "missing-static-dom-ids", "references": missing_dom_ids})
+
     # 3. Catalog assets
     missing_assets: list[dict] = []
     for item in (catalog.get("tracks") or []) + (catalog.get("interludes") or []):
@@ -108,14 +151,35 @@ def audit(root: Path) -> dict:
     if unreferenced:
         warnings.append({"kind": "tracks-not-in-any-block", "tracks": unreferenced})
 
-    # 5. Version coherence
+    # 6. Version coherence
     app_build = re.search(r'var APP_BUILD = "([^"]+)"', html)
     sw_cache = re.search(r'CACHE_NAME = "([^"]+)"', sw)
     asset_versions = sorted(set(re.findall(r"\?v=(v?\d+)", html)))
+    sw_asset_versions = sorted(set(re.findall(r"[?&]v=(v?\d+)", sw)))
+    js_versions = sorted({item["version"] for item in js_asset_versions})
+    app_shell_match = re.search(r"const APP_SHELL\s*=\s*\[(.*?)\];", sw, re.S)
+    missing_shell_files: list[str] = []
+    if app_shell_match:
+        for ref in re.findall(r'["\']([^"\']+)["\']', app_shell_match.group(1)):
+            clean = clean_ref(ref)
+            if clean.startswith(EXTERNAL_PREFIXES):
+                continue
+            if clean.startswith("./"):
+                clean = clean[2:]
+            target = (root / clean).resolve()
+            if not target.is_file() and not (ref.endswith("/") and target.is_dir()):
+                missing_shell_files.append(ref)
+    else:
+        errors.append({"kind": "missing-sw-app-shell"})
+    if missing_shell_files:
+        errors.append({"kind": "missing-sw-shell-files", "files": sorted(missing_shell_files)})
+
     info = {
         "appBuild": app_build.group(1) if app_build else None,
         "swCache": sw_cache.group(1) if sw_cache else None,
         "assetVersions": asset_versions,
+        "jsAssetVersions": js_versions,
+        "swAssetVersions": sw_asset_versions,
         "catalogVersion": catalog.get("version"),
         "tracks": len(tracks),
         "interludes": len(catalog.get("interludes") or []),
@@ -133,8 +197,23 @@ def audit(root: Path) -> dict:
                 "swCache": sw_cache.group(1),
             }
         )
-    if len(asset_versions) > 1:
-        warnings.append({"kind": "mixed-asset-versions", "versions": asset_versions})
+    if app_build:
+        build_number = app_build.group(1).removeprefix("v")
+        if str(catalog.get("version")) != build_number:
+            errors.append({
+                "kind": "catalog-build-mismatch",
+                "appBuild": app_build.group(1),
+                "catalogVersion": catalog.get("version"),
+            })
+        for label, versions in (("index", asset_versions), ("javascript", js_versions), ("service-worker", sw_asset_versions)):
+            stale = sorted(version for version in versions if version.removeprefix("v") != build_number)
+            if stale:
+                errors.append({
+                    "kind": "stale-asset-versions",
+                    "source": label,
+                    "expected": build_number,
+                    "found": stale,
+                })
 
     # 6. Local cabin builder
     builder = root / "scripts" / "build_local.py"

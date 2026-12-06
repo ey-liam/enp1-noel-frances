@@ -44,5 +44,7 @@ La guía técnica completa está en [AGENTS.md](AGENTS.md). Este documento sirve
 
 - La sala de público en nube usa `NOEL1`; la sala local por Wi‑Fi usa `NOELP1`.
 - Nunca escribas la clave privada de control en archivos o documentación. En línea debe estar como secreto de Cloudflare `SYNC_ADMIN_CODE`; para la cabina local el servidor la solicita al arrancar y solo conserva la huella en memoria.
-- Actualiza la cabina con `python scripts/build_local.py`. Para desplegar el Worker usa las instrucciones de [cloudflare-worker/README.md](cloudflare-worker/README.md).
+- La página pública y el Worker comprobados están en v36; la fuente local está en v40. El código antiguo de sala como `EC749H` no corresponde al flujo actual de sala fija `NOEL1`.
+- Delega la publicación en línea a Antigravity u OpenCode siguiendo [ONLINE_HANDOFF.md](ONLINE_HANDOFF.md). Para desplegar el Worker, consulta también [cloudflare-worker/README.md](cloudflare-worker/README.md).
+- Actualiza la cabina con `python scripts/build_local.py` solo cuando cambie la fuente que usa la versión local.
 - Actualiza el registro [CHANGELOG.md](CHANGELOG.md) y el estado técnico en [AGENTS.md](AGENTS.md) al completar el cambio.

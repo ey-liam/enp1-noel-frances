@@ -1,5 +1,59 @@
 # Registro de cambios
 
+## v40 · auditoría de referencias y limpieza · 2026-12-06
+
+- Se quitó de `js/sync.js` una referencia obsoleta a un elemento de PIN que ya no existe en el HTML.
+- Se quitó una regla de opacidad redundante para el vinilo del público; la regla siguiente ya lo oculta por completo.
+- `scripts/audit_site.py` ahora revisa imports locales de JavaScript, IDs HTML usados desde JavaScript, archivos del precaché, versiones de recursos y coincidencia del catálogo con `APP_BUILD`.
+- Se añadió avance automático de pantalla completa para el público conectado, soporte de tecla `Enter` al iniciar la sala en cabina, caché de portada en consola remota y lectura dinámica del callback en tarjetas de votación.
+- Se corrigió la importación faltante de `applyCoverAura` en `js/ui-live.js` (que bloqueaba "Siguiente en cabina" y la "Cola del bloque"), se mejoró el contraste de badges/rol en el showcase claro de Bloques 4 y 6, y se ocultaron los deslizadores individuales en canciones de una sola pista (`stems.length <= 1`) dentro de la consola remota.
+- Se subió la versión de la PWA, el catálogo y el service worker a v40.
+
+### Revisión
+
+- Auditoría aprobada: `build=v40`, `sw=noel-enp1-v40`, catálogo 40, 45 canciones, 5 intermedios web y 7 bloques.
+- Sintaxis revisada en todos los módulos JavaScript, el Worker y 11 scripts Python.
+- Cabina local regenerada: 45 canciones, 13 intermedios y todo el audio Hi‑Fi verificado.
+- No se probó en teléfonos físicos ni durante un evento.
+
+## v39 · pantalla completa · 2026-12-06
+
+- Se amplió mucho el vinilo: centrado abajo cuando solo se ve la letra y grande en la esquina inferior derecha cuando está activo el espectro.
+- La pantalla completa ahora cambia a la canción activa aunque se haya abierto desde una selección del Cancionero. También evita que una carga atrasada de la letra anterior reemplace la nueva.
+- Se actualizó la versión del sitio, catálogo, parámetros de recursos y caché de la PWA a v39.
+
+### Revisión
+
+- Auditoría aprobada: `build=v39`, `sw=noel-enp1-v39`, catálogo 39, 45 canciones, 5 intermedios web y 7 bloques.
+- Sintaxis aprobada para los módulos JavaScript y el Worker.
+- Cabina local regenerada: 45 canciones, 13 intermedios y audio Hi‑Fi verificado.
+- No se probó en un teléfono físico.
+
+## Diagnóstico del PIN en línea · 2026-12-06
+
+- La página publicada responde con `APP_BUILD` v36 y caché v36; el Worker publicado también devuelve un formato de salud anterior al campo `controlConfigured` que tiene la fuente actual.
+- La web pública v36 no inicializa `SyncController` y `js/sync.js?v=36` responde 404, así que el formulario de control de esa publicación no puede completar la conexión.
+- La sala `EC749H` de la captura corresponde al flujo antiguo. La fuente local v40 inicia el modo Nube con `NOEL1`; hay que actualizar anfitrión y teléfono juntos.
+- Se añadió [ONLINE_HANDOFF.md](ONLINE_HANDOFF.md) con pasos directos para Antigravity u OpenCode: publicar el sitio y el Worker, confirmar el secreto de Cloudflare sin revelarlo y probar el PIN de forma privada.
+
+## v38 · mejoras de En vivo y votación pública · 2026-12-06
+
+- El vinilo de pantalla completa ahora se coloca en el centro inferior y queda parcialmente fuera de la zona de letra si no se muestra el espectro. Con el espectro abierto se amplía y pasa a la esquina inferior izquierda, por encima de las ondas y detrás del texto.
+- Se corrigió la legibilidad del panel En vivo y se muestra la historia de cada canción al público conectado cuando existe información.
+- La votación del Bloque 4 publica hasta seis opciones en los teléfonos. El servidor registra un voto por dispositivo, comparte el conteo con la cabina y el ganador pasa al primer lugar de la cola.
+- Los deslizadores del control remoto envían también el valor final al soltar el dedo; se muestran errores cuando la cabina no recibe una orden y se ignoran ajustes de pistas que ya cambiaron.
+- La consola remota ya no muestra deslizadores de voz/instrumental falsos en canciones de una sola pista; ahí indica usar el volumen general.
+- Cambios y filtros del modo En vivo publican el estado inmediatamente. La votación usa la misma sincronización en línea y por Wi‑Fi local.
+- Se actualizó la versión de caché a v38 para instalar estos cambios como una unidad.
+
+### Revisión
+
+- Auditoría aprobada: `build=v38`, `sw=noel-enp1-v38`, catálogo 38, 45 canciones, 5 intermedios y 7 bloques; sin referencias rotas.
+- Sintaxis revisada en 16 módulos JavaScript, el Worker y los scripts Python.
+- Cabina local regenerada con 45 canciones, 13 intermedios y todos los archivos Hi‑Fi verificados.
+- Prueba local de sincronización: registra un voto, rechaza duplicados y cambios de voto, devuelve conteos a público y cabina, y entrega una orden remota de volumen.
+- No se probó con un iPhone o Android físico. El Worker y GitHub siguen pendientes de publicación porque esta sesión no tiene cuentas autenticadas.
+
 ## v37 · lista en local, pendiente de publicación · 2026-12-06
 
 ### Repertorio y reproducción

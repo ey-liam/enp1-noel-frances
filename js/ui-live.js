@@ -1,6 +1,6 @@
-import { compatLabel, compatibilityScore } from "./dj.js?v=37";
-import { parseLrc } from "./lyrics.js?v=37";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=37";
+import { compatLabel, compatibilityScore } from "./dj.js?v=40";
+import { parseLrc } from "./lyrics.js?v=40";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=40";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -504,7 +504,7 @@ export class LiveUI {
         b.classList.toggle("active", act);
         b.setAttribute("aria-pressed", act ? "true" : "false");
       });
-      this.el.btnOpenVote.classList.toggle("hidden", dj.b4Mode !== "vote" || !dj.queue.length);
+      this.el.btnOpenVote.classList.toggle("hidden", dj.b4Mode !== "vote" || dj.voteOpen);
     }
 
     // Next up card & mobile strip
@@ -585,7 +585,7 @@ export class LiveUI {
     if (this.el.lyricNext) this.el.lyricNext.textContent = "";
     this.el.lyricsPreview.classList.remove("hidden");
     try {
-      const resp = await fetch(`./${track.lrc}?v=37`);
+      const resp = await fetch(`./${track.lrc}?v=40`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.liveLyricsTrackId !== track.id) return;

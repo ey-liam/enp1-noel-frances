@@ -1,9 +1,9 @@
-import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=37";
-import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=37";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=37";
-import { createFullscreenSnow } from "./snow.js?v=37";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=37";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=37";
+import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=40";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=40";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=40";
+import { createFullscreenSnow } from "./snow.js?v=40";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=40";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=40";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 const STORAGE_FS_WAVE_SCALE_KEY = "enp1_noel_fs_wave_scale_v1";
@@ -232,11 +232,13 @@ export class FullscreenUI {
     this.el.btnPrev.addEventListener("click", () => {
       if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
+      this.customSong = null;
       this.app.skipPrev();
     });
     this.el.btnNext.addEventListener("click", () => {
       if (this.app.sync?.role === "audience") return;
       this.bumpIdle();
+      this.customSong = null;
       this.app.skipNext();
     });
     this.el.btnMixNow.addEventListener("click", () => {
@@ -538,7 +540,7 @@ export class FullscreenUI {
     this.drawerOpen = false;
     this.el.mixerDrawer.classList.add("hidden");
     this.el.btnMixer.setAttribute("aria-pressed", "false");
-    this.customSong = optionalSong;
+    this.customSong = optionalSong?.id !== this.app.dj.currentTrack?.id ? optionalSong : null;
     this.trackId = null;
     this.el.modal.classList.remove("hidden", "is-idle");
     document.body.classList.add("has-fullscreen");
@@ -1244,6 +1246,9 @@ export class FullscreenUI {
 
   async syncWithTrack(preloadedLyrics = null) {
     if (!this.isOpen) return;
+    if (this.customSong && this.app.dj.currentTrack?.id === this.customSong.id) {
+      this.customSong = null;
+    }
     const song = this.displayedSong();
     if (!song) return;
     const audience = this.app.sync?.role === "audience";
@@ -1309,6 +1314,7 @@ export class FullscreenUI {
       this.manualScrollUntil = 0;
       this.updatePauseCountdown(null);
       this.el.syncFollow?.classList.add("hidden");
+      this.lyrics = [];
       if (Array.isArray(preloadedLyrics) && preloadedLyrics.length > 0) {
         this.lyrics = preloadedLyrics;
         this.renderLyrics(true);
@@ -1321,13 +1327,14 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=37`);
+          const resp = await fetch(`./${song.lrc}?v=40`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
-          if (this.displayedSong()?.id !== song.id) return;
+          if (this.trackId !== song.id || this.displayedSong()?.id !== song.id) return;
           this.lyrics = parseLrc(raw);
           this.renderLyrics(true);
         } catch {
+          if (this.trackId !== song.id || this.displayedSong()?.id !== song.id) return;
           this.lyrics = [];
           this.renderNoLyricsScreen(song);
         }
@@ -1346,7 +1353,7 @@ export class FullscreenUI {
     if (wrap.dataset.trackId === song.id) return;
 
     wrap.dataset.trackId = song.id;
-    const cover = song.cover || "assets/icons/icon-512.png?v=37";
+    const cover = song.cover || "assets/icons/icon-512.png?v=40";
     wrap.innerHTML = `
       <span class="vinyl-particle vinyl-particle-a"></span><span class="vinyl-particle vinyl-particle-b"></span>
       <span class="vinyl-particle vinyl-particle-c"></span><span class="vinyl-particle vinyl-particle-d"></span>

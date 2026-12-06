@@ -17,12 +17,12 @@
   <title>Noël ENP 1 · Festival Navideño de Francés</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=37" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=37" />
-  <link rel="stylesheet" href="./styles.css?v=37" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=40" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=40" />
+  <link rel="stylesheet" href="./styles.css?v=40" />
   <script>
   (function () {
-    var APP_BUILD = "v37";
+    var APP_BUILD = "v40";
     var LS_KEY = "enp1_app_build";
     var getCookie = function (name) {
       var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -65,13 +65,13 @@
     if (isUpgrade) {
       if ("caches" in window) {
         caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v37"; }).map(function (k) { return caches.delete(k); }));
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v40"; }).map(function (k) { return caches.delete(k); }));
         }).catch(function () {});
       }
       var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v37") === "1"; } catch (e) {}
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v40") === "1"; } catch (e) {}
       if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v37", "1"); } catch (e) {}
+        try { sessionStorage.setItem("enp1_hard_refresh_v40", "1"); } catch (e) {}
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(function (regs) {
             return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
@@ -93,7 +93,7 @@
     <span class="vinyl-particle vinyl-particle-c"></span><span class="vinyl-particle vinyl-particle-d"></span>
     <div class="vinyl-disc app-vinyl-disc">
       <div class="vinyl-grooves"></div><div class="vinyl-sheen"></div>
-      <div class="vinyl-label-ring"><img id="app-vinyl-cover" class="vinyl-label-cover" src="./assets/icons/icon-512.png?v=37" alt="" /></div>
+      <div class="vinyl-label-ring"><img id="app-vinyl-cover" class="vinyl-label-cover" src="./assets/icons/icon-512.png?v=40" alt="" /></div>
       <span class="vinyl-spindle"></span>
     </div>
   </div>
@@ -102,7 +102,7 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png?v=37" alt="Noël ENP 1" width="38" height="38" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=40" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-shimmer">Noël ENP 1</h1>
@@ -241,7 +241,7 @@
             <div class="sb-reader-lead">
               <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
               <div id="sb-cover-wrap" class="cover-aura sb-cover-wrap">
-                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=37" alt="Portada" width="56" height="56" />
+                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=40" alt="Portada" width="56" height="56" />
               </div>
               <div class="sb-reader-title">
                 <span id="sb-block-badge" class="pill-accent">Programa</span>
@@ -334,7 +334,7 @@
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
             <button id="btn-cover-info" class="cover-wrap cover-aura" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-              <img id="np-cover" src="./assets/icons/icon-512.png?v=37" alt="Portada del álbum" />
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=40" alt="Portada del álbum" />
               <span id="np-order-badge" class="order-badge">#1</span>
             </button>
 
@@ -612,7 +612,7 @@
                   <div class="vinyl-grooves" aria-hidden="true"></div>
                   <div class="vinyl-sheen" aria-hidden="true"></div>
                   <div class="vinyl-label-ring">
-                    <img id="live-cover" class="live-cover vinyl-label-cover" src="./assets/icons/icon-512.png?v=37" alt="Portada actual" />
+                    <img id="live-cover" class="live-cover vinyl-label-cover" src="./assets/icons/icon-512.png?v=40" alt="Portada actual" />
                   </div>
                   <span class="vinyl-spindle" aria-hidden="true"></span>
                 </div>
@@ -624,9 +624,9 @@
           <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
             <div class="mix-hud-top">
               <div class="mix-hud-decks">
-                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
                 <span class="mix-hud-arrow" aria-hidden="true">→</span>
-                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
               </div>
               <div class="mix-hud-text">
                 <strong id="live-mix-pair">Preparando mezcla...</strong>
@@ -741,7 +741,7 @@
             <span class="next-kicker">Siguiente en cabina</span>
             <div class="next-body">
               <div id="live-next-cover-wrap" class="cover-aura next-cover-wrap">
-                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=37" alt="Siguiente tema" />
+                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=40" alt="Siguiente tema" />
               </div>
               <div class="next-info">
                 <strong id="live-next-title">—</strong>
@@ -781,7 +781,7 @@
       <div class="mini-inner">
         <button id="mini-open-player" class="mini-info" type="button">
           <span id="mini-cover-wrap" class="cover-aura mini-cover-wrap">
-            <img id="mini-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
+            <img id="mini-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
           </span>
           <div class="mini-text">
             <strong id="mini-title">—</strong>
@@ -812,7 +812,7 @@
   <!-- Fullscreen Lyrics & Mixer Overlay -->
   <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
     <div class="fs-backdrop">
-      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=37" alt="" />
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=40" alt="" />
       <div class="fs-scrim"></div>
     </div>
     <canvas id="fs-snow-canvas" class="fs-snow-canvas hidden" aria-hidden="true"></canvas>
@@ -820,7 +820,7 @@
     <header class="fs-top">
       <div class="fs-track">
         <div id="fs-cover-wrap" class="cover-aura fs-cover-wrap">
-          <img id="fs-cover" src="./assets/icons/icon-512.png?v=37" alt="" />
+          <img id="fs-cover" src="./assets/icons/icon-512.png?v=40" alt="" />
         </div>
         <div class="fs-track-meta">
           <h2 id="fs-title">—</h2>
@@ -839,9 +839,9 @@
         <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
           <div class="mix-hud-top">
             <div class="mix-hud-decks">
-              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
+              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
               <span class="mix-hud-arrow" aria-hidden="true">→</span>
-              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=37" alt="" />
+              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
             </div>
             <div class="mix-hud-text">
               <strong id="fs-mix-pair">Preparando mezcla...</strong>
@@ -1007,6 +1007,7 @@
         </div>
       </div>
 
+      <p id="vote-audience-status" class="vote-audience-status hidden" aria-live="polite"></p>
       <div id="vote-grid" class="vote-grid"></div>
 
       <div class="vote-footer">
@@ -1031,7 +1032,7 @@
       <div class="modal-body">
         <div class="modal-hero">
           <div id="modal-cover-wrap" class="cover-aura modal-cover-wrap">
-            <img id="modal-cover" src="./assets/icons/icon-512.png?v=37" alt="Portada del álbum" />
+            <img id="modal-cover" src="./assets/icons/icon-512.png?v=40" alt="Portada del álbum" />
           </div>
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
@@ -1077,7 +1078,7 @@
       </div>
       <div class="modal-body story-body">
         <div class="story-meta-banner">
-          <img id="story-cover" class="story-cover" src="./assets/icons/icon-512.png?v=37" alt="" width="64" height="64" />
+          <img id="story-cover" class="story-cover" src="./assets/icons/icon-512.png?v=40" alt="" width="64" height="64" />
           <div class="story-meta-copy">
             <p id="story-author-year" class="story-author-year">—</p>
             <p id="story-origin" class="story-origin">—</p>
@@ -1126,7 +1127,7 @@
         <!-- Page 0: Welcome -->
         <section class="guide-page is-active" data-guide-page="0" aria-label="Bienvenida">
           <div class="guide-visual-hero">
-            <img src="./assets/icons/icon-192.png?v=37" alt="" width="64" height="64" class="guide-hero-icon" />
+            <img src="./assets/icons/icon-192.png?v=40" alt="" width="64" height="64" class="guide-hero-icon" />
             <div>
               <span class="guide-kicker">Festival Navideño de Francés · 8 de diciembre</span>
               <h4>Todo el repertorio, letras y cabinas en un solo lugar</h4>
@@ -1224,7 +1225,7 @@
         <section class="guide-page hidden" data-guide-page="4" aria-label="Código QR del Cancionero">
           <div class="guide-qr-stage">
             <div class="guide-qr-frame">
-              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=37" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
+              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=40" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
             </div>
             <div class="guide-qr-copy">
               <span class="pill-accent">Para el público · 8 de diciembre</span>
@@ -1232,7 +1233,7 @@
               <p>Comparte este código QR el día del festival para que estudiantes y asistentes abran directo el <strong>Cancionero</strong> en su teléfono y cantemos todos al mismo tiempo.</p>
               <div class="guide-qr-actions">
                 <button id="btn-copy-qr-link" class="tool-chip" type="button">Copiar enlace</button>
-                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=37" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
+                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=40" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
               </div>
               <p class="guide-qr-url">https://ey-liam.github.io/enp1-noel-frances/?mode=songbook&amp;noguide=1</p>
             </div>
@@ -1376,7 +1377,7 @@
 
       <div class="modal-body remote-body">
         <div class="remote-now-card">
-          <img id="remote-cover" src="./assets/icons/icon-512.png?v=37" alt="" width="62" height="62" />
+          <img id="remote-cover" src="./assets/icons/icon-512.png?v=40" alt="" width="62" height="62" />
           <div class="remote-now-text">
             <span id="remote-block" class="remote-block-lbl">Bloque 1</span>
             <h4 id="remote-title">—</h4>
@@ -1444,6 +1445,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=37"></script>
+  <script type="module" src="./js/main.js?v=40"></script>
 </body>
 </html>

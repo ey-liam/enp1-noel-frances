@@ -2,6 +2,8 @@
 
 El Worker publica la sala fija `NOEL1` y valida la clave privada de cabina mediante el secreto `SYNC_ADMIN_CODE` de Cloudflare. No se incluye el valor de esa clave en este repositorio.
 
+El estado comprobado actualmente es v36 en línea y v40 en la fuente local; por eso la conexión de control puede fallar hasta publicar el sitio y el Worker actuales. Sigue [../ONLINE_HANDOFF.md](../ONLINE_HANDOFF.md) para la actualización coordinada y la prueba desde teléfono.
+
 ## Preparar o actualizar el Worker
 
 1. Entra a la carpeta `cloudflare-worker`.
@@ -10,6 +12,8 @@ El Worker publica la sala fija `NOEL1` y valida la clave privada de cabina media
 4. Comprueba que `/api/sync/health` responda `ok: true` y que la cabina permita iniciar `NOEL1`.
 
 La cabina pide la misma clave al iniciar la transmisión. El Worker valida la petición en HTTPS y guarda en Durable Objects solo una huella con sal. Si el secreto no está configurado, la creación de sala responde `503`.
+
+Durante la votación del Bloque 4, `/api/sync/vote` valida que la ronda esté abierta y que la canción elegida pertenezca a sus opciones. Conserva un voto por dispositivo y devuelve los conteos tanto a la cabina como al público.
 
 ## Desarrollo local
 

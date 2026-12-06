@@ -60,6 +60,7 @@ AUDIO_MOUNTS = {
 SYNC_LOCK = threading.Lock()
 SYNC_ROOMS = {}
 SYNC_TTL_SEC = 12 * 3600
+SYNC_MAX_VOTERS_PER_ROUND = 2000
 SYNC_CONTROL_SALT = ""
 SYNC_CONTROL_HASH = ""
 SYNC_CREATE_FAILS = 0
@@ -218,6 +219,8 @@ class LocalCabinHandler(http.server.BaseHTTPRequestHandler):
                     "ok": True,
                     "roomCode": room,
                     "state": ent["state"],
+                    "voteRoundId": ent["state"].get("voteRoundId") or "",
+                    "voteCounts": ent["voteLedger"]["counts"] if ent["voteLedger"]["roundId"] == ent["state"].get("voteRoundId") else {},
                     "lastSeq": ent["lastSeq"],
                     "serverNowMs": now_ms,
                 })
@@ -247,6 +250,8 @@ class LocalCabinHandler(http.server.BaseHTTPRequestHandler):
                     "ok": True,
                     "commands": cmds,
                     "lastSeq": ent["lastSeq"],
+                    "voteRoundId": ent["state"].get("voteRoundId") or "",
+                    "voteCounts": ent["voteLedger"]["counts"] if ent["voteLedger"]["roundId"] == ent["state"].get("voteRoundId") else {},
                     "serverNowMs": now_ms,
                 })
             return True
@@ -261,6 +266,50 @@ class LocalCabinHandler(http.server.BaseHTTPRequestHandler):
         data = self.read_json_body()
         qs = urllib.parse.parse_qs(parsed.query)
         now_ms = int(time.time() * 1000)
+
+        if path == "/api/sync/vote":
+            room = normalize_room(data.get("room"))
+            round_id = str(data.get("roundId") or "")[:64]
+            voter_id = str(data.get("voterId") or "")[:80]
+            track_id = str(data.get("trackId") or "")[:80]
+            if not room or not round_id or not voter_id or not track_id:
+                self.send_json({"ok": False, "error": "Faltan los datos del voto"}, 400)
+                return True
+            if not re.fullmatch(r"[A-Za-z0-9_-]{20,80}", voter_id):
+                self.send_json({"ok": False, "error": "Identificador de votante inválido"}, 400)
+                return True
+            with SYNC_LOCK:
+                purge_expired_rooms(now_ms)
+                ent = SYNC_ROOMS.get(room)
+                if not ent:
+                    self.send_json({"ok": False, "error": "Sala no encontrada"}, 404)
+                    return True
+                state = ent["state"]
+                if not state.get("voteOpen") or round_id != state.get("voteRoundId"):
+                    self.send_json({"ok": False, "error": "La votación ya terminó"}, 409)
+                    return True
+                candidates = state.get("voteCandidates") if isinstance(state.get("voteCandidates"), list) else []
+                if not any(c.get("trackId") == track_id for c in candidates if isinstance(c, dict)):
+                    self.send_json({"ok": False, "error": "Esa canción no está entre las opciones"}, 400)
+                    return True
+                ledger = ent.get("voteLedger") or {"roundId": round_id, "voters": {}, "counts": {}}
+                if ledger.get("roundId") != round_id:
+                    ledger = {"roundId": round_id, "voters": {}, "counts": {}}
+                previous = ledger["voters"].get(voter_id)
+                if previous:
+                    if previous != track_id:
+                        self.send_json({"ok": False, "error": "Ya registraste un voto en esta ronda", "votedTrackId": previous}, 409)
+                        return True
+                    self.send_json({"ok": True, "alreadyVoted": True, "votedTrackId": previous, "voteCounts": ledger["counts"]})
+                    return True
+                if len(ledger["voters"]) >= SYNC_MAX_VOTERS_PER_ROUND:
+                    self.send_json({"ok": False, "error": "La votación alcanzó su límite de participantes"}, 429)
+                    return True
+                ledger["voters"][voter_id] = track_id
+                ledger["counts"][track_id] = int(ledger["counts"].get(track_id, 0)) + 1
+                ent["voteLedger"] = ledger
+                self.send_json({"ok": True, "votedTrackId": track_id, "voteCounts": ledger["counts"]})
+            return True
 
         if path == "/api/sync/room":
             pin = str(data.get("pin") or "")
@@ -297,6 +346,7 @@ class LocalCabinHandler(http.server.BaseHTTPRequestHandler):
                     "hostToken": host_tok,
                     "expiresAt": now_ms + SYNC_TTL_SEC * 1000,
                     "state": {**init_state, "updatedAtMs": init_state.get("updatedAtMs") or now_ms, "serverReceivedAtMs": now_ms},
+                    "voteLedger": {"roundId": str(init_state.get("voteRoundId") or ""), "voters": {}, "counts": {}},
                     "lastSeq": 0,
                     "cmds": [],
                     "fails": 0,
@@ -327,6 +377,10 @@ class LocalCabinHandler(http.server.BaseHTTPRequestHandler):
                     self.send_json({"ok": False, "error": "Token inválido"}, 403)
                     return True
                 ent["expiresAt"] = now_ms + SYNC_TTL_SEC * 1000
+                previous_round = ent["state"].get("voteRoundId")
+                next_round = st.get("voteRoundId")
+                if next_round and next_round != previous_round:
+                    ent["voteLedger"] = {"roundId": next_round, "voters": {}, "counts": {}}
                 ent["state"] = {**st, "updatedAtMs": st.get("updatedAtMs") or now_ms, "serverReceivedAtMs": now_ms}
             self.send_json({"ok": True, "serverNowMs": now_ms})
             return True
@@ -571,9 +625,11 @@ README_LOCAL_TXT = '''NOEL ENP 1 - CABINA LOCAL SIN CONEXION PARA PC
 3. Se abrira tu navegador en http://127.0.0.1:8787/index.html automaticamente.
 4. Para compartir la letra en la misma red Wi-Fi, inicia una sala desde Sincronizacion, elige Red Wi-Fi local y comparte el QR. El codigo publico local es NOELP1.
 5. En el telefono, conecta la misma red Wi-Fi y abre el QR. La vista publica es ligera, muestra la letra y fonetica sincronizadas y no reproduce audio.
-6. Para transmisiones por Internet, usa el modo Nube con el codigo NOEL1 y el Worker preparado en cloudflare-worker/README.md.
-7. No necesitas internet para reproducir en cabina: las pistas Hi-Fi FLAC, 320k, portadas y letras se leen directo del disco duro.
-8. No cierres la ventana negra mientras estes reproduciendo el evento.
+6. En el Bloque 4, si la cabina abre una votacion, el publico puede elegir una de hasta seis canciones; la cabina recibe los conteos y pasa la ganadora a la cola.
+7. La consola remota controla el volumen general y solo muestra volumenes individuales si la cancion tiene pistas separadas.
+8. Para transmisiones por Internet, usa el modo Nube con el codigo NOEL1 y el Worker preparado en cloudflare-worker/README.md.
+9. No necesitas internet para reproducir en cabina: las pistas Hi-Fi FLAC, 320k, portadas y letras se leen directo del disco duro.
+10. No cierres la ventana negra mientras estes reproduciendo el evento.
 
 Proyecto escolar de Francés - ENP 1 "Gabino Barreda" UNAM
 '''

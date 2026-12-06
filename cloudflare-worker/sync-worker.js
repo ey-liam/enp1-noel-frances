@@ -4,6 +4,7 @@ const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
 const PIN_FAIL_WINDOW_MS = 5 * 60 * 1000;
 const PIN_MAX_FAILS = 10;
 const MAX_CMDS = 40;
+const MAX_VOTERS_PER_ROUND = 2000;
 const PUBLIC_ROOM_CODE = "NOEL1";
 
 const ALLOWED_CMDS = new Set([
@@ -178,6 +179,11 @@ export class SyncRoom extends DurableObject {
       serverReceivedAtMs: now,
     });
     this._putJson("cmds", { lastSeq: 0, items: [] });
+    this._putJson("voteLedger", {
+      roundId: String(initialState?.voteRoundId || ""),
+      voters: {},
+      counts: {},
+    });
     this._putJson("rl", { fails: 0, resetAt: now + PIN_FAIL_WINDOW_MS });
     await this._touchTtl();
     return {
@@ -197,11 +203,16 @@ export class SyncRoom extends DurableObject {
     const now = Date.now();
     meta.expiresAt = now + ROOM_TTL_MS;
     this._putJson("meta", meta);
-    this._putJson("state", {
+    const nextState = {
       ...(state && typeof state === "object" ? state : {}),
       updatedAtMs: state?.updatedAtMs || now,
       serverReceivedAtMs: now,
-    });
+    };
+    const previousState = this._getJson("state", {});
+    if (nextState.voteRoundId && nextState.voteRoundId !== previousState.voteRoundId) {
+      this._putJson("voteLedger", { roundId: nextState.voteRoundId, voters: {}, counts: {} });
+    }
+    this._putJson("state", nextState);
     await this._touchTtl();
     return { status: 200, body: { ok: true, serverNowMs: now } };
   }
@@ -215,12 +226,16 @@ export class SyncRoom extends DurableObject {
     }
     const state = this._getJson("state", {});
     const cmds = this._getJson("cmds", { lastSeq: 0, items: [] });
+    const voteLedger = this._getJson("voteLedger", { roundId: "", counts: {} });
+    const voteCounts = voteLedger.roundId === state.voteRoundId ? voteLedger.counts || {} : {};
     return {
       status: 200,
       body: {
         ok: true,
         roomCode: meta.roomCode,
         state,
+        voteRoundId: state.voteRoundId || "",
+        voteCounts,
         lastSeq: cmds.lastSeq || 0,
         serverNowMs: now,
       },
@@ -261,6 +276,39 @@ export class SyncRoom extends DurableObject {
     return { status: 200, body: { ok: true, seq: nextSeq, serverNowMs: now } };
   }
 
+  async castPublicVote(roundId, voterId, trackId) {
+    const state = this._getJson("state", {});
+    if (!state.voteOpen || !roundId || roundId !== state.voteRoundId) {
+      return { status: 409, body: { ok: false, error: "La votación ya terminó" } };
+    }
+    const candidates = Array.isArray(state.voteCandidates) ? state.voteCandidates : [];
+    if (!candidates.some((candidate) => candidate?.trackId === trackId)) {
+      return { status: 400, body: { ok: false, error: "Esa canción no está entre las opciones" } };
+    }
+    if (!/^[A-Za-z0-9_-]{20,80}$/.test(String(voterId || ""))) {
+      return { status: 400, body: { ok: false, error: "Identificador de votante inválido" } };
+    }
+
+    let ledger = this._getJson("voteLedger", { roundId, voters: {}, counts: {} });
+    if (ledger.roundId !== roundId) ledger = { roundId, voters: {}, counts: {} };
+    const previous = ledger.voters?.[voterId];
+    if (previous) {
+      if (previous !== trackId) {
+        return { status: 409, body: { ok: false, error: "Ya registraste un voto en esta ronda", votedTrackId: previous } };
+      }
+      return { status: 200, body: { ok: true, alreadyVoted: true, votedTrackId: previous, voteCounts: ledger.counts || {} } };
+    }
+    if (Object.keys(ledger.voters || {}).length >= MAX_VOTERS_PER_ROUND) {
+      return { status: 429, body: { ok: false, error: "La votación alcanzó su límite de participantes" } };
+    }
+    ledger.voters = ledger.voters || {};
+    ledger.counts = ledger.counts || {};
+    ledger.voters[voterId] = trackId;
+    ledger.counts[trackId] = (Number(ledger.counts[trackId]) || 0) + 1;
+    this._putJson("voteLedger", ledger);
+    return { status: 200, body: { ok: true, votedTrackId: trackId, voteCounts: ledger.counts } };
+  }
+
   async pullCmds(hostToken, sinceSeq = 0) {
     const meta = this._getJson("meta", null);
     if (!meta) return { status: 404, body: { ok: false, error: "Sala no encontrada" } };
@@ -270,12 +318,16 @@ export class SyncRoom extends DurableObject {
     const cmds = this._getJson("cmds", { lastSeq: 0, items: [] });
     const since = Number(sinceSeq) || 0;
     const list = (cmds.items || []).filter((c) => c.seq > since);
+    const state = this._getJson("state", {});
+    const voteLedger = this._getJson("voteLedger", { roundId: "", counts: {} });
     return {
       status: 200,
       body: {
         ok: true,
         commands: list,
         lastSeq: cmds.lastSeq || 0,
+        voteRoundId: state.voteRoundId || "",
+        voteCounts: voteLedger.roundId === state.voteRoundId ? voteLedger.counts || {} : {},
         serverNowMs: Date.now(),
       },
     };
@@ -361,6 +413,25 @@ export default {
       }
       const stub = env.SYNC_ROOM.get(env.SYNC_ROOM.idFromName(room));
       const res = await stub.getState();
+      return jsonRes(res.body, res.status);
+    }
+
+    if (request.method === "POST" && path === "/api/sync/vote") {
+      let data = {};
+      try {
+        data = await request.json();
+      } catch {
+        return jsonRes({ ok: false, error: "JSON inválido" }, 400);
+      }
+      const room = normalizeRoom(data.room);
+      const roundId = String(data.roundId || "").slice(0, 64);
+      const voterId = String(data.voterId || "").slice(0, 80);
+      const trackId = String(data.trackId || "").slice(0, 80);
+      if (!room || !roundId || !voterId || !trackId) {
+        return jsonRes({ ok: false, error: "Faltan los datos del voto" }, 400);
+      }
+      const stub = env.SYNC_ROOM.get(env.SYNC_ROOM.idFromName(room));
+      const res = await stub.castPublicVote(roundId, voterId, trackId);
       return jsonRes(res.body, res.status);
     }
 

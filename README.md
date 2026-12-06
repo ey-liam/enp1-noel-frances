@@ -1,6 +1,6 @@
 # Noël ENP 1 · Festival Navideño
 
-Reproductor web/PWA y cabina local para ensayos, presentación en vivo y lectura sincronizada de letras del Festival Navideño de Francés de la ENP 1. El código local está en **v37**; el sitio público sigue en la versión anterior hasta completar la publicación.
+Reproductor web/PWA y cabina local para ensayos, presentación en vivo y lectura sincronizada de letras del Festival Navideño de Francés de la ENP 1. La fuente local está en **v40**; la revisión en línea confirmó que GitHub Pages aún entrega v36 y el Worker su formato anterior. Sigue [ONLINE_HANDOFF.md](ONLINE_HANDOFF.md) para publicar y resolver la conexión del control remoto.
 
 ## Modos
 
@@ -9,6 +9,7 @@ Reproductor web/PWA y cabina local para ensayos, presentación en vivo y lectura
 - **En vivo:** mezclas automáticas solo en Bloques 4 y 6. Las canciones vocales se reproducen completas. Incluye cola, intermedios configurables, votación del Bloque 4 y cierre final.
 - **Pantalla completa:** letras grandes con avance sincronizado, fonética, ondas de audio opcionales, MIDI, nieve y disco de vinilo. Las pistas visuales no modifican el audio.
 - **Público conectado:** vista ligera para teléfono que cambia automáticamente con la canción del escenario. Muestra letra, fonética, siguiente tema y avance; no reproduce ni controla audio.
+- **Votación del Bloque 4:** al abrirse, el público recibe hasta seis opciones y cada dispositivo puede registrar un voto. La cabina recibe los conteos y pone en primer lugar la canción ganadora.
 - **Cabina local:** reproductor offline con archivos Hi‑Fi desde el disco y sincronización de letras por Wi‑Fi local.
 
 ## Salas para el evento
@@ -38,6 +39,6 @@ Desde el repositorio ejecuta `python scripts/build_local.py`. La salida se crea 
 
 ## Revisiones
 
-- `python scripts/audit_site.py` revisa el catálogo, referencias, IDs y versiones.
+- `python scripts/audit_site.py` revisa catálogo, referencias, imports de JavaScript, IDs HTML, archivos precargados y versiones.
 - `python scripts/build_local.py` valida y regenera la cabina local.
 - Guía para cambios y verificación: [AGENTS.md](AGENTS.md).

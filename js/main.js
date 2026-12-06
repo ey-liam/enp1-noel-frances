@@ -1,13 +1,13 @@
-import { DJController } from "./dj.js?v=37";
-import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=37";
-import { MidiGuideController } from "./midi-guide.js?v=37";
-import { initSnowCanvas } from "./snow.js?v=37";
-import { SyncController } from "./sync.js?v=37";
-import { FullscreenUI } from "./ui-fullscreen.js?v=37";
-import { LiveUI } from "./ui-live.js?v=37";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=37";
-import { SongbookUI } from "./ui-songbook.js?v=37";
-import { VoteUI } from "./ui-vote.js?v=37";
+import { DJController } from "./dj.js?v=40";
+import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=40";
+import { MidiGuideController } from "./midi-guide.js?v=40";
+import { initSnowCanvas } from "./snow.js?v=40";
+import { SyncController } from "./sync.js?v=40";
+import { FullscreenUI } from "./ui-fullscreen.js?v=40";
+import { LiveUI } from "./ui-live.js?v=40";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=40";
+import { SongbookUI } from "./ui-songbook.js?v=40";
+import { VoteUI } from "./ui-vote.js?v=40";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -398,7 +398,7 @@ class NoelApp {
     const cover = this.el.ambientVinylCover;
     if (cover && cover.dataset.trackId !== song.id) {
       cover.dataset.trackId = song.id;
-      cover.src = song.cover ? `./${song.cover}` : "./assets/icons/icon-512.png?v=37";
+      cover.src = song.cover ? `./${song.cover}` : "./assets/icons/icon-512.png?v=40";
     }
     const isPlaying = Boolean(this.engine.activeDeck?.track?.id === song.id && this.engine.activeDeck.isPlaying);
     wrap.classList.toggle("is-spinning", isPlaying);
@@ -742,10 +742,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v37; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v40; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v37");
+        localStorage.setItem("enp1_app_build", "v40");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -880,8 +880,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v37")) {
-        sessionStorage.setItem("enp1_reloaded_v37", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v40")) {
+        sessionStorage.setItem("enp1_reloaded_v40", "1");
         window.location.reload();
       }
     });
@@ -1127,10 +1127,10 @@ class NoelApp {
 
     try {
       const [catResp, phonResp, transResp, storyResp] = await Promise.all([
-        fetch("./data/catalog.json?v=37", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=37", { cache: "no-cache" }).catch(() => null),
-        fetch("./data/translations.json?v=37", { cache: "no-cache" }).catch(() => null),
-        fetch("./data/stories.json?v=37", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=40", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=40", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/translations.json?v=40", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/stories.json?v=40", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();
@@ -1176,7 +1176,10 @@ class NoelApp {
         this.sync?.notifyHostChange?.();
         this.wakeTickLoop();
       };
-      this.dj.onVoteChange = () => this.voteUI.render();
+      this.dj.onVoteChange = () => {
+        this.voteUI.render();
+        this.sync?.notifyHostChange?.();
+      };
 
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
