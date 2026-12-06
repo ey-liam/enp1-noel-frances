@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=30";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=30";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=30";
-import { renderStructuredProgram } from "./program-view.js?v=30";
+import { SPEED_STEPS } from "./engine.js?v=32";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=32";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=32";
+import { renderStructuredProgram } from "./program-view.js?v=32";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -60,6 +60,7 @@ export class PracticeUI {
     this.midiVisVisible = true;
     this._lastMidiSig = "";
     this._lastMidiNotesSig = "";
+    this._lastAutoDrawerSongId = "";
     this._tlCache = {};
 
     this.el = {
@@ -172,8 +173,22 @@ export class PracticeUI {
   }
 
   wire() {
-    if (this.el.toolsDrawer && window.innerWidth > 1024) {
-      this.el.toolsDrawer.open = true;
+    if (this.el.toolsDrawer) {
+      if (window.innerWidth > 1024) this.el.toolsDrawer.open = true;
+      this.el.toolsDrawer.addEventListener("toggle", () => {
+        if (!this.el.toolsDrawer.open) return;
+        requestAnimationFrame(() => {
+          if (this.midiVisVisible && this.midiRoll?.data) {
+            this.midiRoll.ensureSize();
+            this.midiRoll.forceRedraw();
+            this.midiRoll.render(
+              this.app.currentPosition(),
+              performance.now(),
+              Boolean(this.app.engine.activeDeck?.isPlaying)
+            );
+          }
+        });
+      });
     }
     this.el.btnPracticeNext?.addEventListener("click", () => {
       this.app.engine.ensureContext(true);
@@ -737,12 +752,10 @@ export class PracticeUI {
     this.app.engine.ensureContext(true);
     const singleMixOnly = song.stems.length === 1 && song.stems[0].key === "mix";
     if (presetKey === "all" || singleMixOnly) {
-      delete this.app.engine.mixBySong[song.id];
-      this.app.engine.saveSongMix(song, this.app.engine.getSongMix(song));
-      this.app.engine.activeDeck?.applyStemGains();
+      this.app.engine.resetGlobalStemMix();
       this.app.engine.setBackNormalize(false);
       this.renderMixer(song);
-      this.app.showToast("Volumen al 100%");
+      this.app.showToast("Pistas al 100%");
       return;
     }
     const cur = this.app.engine.getSongMix(song);
@@ -959,6 +972,12 @@ export class PracticeUI {
   }
 
   renderMidiGuide(song) {
+    const drawerSub = this.el.toolsDrawer?.querySelector(".pts-sub");
+    if (drawerSub) {
+      const hasActiveMidi = Boolean(song?.midi && !song.midi.maintenance && song.midi.voices?.length);
+      drawerSub.textContent = hasActiveMidi ? "MIDI activo · Velocidad · Bucle" : "Velocidad · Bucle · MIDI · Ficha";
+      drawerSub.classList.toggle("is-midi-ready", hasActiveMidi);
+    }
     const box = this.el.midiGuideBox;
     if (!box) return;
     if (!song?.midi) {
@@ -1000,21 +1019,31 @@ export class PracticeUI {
     if (this.el.btnMidiToggle) {
       this.el.btnMidiToggle.title = "Activar o apagar la guía MIDI de voces y armonías";
     }
+    if (this.el.toolsDrawer && this._lastAutoDrawerSongId !== song.id) {
+      this._lastAutoDrawerSongId = song.id;
+      this.el.toolsDrawer.open = true;
+    }
     mg.loadForTrack(song);
 
     if (this.el.btnMidiVis) {
       this.el.btnMidiVis.setAttribute("aria-pressed", this.midiVisVisible ? "true" : "false");
     }
     this.el.midiRollWrap?.classList.toggle("hidden", !this.midiVisVisible);
+    const drawReadyMidi = () => {
+      if (!this.midiVisVisible || !this.midiRoll?.data) return;
+      this.midiRoll.ensureSize();
+      this.midiRoll.forceRedraw();
+      this.midiRoll.render(
+        this.app.currentPosition(),
+        performance.now(),
+        Boolean(this.app.engine.activeDeck?.isPlaying)
+      );
+    };
     if (mg.currentData && mg.currentData.id === song.id) {
       this.midiRoll?.setData(mg.currentData);
       if (this.midiVisVisible) {
-        this.midiRoll?.forceRedraw();
-        this.midiRoll?.render(
-          this.app.currentPosition(),
-          performance.now(),
-          Boolean(this.app.engine.activeDeck?.isPlaying)
-        );
+        drawReadyMidi();
+        requestAnimationFrame(drawReadyMidi);
       }
     } else {
       this.midiRoll?.setData(null);
@@ -1054,10 +1083,12 @@ export class PracticeUI {
     if (sig !== this._lastMidiSig) {
       this._lastMidiSig = sig;
       this.el.midiVoicesPanel.innerHTML = "";
-      for (const v of song.midi.voices) {
+      song.midi.voices.forEach((v, idx) => {
         const st = vState[v.key] || { enabled: true, gainPct: 100 };
         const isSolo = soloKey === v.key;
         const effectiveOn = soloKey ? isSolo : st.enabled && st.gainPct > 0;
+        const dotColor = getVoiceDotColor(v, idx);
+        const leadDotCls = isLeadVoice(v, idx) ? " is-lead-white" : "";
 
         const row = document.createElement("div");
         row.className = `midi-voice-row${effectiveOn ? "" : " is-off"}`;
@@ -1065,7 +1096,7 @@ export class PracticeUI {
         const pctBar = Math.min(100, (st.gainPct / 150) * 100).toFixed(0);
         row.innerHTML = `
           <button class="midi-voice-toggle" type="button" aria-pressed="${st.enabled ? "true" : "false"}" title="Activar o silenciar ${escapeHtml(v.label)}">
-            <span class="midi-voice-dot" style="background:${escapeHtml(v.color || "#286ba6")}"></span>
+            <span class="midi-voice-dot${leadDotCls}" style="background:${escapeHtml(dotColor)}"></span>
             <span class="midi-voice-name">${escapeHtml(v.label)}</span>
           </button>
           <button class="midi-voice-solo" type="button" aria-pressed="${isSolo ? "true" : "false"}" title="Escuchar solo ${escapeHtml(v.label)}">Solo</button>
@@ -1108,7 +1139,7 @@ export class PracticeUI {
         });
 
         this.el.midiVoicesPanel.appendChild(row);
-      }
+      });
     }
 
     this.updateMidiLiveNotes(this.app.currentPosition());
@@ -1210,7 +1241,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=30`);
+      const resp = await fetch(`./${song.lrc}?v=32`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

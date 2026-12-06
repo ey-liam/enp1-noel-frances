@@ -1,6 +1,6 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=30";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=30";
-import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=30";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=32";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=32";
+import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=32";
 
 export class SongbookUI {
   constructor(app) {
@@ -93,10 +93,11 @@ export class SongbookUI {
     });
 
     this.el.btnFullscreen.addEventListener("click", () => {
+      const preLyrics = Array.isArray(this.lyrics) && this.lyrics.length ? this.lyrics : null;
       if (this.selectedTrack && this.selectedTrack.id !== this.app.dj.currentTrack?.id) {
-        this.app.fullscreenUI.open(this.selectedTrack, this.lyrics);
+        this.app.fullscreenUI.open(this.selectedTrack, preLyrics);
       } else {
-        this.app.fullscreenUI.open();
+        this.app.fullscreenUI.open(null, preLyrics);
       }
     });
   }
@@ -231,7 +232,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=30`);
+      const resp = await fetch(`./${track.lrc}?v=32`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;
@@ -253,33 +254,53 @@ export class SongbookUI {
       phoneticsMap: phonMap,
       lineClass: "lyric-line",
       onSeekLine: (item) => {
-        if (this.app.dj.currentTrack?.id === this.selectedTrack?.id && this.app.engine.activeDeck?.isLoaded()) {
-          this.app.engine.ensureContext(true);
-          this.app.dj.seekActive(item.time);
+        const target = this.selectedTrack;
+        if (!target) return;
+        this.app.engine.ensureContext(true);
+        const offset = this.app.offsetBySong[target.id] || 0;
+        const seekTo = Math.max(0, item.time - offset);
+        if (this.app.dj.currentTrack?.id === target.id && this.app.engine.activeDeck?.isLoaded()) {
+          this.app.dj.seekActive(seekTo);
+          if (!this.app.engine.activeDeck.isPlaying) this.app.dj.playOrResume();
+        } else {
+          this.app.markAudioSession("practice");
+          this.app.dj.selectTrack(target, {
+            autoPlay: true,
+            startAtSec: seekTo,
+            fromGesture: true,
+            resetQueue: true,
+          });
         }
       },
     });
     this.el.reader.innerHTML = "";
     this.el.reader.classList.add("reading-mode");
+    this.el.reader.scrollTop = 0;
     this.el.reader.appendChild(frag);
     this.activeIdx = -1;
-    this.tick(this.app.currentPosition());
+    const sameTrack = this.app.dj.currentTrack?.id === this.selectedTrack.id;
+    this.tick(sameTrack ? this.app.currentPosition() : 0, true);
   }
 
-  tick(posSec) {
+  tick(posSec, forceScroll = false) {
     if (!this.selectedTrack || !this.lyrics.length) return;
-    const sameTrackPlaying =
-      this.app.dj.currentTrack?.id === this.selectedTrack.id &&
-      Boolean(this.app.engine.activeDeck?.isPlaying);
+    const sameTrack = this.app.dj.currentTrack?.id === this.selectedTrack.id;
+    const isPlaying = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
 
-    if (!sameTrackPlaying) {
-      this.el.reader.classList.add("reading-mode");
+    if (!sameTrack || (!isPlaying && posSec <= 0)) {
+      if (this.activeIdx !== -1) {
+        this.activeIdx = -1;
+        this.renderReaderContent();
+      } else {
+        this.el.reader.classList.add("reading-mode");
+      }
       return;
     }
 
     const offset = this.app.offsetBySong[this.selectedTrack.id] || 0;
     this.activeIdx = updateLyricsView(this.el.reader, this.lyrics, posSec + offset, {
-      isPlaying: true,
+      isPlaying,
+      forceScroll,
       prevActiveIdx: this.activeIdx,
       centerRatio: 0.38,
     });

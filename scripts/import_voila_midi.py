@@ -369,7 +369,7 @@ def main():
                 "label": "Voz principal",
                 "short": "Principal",
                 "role": "lead",
-                "color": "#b8243a",
+                "color": "#f4f9ff",
                 "pan": 0.0,
                 "defaultGain": 100,
                 "notes": clean_notes,
@@ -396,7 +396,7 @@ def main():
                 "label": "Voz principal",
                 "short": "Principal",
                 "role": "lead",
-                "color": "#b8243a",
+                "color": "#f4f9ff",
                 "noteCount": len(clean_notes),
             }
         ],

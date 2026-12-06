@@ -52,6 +52,8 @@ AUDIO_MOUNTS = {
 mimetypes.add_type("audio/flac", ".flac")
 mimetypes.add_type("audio/mpeg", ".mp3")
 mimetypes.add_type("audio/midi", ".mid")
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("image/svg+xml", ".svg")
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("application/javascript", ".mjs")
 mimetypes.add_type("application/json", ".json")
@@ -258,6 +260,7 @@ def copy_static_tree():
 
     for sub in (
         "js",
+        os.path.join("assets", "fonts"),
         os.path.join("assets", "icons"),
         os.path.join("assets", "covers"),
         os.path.join("assets", "midi"),

@@ -1,80 +1,72 @@
-import { formatLatinNote } from "./midi-guide.js?v=30";
+import { formatLatinNote } from "./midi-guide.js?v=32";
+
+export const LEAD_WHITE_THEME = {
+  isLead: true,
+  fill: "#e8f4ff",
+  fillBright: "#ffffff",
+  glow: "#ffffff",
+  soft: "rgba(232, 244, 255, 0.30)",
+  upcomingFill: "rgba(242, 249, 255, 0.84)",
+  stroke: "rgba(255, 255, 255, 0.98)",
+  text: "#071933",
+  dotBg: "#ffffff",
+  dotGlow: "#dbeafe",
+  rgb: "236, 246, 255",
+};
 
 export const VOICE_PALETTE = [
   {
-    fill: "#e11d48",
-    fillBright: "#fb7185",
-    glow: "#ff85a1",
-    soft: "rgba(225, 29, 72, 0.30)",
-    stroke: "rgba(255, 138, 165, 0.94)",
-    text: "#fff1f2",
-    rgb: "225, 29, 72",
-  },
-  {
-    fill: "#0ea5e9",
-    fillBright: "#38bdf8",
+    fill: "#38bdf8",
+    fillBright: "#bae6fd",
     glow: "#7dd3fc",
-    soft: "rgba(14, 165, 233, 0.30)",
-    stroke: "rgba(125, 211, 252, 0.94)",
-    text: "#f0f9ff",
-    rgb: "14, 165, 233",
+    soft: "rgba(56, 189, 248, 0.30)",
+    upcomingFill: "rgba(56, 189, 248, 0.56)",
+    stroke: "rgba(186, 230, 253, 0.96)",
+    text: "#f4fbff",
+    dotBg: "#38bdf8",
+    dotGlow: "#7dd3fc",
+    rgb: "56, 189, 248",
   },
   {
-    fill: "#10b981",
-    fillBright: "#34d399",
-    glow: "#6ee7b7",
-    soft: "rgba(16, 185, 129, 0.30)",
-    stroke: "rgba(110, 231, 183, 0.92)",
-    text: "#ecfdf5",
-    rgb: "16, 185, 129",
+    fill: "#2563eb",
+    fillBright: "#60a5fa",
+    glow: "#93c5fd",
+    soft: "rgba(37, 99, 235, 0.30)",
+    upcomingFill: "rgba(37, 99, 235, 0.60)",
+    stroke: "rgba(147, 197, 253, 0.95)",
+    text: "#f4fbff",
+    dotBg: "#2563eb",
+    dotGlow: "#93c5fd",
+    rgb: "37, 99, 235",
   },
   {
-    fill: "#f59e0b",
-    fillBright: "#fbbf24",
-    glow: "#fde68a",
-    soft: "rgba(245, 158, 11, 0.30)",
-    stroke: "rgba(253, 230, 138, 0.92)",
-    text: "#fffbeb",
-    rgb: "245, 158, 11",
+    fill: "#0284c7",
+    fillBright: "#38bdf8",
+    glow: "#bae6fd",
+    soft: "rgba(2, 132, 199, 0.30)",
+    upcomingFill: "rgba(2, 132, 199, 0.58)",
+    stroke: "rgba(186, 230, 253, 0.92)",
+    text: "#f4fbff",
+    dotBg: "#0284c7",
+    dotGlow: "#7dd3fc",
+    rgb: "2, 132, 199",
   },
   {
-    fill: "#8b5cf6",
-    fillBright: "#a78bfa",
-    glow: "#c4b5fd",
-    soft: "rgba(139, 92, 246, 0.30)",
-    stroke: "rgba(196, 181, 253, 0.92)",
-    text: "#f5f3ff",
-    rgb: "139, 92, 246",
+    fill: "#60a5fa",
+    fillBright: "#dbeafe",
+    glow: "#eff6ff",
+    soft: "rgba(96, 165, 250, 0.30)",
+    upcomingFill: "rgba(96, 165, 250, 0.56)",
+    stroke: "rgba(219, 234, 254, 0.94)",
+    text: "#071933",
+    dotBg: "#60a5fa",
+    dotGlow: "#bae6fd",
+    rgb: "96, 165, 250",
   },
 ];
 
-function parseHexRgb(hex) {
-  if (typeof hex !== "string") return null;
-  const m = hex.trim().match(/^#([0-9a-fA-F]{6})$/);
-  if (!m) return null;
-  const v = m[1];
-  return [
-    parseInt(v.slice(0, 2), 16),
-    parseInt(v.slice(2, 4), 16),
-    parseInt(v.slice(4, 6), 16),
-  ];
-}
-
-function rgbHex(rgb) {
-  return (
-    "#" +
-    rgb
-      .map((c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, "0"))
-      .join("")
-  );
-}
-
-function mixRgb(rgb, target, amount) {
-  return [
-    rgb[0] + (target - rgb[0]) * amount,
-    rgb[1] + (target - rgb[1]) * amount,
-    rgb[2] + (target - rgb[2]) * amount,
-  ];
+export function isLeadVoice(voice, idx = 0) {
+  return voice?.role === "lead" || voice?.key === "lead" || (idx === 0 && voice?.role !== "harmony");
 }
 
 function rgbDist(a, b) {
@@ -84,38 +76,30 @@ function rgbDist(a, b) {
   return Math.sqrt(dr * dr + dg * dg + db * db);
 }
 
-function resolveVoiceTheme(voice, idx, usedRgbs) {
-  const custom = parseHexRgb(voice?.color);
-  if (custom) {
-    const lifted = mixRgb(custom, 255, 0.14).map((x) => Math.round(x));
-    const distinct = usedRgbs.every((prev) => rgbDist(lifted, prev) >= 88);
-    if (distinct) {
-      usedRgbs.push(lifted);
-      const bright = mixRgb(lifted, 255, 0.38);
-      const glow = mixRgb(lifted, 255, 0.56);
-      return {
-        fill: rgbHex(lifted),
-        fillBright: rgbHex(bright),
-        glow: rgbHex(glow),
-        soft: `rgba(${lifted[0]}, ${lifted[1]}, ${lifted[2]}, 0.30)`,
-        stroke: `rgba(${Math.round(glow[0])}, ${Math.round(glow[1])}, ${Math.round(glow[2])}, 0.94)`,
-        text: "#f8fafc",
-        rgb: `${lifted[0]}, ${lifted[1]}, ${lifted[2]}`,
-      };
-    }
+export function resolveVoiceTheme(voice, idx, usedRgbs = []) {
+  if (isLeadVoice(voice, idx) && !usedRgbs._leadTaken) {
+    usedRgbs._leadTaken = true;
+    usedRgbs.push([236, 246, 255]);
+    return LEAD_WHITE_THEME;
   }
 
+  const harmBase = Math.max(0, idx - (usedRgbs._leadTaken ? 1 : 0));
   for (let offset = 0; offset < VOICE_PALETTE.length; offset += 1) {
-    const cand = VOICE_PALETTE[(idx + offset) % VOICE_PALETTE.length];
+    const cand = VOICE_PALETTE[(harmBase + offset) % VOICE_PALETTE.length];
     const candRgb = cand.rgb.split(",").map((s) => parseInt(s.trim(), 10));
-    if (usedRgbs.every((prev) => rgbDist(candRgb, prev) >= 88)) {
+    if (usedRgbs.every((prev) => rgbDist(candRgb, prev) >= 48)) {
       usedRgbs.push(candRgb);
       return cand;
     }
   }
-  const fallback = VOICE_PALETTE[idx % VOICE_PALETTE.length];
+  const fallback = VOICE_PALETTE[harmBase % VOICE_PALETTE.length];
   usedRgbs.push(fallback.rgb.split(",").map((s) => parseInt(s.trim(), 10)));
   return fallback;
+}
+
+export function getVoiceDotColor(voice, idx = 0) {
+  if (isLeadVoice(voice, idx)) return LEAD_WHITE_THEME.dotBg;
+  return VOICE_PALETTE[Math.max(0, idx - 1) % VOICE_PALETTE.length].dotBg;
 }
 
 function escapeText(str) {
@@ -259,15 +243,23 @@ export class MidiRollVisualizer {
     const h = Math.max(0, Math.round(rect.height));
     const maxDpr = this.compact || w <= 460 ? 1.5 : 2;
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-    if (w <= 0 || h <= 0) return false;
-    if (w === this.cssWidth && h === this.cssHeight && dpr === this.dpr) {
+    if (w < 80 || h < 24) return false;
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (
+      w === this.cssWidth &&
+      h === this.cssHeight &&
+      dpr === this.dpr &&
+      this.canvas.width === targetW &&
+      this.canvas.height === targetH
+    ) {
       return false;
     }
     this.cssWidth = w;
     this.cssHeight = h;
     this.dpr = dpr;
-    this.canvas.width = Math.round(w * dpr);
-    this.canvas.height = Math.round(h * dpr);
+    this.canvas.width = targetW;
+    this.canvas.height = targetH;
     return true;
   }
 
@@ -328,7 +320,7 @@ export class MidiRollVisualizer {
       btn.style.setProperty("--v-rgb", v.theme.rgb);
       btn.title = `Activar o silenciar ${v.label}`;
       btn.innerHTML = `
-        <span class="midi-vis-dot" style="background:${v.theme.fill};color:${v.theme.glow}"></span>
+        <span class="midi-vis-dot${v.theme.isLead ? " is-lead-white" : ""}" style="background:${v.theme.dotBg || v.theme.fill};color:${v.theme.dotGlow || v.theme.glow}"></span>
         <span class="midi-vis-lbl">${escapeText(v.label)}</span>
       `;
       if (typeof this.onToggleVoice === "function") {
@@ -551,11 +543,11 @@ export class MidiRollVisualizer {
       const s = singing[0];
       cueMode = "singing";
       cueKey = `s1|${s.voice.key}|${s.noteName}`;
-      cueHtml = `<span class="midi-cue-dot" style="background:${s.voice.theme.fill};color:${s.voice.theme.glow}"></span><span>Canta: <strong>${escapeText(s.voice.label)}</strong> · ${escapeText(s.noteName)}</span>`;
+      cueHtml = `<span class="midi-cue-dot${s.voice.theme.isLead ? " is-lead-white" : ""}" style="background:${s.voice.theme.dotBg || s.voice.theme.fill};color:${s.voice.theme.dotGlow || s.voice.theme.glow}"></span><span>Canta: <strong>${escapeText(s.voice.label)}</strong> · ${escapeText(s.noteName)}</span>`;
     } else if (singing.length > 1) {
       cueMode = "singing";
       const dots = singing
-        .map((s) => `<span class="midi-cue-dot" style="background:${s.voice.theme.fill};color:${s.voice.theme.glow}"></span>`)
+        .map((s) => `<span class="midi-cue-dot${s.voice.theme.isLead ? " is-lead-white" : ""}" style="background:${s.voice.theme.dotBg || s.voice.theme.fill};color:${s.voice.theme.dotGlow || s.voice.theme.glow}"></span>`)
         .join("");
       const names = singing.map((s) => `<strong>${escapeText(s.voice.short)}</strong>`).join(" + ");
       const notesTxt = singing.slice(0, 2).map((s) => escapeText(s.noteName)).join(" / ");
@@ -567,12 +559,12 @@ export class MidiRollVisualizer {
         cueMode = "soon";
         const tenth = delta.toFixed(1);
         cueKey = `soon|${nextVoice.key}|${tenth}`;
-        cueHtml = `<span class="midi-cue-dot" style="background:${nextVoice.theme.fill};color:${nextVoice.theme.glow}"></span><span>Entra <strong>${escapeText(nextVoice.label)}</strong> en ${tenth}s</span>`;
+        cueHtml = `<span class="midi-cue-dot${nextVoice.theme.isLead ? " is-lead-white" : ""}" style="background:${nextVoice.theme.dotBg || nextVoice.theme.fill};color:${nextVoice.theme.dotGlow || nextVoice.theme.glow}"></span><span>Entra <strong>${escapeText(nextVoice.label)}</strong> en ${tenth}s</span>`;
       } else {
         cueMode = "idle";
         const clock = fmtShortClock(nextStart);
         cueKey = `wait|${nextVoice.key}|${clock}`;
-        cueHtml = `<span class="midi-cue-dot is-idle" style="background:${nextVoice.theme.fill}"></span><span>Sigue <strong>${escapeText(nextVoice.label)}</strong> en ${clock}</span>`;
+        cueHtml = `<span class="midi-cue-dot is-idle${nextVoice.theme.isLead ? " is-lead-white" : ""}" style="background:${nextVoice.theme.dotBg || nextVoice.theme.fill}"></span><span>Sigue <strong>${escapeText(nextVoice.label)}</strong> en ${clock}</span>`;
       }
     } else if (this.voices.every((v) => this.voiceGainFor(v.key) <= 0)) {
       cueKey = "allmuted";
@@ -632,38 +624,37 @@ export class MidiRollVisualizer {
     // Step particles & ripples before drawing
     this.stepEffects(dtSec);
 
+    const auroraRgb = singing.length ? singing[0].voice.theme.rgb : "86, 178, 232";
     const ctx = this.ctx;
-    ctx.save();
-    ctx.scale(this.dpr, this.dpr);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    try {
+      if (!this.compact) {
+        // Full player keeps its winter backdrop; fullscreen draws notes directly on the page.
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, "#0a172b");
+        bgGrad.addColorStop(0.55, "#112846");
+        bgGrad.addColorStop(1, "#091527");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
 
-    if (!this.compact) {
-      // Full player keeps its winter backdrop; fullscreen draws notes directly on the page.
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-      bgGrad.addColorStop(0, "#0a172b");
-      bgGrad.addColorStop(0.55, "#112846");
-      bgGrad.addColorStop(1, "#091527");
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, w, h);
+        // Subtle winter stars
+        for (let i = 0; i < this.ambientStars.length; i += 1) {
+          const st = this.ambientStars[i];
+          const twinkle = 0.22 + 0.18 * Math.sin(nowMs * 0.0022 + st.phase);
+          ctx.fillStyle = `rgba(216, 236, 255, ${twinkle.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(st.nx * w, st.ny * h, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
-      // Subtle winter stars
-      for (let i = 0; i < this.ambientStars.length; i += 1) {
-        const st = this.ambientStars[i];
-        const twinkle = 0.22 + 0.18 * Math.sin(nowMs * 0.0022 + st.phase);
-        ctx.fillStyle = `rgba(216, 236, 255, ${twinkle.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(st.nx * w, st.ny * h, st.r, 0, Math.PI * 2);
-        ctx.fill();
+        // Playhead aurora wash tinted by singing voice(s)
+        const auroraGrad = ctx.createRadialGradient(playheadX, h * 0.5, 4, playheadX, h * 0.5, w * 0.44);
+        auroraGrad.addColorStop(0, `rgba(${auroraRgb}, ${singing.length ? 0.24 : 0.11})`);
+        auroraGrad.addColorStop(1, "rgba(10, 23, 43, 0)");
+        ctx.fillStyle = auroraGrad;
+        ctx.fillRect(0, 0, w, h);
       }
-
-      // Playhead aurora wash tinted by singing voice(s)
-      const auroraRgb = singing.length ? singing[0].voice.theme.rgb : "86, 178, 232";
-      const auroraGrad = ctx.createRadialGradient(playheadX, h * 0.5, 4, playheadX, h * 0.5, w * 0.44);
-      auroraGrad.addColorStop(0, `rgba(${auroraRgb}, ${singing.length ? 0.24 : 0.11})`);
-      auroraGrad.addColorStop(1, "rgba(10, 23, 43, 0)");
-      ctx.fillStyle = auroraGrad;
-      ctx.fillRect(0, 0, w, h);
-    }
 
     // 2. Horizontal pitch guide lines & left margin labels
     const minIntP = Math.ceil(this.camMin);
@@ -822,9 +813,9 @@ export class MidiRollVisualizer {
             theme,
           });
         } else {
-          ctx.globalAlpha = isPast ? 0.34 : 0.94;
+          ctx.globalAlpha = isPast ? 0.34 : 0.96;
           drawRoundedRect(ctx, x0, y0, drawW, capH, radius);
-          ctx.fillStyle = isPast ? theme.soft : `rgba(${theme.rgb}, 0.42)`;
+          ctx.fillStyle = isPast ? theme.soft : (theme.upcomingFill || `rgba(${theme.rgb}, 0.56)`);
           ctx.fill();
 
           if (!isPast) {
@@ -842,7 +833,7 @@ export class MidiRollVisualizer {
               const clipLeft = Math.max(x0 + 6, 42);
               if (x0 + drawW - clipLeft >= 24) {
                 ctx.fillStyle = theme.text;
-                ctx.font = `700 ${this.compact ? 9 : 10}px "Segoe UI", system-ui, sans-serif`;
+                ctx.font = `700 ${this.compact ? 9 : 10}px "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif`;
                 ctx.textAlign = "left";
                 ctx.textBaseline = "middle";
                 ctx.fillText(formatLatinNote(pitch), Math.max(x0 + 7, clipLeft), cy + 0.5);
@@ -927,7 +918,8 @@ export class MidiRollVisualizer {
       ctx.textBaseline = "middle";
       ctx.fillText(fb.label, bx + 6, by + bh * 0.5 + 0.5);
     }
-
-    ctx.restore();
+    } finally {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
   }
 }

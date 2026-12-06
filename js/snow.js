@@ -48,11 +48,49 @@ export function initSnowCanvas(canvas, getMotionState) {
     }
   }
 
+  // Pre-render an ice-blue 4-point sparkle with soft bloom halo
+  const sparkleSprite = document.createElement("canvas");
+  sparkleSprite.width = 36;
+  sparkleSprite.height = 36;
+  const spCtx = sparkleSprite.getContext("2d");
+  if (spCtx) {
+    const mid = 18;
+    const rad = spCtx.createRadialGradient(mid, mid, 0, mid, mid, 16);
+    rad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    rad.addColorStop(0.28, "rgba(182, 228, 255, 0.55)");
+    rad.addColorStop(1, "rgba(125, 211, 252, 0)");
+    spCtx.fillStyle = rad;
+    spCtx.beginPath();
+    spCtx.arc(mid, mid, 16, 0, Math.PI * 2);
+    spCtx.fill();
+
+    spCtx.fillStyle = "rgba(255, 255, 255, 0.98)";
+    spCtx.beginPath();
+    spCtx.moveTo(mid, 3);
+    spCtx.quadraticCurveTo(mid + 1.5, mid - 1.5, 33, mid);
+    spCtx.quadraticCurveTo(mid + 1.5, mid + 1.5, mid, 33);
+    spCtx.quadraticCurveTo(mid - 1.5, mid + 1.5, 3, mid);
+    spCtx.quadraticCurveTo(mid - 1.5, mid - 1.5, mid, 3);
+    spCtx.closePath();
+    spCtx.fill();
+  }
+
   let width = 0;
   let height = 0;
   let dots = [];
   let crystals = [];
+  let sparkles = [];
   let rafId = null;
+
+  function makeSparkle() {
+    return {
+      x: Math.random() * width,
+      y: Math.random() * height,
+      size: 10 + Math.random() * 14,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.2 + Math.random() * 1.4,
+    };
+  }
 
   function makeDot(randomY = false) {
     return {
@@ -89,12 +127,15 @@ export function initSnowCanvas(canvas, getMotionState) {
     ctx2d.setTransform(1, 0, 0, 1, 0, 0);
 
     const mobile = width <= 900;
-    const dotTarget = mobile ? 14 : 26;
-    const crystalTarget = mobile ? 5 : 9;
+    const dotTarget = mobile ? 14 : 28;
+    const crystalTarget = mobile ? 5 : 10;
+    const sparkleTarget = mobile ? 7 : 15;
     while (dots.length < dotTarget) dots.push(makeDot(true));
     if (dots.length > dotTarget) dots.length = dotTarget;
     while (crystals.length < crystalTarget) crystals.push(makeCrystal(true));
     if (crystals.length > crystalTarget) crystals.length = crystalTarget;
+    while (sparkles.length < sparkleTarget) sparkles.push(makeSparkle());
+    if (sparkles.length > sparkleTarget) sparkles.length = sparkleTarget;
   }
 
   let lastTs = performance.now();
@@ -172,6 +213,17 @@ export function initSnowCanvas(canvas, getMotionState) {
       ctx2d.rotate(c.rot);
       ctx2d.drawImage(sprite, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
       ctx2d.restore();
+    }
+
+    for (let i = 0; i < sparkles.length; i++) {
+      const sp = sparkles[i];
+      sp.phase += dt * sp.speed;
+      const pulse = Math.max(0, Math.sin(sp.phase));
+      const twinkleAlpha = pulse * pulse * 0.78;
+      if (twinkleAlpha < 0.04) continue;
+      const sz = sp.size * (0.75 + 0.35 * pulse);
+      ctx2d.globalAlpha = twinkleAlpha;
+      ctx2d.drawImage(sparkleSprite, sp.x - sz * 0.5, sp.y - sz * 0.5, sz, sz);
     }
     ctx2d.globalAlpha = 1;
 

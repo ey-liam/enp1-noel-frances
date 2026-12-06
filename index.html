@@ -17,12 +17,12 @@
   <title>Noël ENP 1 · Festival Navideño de Francés</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=30" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=30" />
-  <link rel="stylesheet" href="./styles.css?v=30" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=32" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=32" />
+  <link rel="stylesheet" href="./styles.css?v=32" />
   <script>
   (function () {
-    var APP_BUILD = "v30";
+    var APP_BUILD = "v32";
     var LS_KEY = "enp1_app_build";
     var getCookie = function (name) {
       var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -65,13 +65,13 @@
     if (isUpgrade) {
       if ("caches" in window) {
         caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v30"; }).map(function (k) { return caches.delete(k); }));
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v32"; }).map(function (k) { return caches.delete(k); }));
         }).catch(function () {});
       }
       var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v30") === "1"; } catch (e) {}
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v32") === "1"; } catch (e) {}
       if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v30", "1"); } catch (e) {}
+        try { sessionStorage.setItem("enp1_hard_refresh_v32", "1"); } catch (e) {}
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(function (regs) {
             return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
@@ -93,7 +93,7 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png?v=30" alt="Noël ENP 1" width="38" height="38" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=32" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-shimmer">Noël ENP 1</h1>
@@ -126,6 +126,15 @@
       </nav>
 
       <div class="topbar-actions">
+        <button id="btn-open-qr" class="icon-pill qr-pill" type="button" title="Mostrar código QR del Cancionero" aria-label="Mostrar código QR para compartir el Cancionero">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/>
+          </svg>
+          <span>QR</span>
+        </button>
         <button id="btn-open-guide" class="icon-pill guide-pill" type="button" title="Abrir guía de uso" aria-label="Abrir guía rápida de la aplicación">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
@@ -200,7 +209,7 @@
             <div class="sb-reader-lead">
               <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
               <div id="sb-cover-wrap" class="cover-aura sb-cover-wrap">
-                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=30" alt="Portada" width="56" height="56" />
+                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=32" alt="Portada" width="56" height="56" />
               </div>
               <div class="sb-reader-title">
                 <span id="sb-block-badge" class="pill-accent">Programa</span>
@@ -273,7 +282,7 @@
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
             <button id="btn-cover-info" class="cover-wrap cover-aura" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-              <img id="np-cover" src="./assets/icons/icon-512.png?v=30" alt="Portada del álbum" />
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=32" alt="Portada del álbum" />
               <span id="np-order-badge" class="order-badge">#1</span>
             </button>
 
@@ -536,7 +545,7 @@
         <section class="panel live-deck-panel">
           <div class="live-hero">
             <div id="live-cover-wrap" class="cover-aura live-cover-wrap">
-              <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=30" alt="Portada actual" />
+              <img id="live-cover" class="live-cover" src="./assets/icons/icon-512.png?v=32" alt="Portada actual" />
             </div>
             <div class="live-meta">
               <div class="live-badges">
@@ -552,9 +561,9 @@
           <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
             <div class="mix-hud-top">
               <div class="mix-hud-decks">
-                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=32" alt="" />
                 <span class="mix-hud-arrow" aria-hidden="true">→</span>
-                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=32" alt="" />
               </div>
               <div class="mix-hud-text">
                 <strong id="live-mix-pair">Preparando mezcla...</strong>
@@ -669,7 +678,7 @@
             <span class="next-kicker">Siguiente en cabina</span>
             <div class="next-body">
               <div id="live-next-cover-wrap" class="cover-aura next-cover-wrap">
-                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=30" alt="Siguiente tema" />
+                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=32" alt="Siguiente tema" />
               </div>
               <div class="next-info">
                 <strong id="live-next-title">—</strong>
@@ -709,7 +718,7 @@
       <div class="mini-inner">
         <button id="mini-open-player" class="mini-info" type="button">
           <span id="mini-cover-wrap" class="cover-aura mini-cover-wrap">
-            <img id="mini-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
+            <img id="mini-cover" src="./assets/icons/icon-192.png?v=32" alt="" />
           </span>
           <div class="mini-text">
             <strong id="mini-title">—</strong>
@@ -740,22 +749,49 @@
   <!-- Fullscreen Lyrics & Mixer Overlay -->
   <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
     <div class="fs-backdrop">
-      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=30" alt="" />
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=32" alt="" />
       <div class="fs-scrim"></div>
     </div>
 
     <header class="fs-top">
       <div class="fs-track">
         <div id="fs-cover-wrap" class="cover-aura fs-cover-wrap">
-          <img id="fs-cover" src="./assets/icons/icon-512.png?v=30" alt="" />
+          <img id="fs-cover" src="./assets/icons/icon-512.png?v=32" alt="" />
         </div>
-        <div>
+        <div class="fs-track-meta">
           <h2 id="fs-title">—</h2>
           <p id="fs-sub">—</p>
         </div>
       </div>
+
+      <div id="fs-mix-hud" class="fs-mix-hud">
+        <div id="fs-mix-idle" class="fs-mix-idle">
+          <span class="fs-hud-dot" aria-hidden="true"></span>
+          <span id="fs-next-title" class="fs-hud-next">Siguiente: —</span>
+          <span id="fs-mix-countdown" class="fs-hud-pill">—</span>
+          <span id="fs-fx-tag" class="fs-hud-fx">FX: Auto</span>
+        </div>
+        <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
+          <div class="mix-hud-top">
+            <div class="mix-hud-decks">
+              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=32" alt="" />
+              <span class="mix-hud-arrow" aria-hidden="true">→</span>
+              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=32" alt="" />
+            </div>
+            <div class="mix-hud-text">
+              <strong id="fs-mix-pair">Preparando mezcla...</strong>
+              <span id="fs-mix-fx">Efecto al ritmo</span>
+            </div>
+            <span id="fs-mix-beat-led" class="mix-beat-led" aria-hidden="true"></span>
+            <span id="fs-mix-pct" class="mix-hud-pct">0%</span>
+          </div>
+          <div class="mix-hud-track">
+            <div id="fs-mix-fill" class="mix-hud-fill"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="fs-top-actions">
-        <button id="fs-btn-waveform-quick" class="fs-pill fs-wave-quick-btn hidden" type="button" aria-pressed="true" title="Mostrar u ocultar ondas de audio">Ondas</button>
         <details id="fs-options-menu" class="fs-options-menu">
           <summary class="fs-pill fs-options-summary">Opciones</summary>
           <div class="fs-options-panel">
@@ -764,7 +800,7 @@
               <button id="fs-font-down" type="button" title="Reducir tamaño de letra" aria-label="Reducir tamaño de letra">A−</button>
               <button id="fs-font-up" type="button" title="Aumentar tamaño de letra" aria-label="Aumentar tamaño de letra">A+</button>
             </div>
-            <button id="fs-btn-waveform" class="fs-pill hidden" type="button" aria-pressed="true" aria-controls="fs-waveform-stage" title="Mostrar u ocultar ondas de audio">Forma de onda</button>
+            <button id="fs-btn-waveform" class="fs-pill hidden" type="button" aria-pressed="false" aria-controls="fs-waveform-stage" title="Activar o desactivar espectro de audio">Espectro de audio</button>
             <button id="fs-btn-midi-vis" class="fs-pill hidden" type="button" aria-pressed="true" title="Mostrar u ocultar notas MIDI sincronizadas">Notas MIDI</button>
             <button id="fs-btn-phonetics" class="fs-pill hidden" type="button" aria-pressed="false">Fonética</button>
             <button id="fs-btn-interlude" class="fs-pill fs-interlude-pill hidden" type="button">Iniciar intermedio</button>
@@ -776,33 +812,6 @@
       </div>
     </header>
 
-    <div id="fs-mix-hud" class="fs-mix-hud">
-      <div id="fs-mix-idle" class="fs-mix-idle">
-        <span class="fs-hud-dot" aria-hidden="true"></span>
-        <span id="fs-next-title" class="fs-hud-next">Siguiente: —</span>
-        <span id="fs-mix-countdown" class="fs-hud-pill">—</span>
-        <span id="fs-fx-tag" class="fs-hud-fx">FX: Auto</span>
-      </div>
-      <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
-        <div class="mix-hud-top">
-          <div class="mix-hud-decks">
-            <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
-            <span class="mix-hud-arrow" aria-hidden="true">→</span>
-            <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=30" alt="" />
-          </div>
-          <div class="mix-hud-text">
-            <strong id="fs-mix-pair">Preparando mezcla...</strong>
-            <span id="fs-mix-fx">Efecto al ritmo</span>
-          </div>
-          <span id="fs-mix-beat-led" class="mix-beat-led" aria-hidden="true"></span>
-          <span id="fs-mix-pct" class="mix-hud-pct">0%</span>
-        </div>
-        <div class="mix-hud-track">
-          <div id="fs-mix-fill" class="mix-hud-fill"></div>
-        </div>
-      </div>
-    </div>
-
     <div id="fs-practice-block-card" class="fs-practice-block-card hidden" role="region" aria-live="polite" aria-label="Fin de bloque en ensayo">
       <span id="fs-prac-block-msg" class="fs-prac-block-msg">Terminaste este bloque. ¿Continuar al siguiente?</span>
       <div class="fs-prac-block-actions">
@@ -811,11 +820,18 @@
       </div>
     </div>
 
-    <section id="fs-waveform-stage" class="fs-waveform-stage hidden" aria-label="Formas de onda de las pistas">
-      <div id="fs-waveform-legend" class="fs-waveform-legend"></div>
+    <section id="fs-waveform-stage" class="fs-waveform-stage hidden" aria-label="Espectro de audio por pistas">
       <canvas id="fs-waveform-canvas" class="fs-waveform-canvas" aria-hidden="true"></canvas>
       <p id="fs-waveform-status" class="fs-waveform-status hidden" role="status" aria-live="polite"></p>
     </section>
+
+    <details id="fs-waveform-legend-wrap" class="fs-wave-legend-wrap hidden">
+      <summary class="fs-wave-legend-summary" aria-label="Ver colores del espectro de audio">
+        <span class="fs-wave-legend-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Colores</span>
+      </summary>
+      <div id="fs-waveform-legend" class="fs-waveform-legend"></div>
+    </details>
     <div id="fs-lyrics-scroll" class="fs-lyrics-scroll"></div>
     <button id="fs-sync-follow" class="fs-sync-follow hidden" type="button">Seguir letra</button>
 
@@ -933,7 +949,7 @@
       <div class="modal-body">
         <div class="modal-hero">
           <div id="modal-cover-wrap" class="cover-aura modal-cover-wrap">
-            <img id="modal-cover" src="./assets/icons/icon-512.png?v=30" alt="Portada del álbum" />
+            <img id="modal-cover" src="./assets/icons/icon-512.png?v=32" alt="Portada del álbum" />
           </div>
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
@@ -953,14 +969,16 @@
     </div>
   </div>
 
-  <!-- Welcome Interactive Mini-Tutorial Modal -->
+  <!-- Welcome Interactive Multi-Page Tutorial & QR Modal -->
   <div id="guide-modal" class="guide-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-    <div class="guide-sheet">
+    <div id="guide-sheet" class="guide-sheet">
       <div class="guide-hdr">
         <div class="guide-hdr-text">
-          <span class="pill-accent">Guía rápida</span>
-          <h3 id="guide-title">Cómo usar Noël ENP 1</h3>
-          <p class="guide-sub">Todo el programa navideño organizado en tres apartados conectados entre sí.</p>
+          <div class="guide-meta-top">
+            <span id="guide-step-pill" class="pill-accent">Paso 1 de 5</span>
+            <span class="guide-first-hint">Se muestra solo la 1.ª vez · Reábrela arriba en Guía</span>
+          </div>
+          <h3 id="guide-title">Bienvenido a Noël ENP 1</h3>
         </div>
         <button id="btn-close-guide" class="modal-close" type="button" aria-label="Cerrar guía">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -969,62 +987,148 @@
         </button>
       </div>
 
-      <div class="guide-cards">
-        <article class="guide-card">
-          <div class="guide-card-head">
-            <span class="guide-num">1</span>
-            <div>
-              <span class="guide-kicker">Vista principal</span>
-              <h4>Cancionero</h4>
-            </div>
-          </div>
-          <p>Elige cualquier canción o <strong>Intermedio</strong> de la lista para leer la letra sin conexión. Toca los recuadros de <strong>Bloque 4 (Baile)</strong> o <strong>Bloque 6 (Gran Cierre)</strong> para desplegarlos, activa <strong>Fonética</strong> para pronunciar francés e inglés, o abre <strong>Pantalla completa</strong>.</p>
-          <button class="tool-chip guide-go-btn" data-guide-mode="songbook" type="button">Ver Cancionero</button>
-        </article>
-
-        <article class="guide-card">
-          <div class="guide-card-head">
-            <span class="guide-num">2</span>
-            <div>
-              <span class="guide-kicker">Preparación</span>
-              <h4>Ensayo</h4>
-            </div>
-          </div>
-          <p>Practica con <strong>Cantar encima</strong> y <strong>Solo voz guía</strong>, ajusta <strong>Instrumental</strong>, <strong>Fondo</strong> y <strong>Voz</strong>, usa el <strong>Metrónomo</strong> con control de volumen o marca bucles <strong>A–B</strong>. La <strong>Guía MIDI</strong> ya está activa en <strong>Voilà</strong> con notas visuales sincronizadas; las demás voces siguen en mantenimiento.</p>
-          <button class="tool-chip guide-go-btn" data-guide-mode="practice" type="button">Ir a Ensayo</button>
-        </article>
-
-        <article class="guide-card">
-          <div class="guide-card-head">
-            <span class="guide-num">3</span>
-            <div>
-              <span class="guide-kicker">Presentación</span>
-              <h4>En vivo</h4>
-            </div>
-          </div>
-          <p>Elige si quieres poner un <strong>Intermedio opcional</strong> entre bloques (puede ser del repertorio o un archivo MP3 propio) o pasar directo. Los bloques vocales suenan sin mezcla; solo los <strong>Bloques 4 y 6</strong> mezclan al ritmo con <strong>Orden</strong>, <strong>Aleatorio</strong> o <strong>Votación</strong>.</p>
-          <button class="tool-chip guide-go-btn" data-guide-mode="live" type="button">Ir a En vivo</button>
-        </article>
+      <div class="guide-progress-track" aria-hidden="true">
+        <div id="guide-progress-fill" class="guide-progress-fill" style="width:20%"></div>
       </div>
 
-      <div class="guide-tip">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 16v-4" />
-          <path d="M12 8h.01" />
-        </svg>
-        <p>Cuando reproduzcas una canción, la barra inferior rápida te acompaña aunque cambies al Cancionero o a la Cola. Puedes reabrir esta guía cuando quieras tocando <strong>Guía</strong> arriba a la derecha.</p>
-        <p class="guide-keys"><strong>Atajos:</strong> <kbd>Espacio</kbd> reproducir/pausar · <kbd>↑</kbd><kbd>↓</kbd> volumen · <kbd>M</kbd> silencio · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> pista anterior/siguiente.</p>
+      <div id="guide-pages" class="guide-pages">
+        <!-- Page 0: Welcome -->
+        <section class="guide-page is-active" data-guide-page="0" aria-label="Bienvenida">
+          <div class="guide-visual-hero">
+            <img src="./assets/icons/icon-192.png?v=32" alt="" width="64" height="64" class="guide-hero-icon" />
+            <div>
+              <span class="guide-kicker">Festival Navideño de Francés · 8 de diciembre</span>
+              <h4>Todo el repertorio, letras y cabinas en un solo lugar</h4>
+              <p>Diseñado para cantar en vivo desde el patio, ensayar con pistas separadas y seguir la letra sincronizada en computadora, Android o iPhone.</p>
+            </div>
+          </div>
+          <div class="guide-mini-pillars">
+            <div class="guide-pillar">
+              <span class="pillar-badge">1</span>
+              <strong>Cancionero</strong>
+              <span>Para todo el público el día del festival.</span>
+            </div>
+            <div class="guide-pillar">
+              <span class="pillar-badge">2</span>
+              <strong>Ensayo</strong>
+              <span>Sube o baja voz guía, fondo e instrumental.</span>
+            </div>
+            <div class="guide-pillar">
+              <span class="pillar-badge">3</span>
+              <strong>En vivo</strong>
+              <span>Cabina con mezclas B4/B6 e intermedios.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page 1: Cancionero -->
+        <section class="guide-page hidden" data-guide-page="1" aria-label="Cancionero para el público">
+          <div class="guide-feature-split">
+            <div class="guide-feature-copy">
+              <span class="guide-kicker">Para cantar juntos</span>
+              <h4>Cancionero y Fonética al instante</h4>
+              <p>En celular, al tocar cualquier tema se abre directo su letra lista para leer sin internet. Usa <strong>A− / A+</strong> para ajustar tamaño, activa <strong>Fonética</strong> para pronunciar francés fácil o abre <strong>Pantalla completa</strong>.</p>
+              <button class="tool-chip guide-go-btn" data-guide-mode="songbook" type="button">Ir al Cancionero</button>
+            </div>
+            <div class="guide-preview-card" aria-hidden="true">
+              <div class="gp-chip-row">
+                <span class="gp-pill">A− / A+</span>
+                <span class="gp-pill is-on">Fonética</span>
+                <span class="gp-pill">Pantalla completa</span>
+              </div>
+              <div class="gp-lyric-sample">
+                <p class="gp-main">« Vive le vent, vive le vent d'hiver ! »</p>
+                <p class="gp-phon">Viv le van, viv le van di-vér</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page 2: Ensayo -->
+        <section class="guide-page hidden" data-guide-page="2" aria-label="Modo Ensayo">
+          <div class="guide-feature-split">
+            <div class="guide-feature-copy">
+              <span class="guide-kicker">Preparación coral y solistas</span>
+              <h4>Pistas globales, Espectro y Bloques</h4>
+              <p>El volumen que ajustes en <strong>Voz</strong>, <strong>Fondo</strong> o <strong>Instrumental</strong> se mantiene entre canciones mientras ensayas, y vuelve al <strong>100%</strong> cada vez que abres la app.</p>
+              <ul class="guide-bullets">
+                <li><strong>Al terminar cada bloque:</strong> la app pausa y pregunta si deseas avanzar al siguiente.</li>
+                <li><strong>En Pantalla completa → Opciones:</strong> activa el <strong>Espectro de audio</strong> con lectura a la izquierda.</li>
+              </ul>
+              <button class="tool-chip guide-go-btn" data-guide-mode="practice" type="button">Probar en Ensayo</button>
+            </div>
+            <div class="guide-preview-card" aria-hidden="true">
+              <div class="gp-slider-mock"><span>Voz principal</span><i style="--gp-w:25%"></i><b>25%</b></div>
+              <div class="gp-slider-mock"><span>Fondo</span><i style="--gp-w:100%"></i><b>100%</b></div>
+              <div class="gp-slider-mock"><span>Instrumental</span><i style="--gp-w:100%"></i><b>100%</b></div>
+              <span class="gp-note">Se conserva al cambiar de tema en esta sesión</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page 3: En vivo -->
+        <section class="guide-page hidden" data-guide-page="3" aria-label="Cabina En vivo">
+          <div class="guide-feature-split">
+            <div class="guide-feature-copy">
+              <span class="guide-kicker">Operación en el patio</span>
+              <h4>Cabina de Audio e Intermedios</h4>
+              <p>Los bloques vocales (1, 2, 3, 5 y 7) suenan completos y limpios sin mezcla. Solo los bloques de baile y cierre (<strong>Bloque 4 y Bloque 6</strong>) mezclan automáticamente al ritmo.</p>
+              <ul class="guide-bullets">
+                <li><strong>Intermedio opcional:</strong> pon un intermedio del programa, carga tu propio MP3 o sáltalo directo.</li>
+                <li><strong>Bloque 4:</strong> cambia entre <em>Orden</em>, <em>Aleatorio</em> o <em>Votación</em> en vivo.</li>
+              </ul>
+              <button class="tool-chip guide-go-btn" data-guide-mode="live" type="button">Abrir En vivo</button>
+            </div>
+            <div class="guide-preview-card gp-dark" aria-hidden="true">
+              <div class="gp-chip-row">
+                <span class="gp-pill is-blue">B4 y B6: Mezcla DJ</span>
+                <span class="gp-pill">Vocales: Sin mezcla</span>
+              </div>
+              <p class="gp-live-keys">Atajos PC: <kbd>Espacio</kbd> Play · <kbd>↑</kbd><kbd>↓</kbd> Vol · <kbd>M</kbd> Silencio</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page 4: QR Cancionero -->
+        <section class="guide-page hidden" data-guide-page="4" aria-label="Código QR del Cancionero">
+          <div class="guide-qr-stage">
+            <div class="guide-qr-frame">
+              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=32" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
+            </div>
+            <div class="guide-qr-copy">
+              <span class="pill-accent">Para el público · 8 de diciembre</span>
+              <h4>Escanea para seguir las letras en vivo</h4>
+              <p>Comparte este código QR el día del festival para que estudiantes y asistentes abran directo el <strong>Cancionero</strong> en su teléfono y cantemos todos al mismo tiempo.</p>
+              <div class="guide-qr-actions">
+                <button id="btn-copy-qr-link" class="tool-chip" type="button">Copiar enlace</button>
+                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=32" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
+              </div>
+              <p class="guide-qr-url">https://ey-liam.github.io/enp1-noel-frances/?mode=songbook&amp;noguide=1</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="guide-dots" role="tablist" aria-label="Páginas de la guía">
+        <button class="guide-dot active" data-guide-dot="0" type="button" aria-label="Paso 1: Bienvenida" aria-selected="true"></button>
+        <button class="guide-dot" data-guide-dot="1" type="button" aria-label="Paso 2: Cancionero" aria-selected="false"></button>
+        <button class="guide-dot" data-guide-dot="2" type="button" aria-label="Paso 3: Ensayo" aria-selected="false"></button>
+        <button class="guide-dot" data-guide-dot="3" type="button" aria-label="Paso 4: En vivo" aria-selected="false"></button>
+        <button class="guide-dot" data-guide-dot="4" type="button" aria-label="Paso 5: QR Cancionero" aria-selected="false"></button>
       </div>
 
       <div class="guide-footer">
-        <button id="btn-guide-start" class="btn-primary-pill" type="button">Entendido, ver Cancionero</button>
+        <button id="btn-guide-prev" class="tool-chip hidden" type="button">← Anterior</button>
+        <div class="guide-footer-right">
+          <button id="btn-guide-next" class="btn-primary-pill" type="button">Siguiente →</button>
+          <button id="btn-guide-start" class="btn-primary-pill hidden" type="button">¡Empezar!</button>
+        </div>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=30"></script>
+  <script type="module" src="./js/main.js?v=32"></script>
 </body>
 </html>

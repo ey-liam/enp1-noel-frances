@@ -264,7 +264,12 @@ export function updateLyricsView(container, lyrics, adjSec, options = {}) {
         const tRect = targetNode.getBoundingClientRect();
         const delta = (tRect.top - cRect.top) - container.clientHeight * centerRatio + tRect.height * 0.5;
         const dest = Math.max(0, container.scrollTop + delta);
-        container.scrollTo({ top: dest, behavior: forceScroll ? "auto" : "smooth" });
+        if (forceScroll) {
+          container.scrollTo({ top: dest, behavior: "instant" });
+          if (Math.abs(container.scrollTop - dest) > 2) container.scrollTop = dest;
+        } else {
+          container.scrollTo({ top: dest, behavior: "smooth" });
+        }
       }
     }
   }

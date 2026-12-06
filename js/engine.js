@@ -1516,7 +1516,16 @@ export class AudioEngine {
     this.masterVolume = Number.isFinite(savedMasterVol) ? Math.max(0, Math.min(1, savedMasterVol / 100)) : 1;
     this.masterMuted = loadSimpleStorage("enp1_noel_master_muted_v1") === "1";
     this.playbackRate = 1.0;
-    this.mixBySong = loadJsonStorage(STORAGE_MIX_KEY, {});
+    try {
+      localStorage.removeItem(STORAGE_MIX_KEY);
+    } catch {}
+    this.globalStemMix = {
+      inst: { enabled: true, gainPct: 100 },
+      back: { enabled: true, gainPct: 100 },
+      lead: { enabled: true, gainPct: 100 },
+      mix: { enabled: true, gainPct: 100 },
+    };
+    this.mixBySong = {};
 
     this.transition = null;
     this.transGen = 0;
@@ -1632,7 +1641,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=30")
+      .addModule("./js/timestretch-worklet.js?v=32")
       .then(() => {
         this.workletReady = true;
         return true;
@@ -1645,10 +1654,10 @@ export class AudioEngine {
   }
 
   getSongMix(song) {
-    const saved = this.mixBySong[song.id] || {};
+    const stems = song?.stems || [];
     const mix = {};
-    for (const st of song.stems) {
-      const cur = saved[st.key];
+    for (const st of stems) {
+      const cur = this.globalStemMix?.[st.key];
       mix[st.key] = {
         gainPct: Number.isFinite(cur?.gainPct) ? Math.max(0, Math.min(100, cur.gainPct)) : 100,
         enabled: typeof cur?.enabled === "boolean" ? cur.enabled : true,
@@ -1658,8 +1667,30 @@ export class AudioEngine {
   }
 
   saveSongMix(song, mix) {
-    this.mixBySong[song.id] = mix;
-    saveJsonStorage(STORAGE_MIX_KEY, this.mixBySong);
+    if (!mix) return;
+    if (!this.globalStemMix) this.globalStemMix = {};
+    for (const [key, val] of Object.entries(mix)) {
+      if (!val || typeof val !== "object") continue;
+      this.globalStemMix[key] = {
+        gainPct: Number.isFinite(val.gainPct) ? Math.max(0, Math.min(100, Math.round(val.gainPct))) : 100,
+        enabled: typeof val.enabled === "boolean" ? val.enabled : true,
+      };
+    }
+    for (const deck of this.decks.values()) {
+      if (!deck.disposed) deck.applyStemGains();
+    }
+  }
+
+  resetGlobalStemMix() {
+    this.globalStemMix = {
+      inst: { enabled: true, gainPct: 100 },
+      back: { enabled: true, gainPct: 100 },
+      lead: { enabled: true, gainPct: 100 },
+      mix: { enabled: true, gainPct: 100 },
+    };
+    for (const deck of this.decks.values()) {
+      if (!deck.disposed) deck.applyStemGains();
+    }
   }
 
   getEffectiveStemGain(song, stemKey) {

@@ -1,4 +1,4 @@
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=30";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=32";
 
 export function buildInterludePlanMap(catalog) {
   const byAfter = new Map();

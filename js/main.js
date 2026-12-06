@@ -1,18 +1,20 @@
-import { DJController } from "./dj.js?v=30";
-import { AudioEngine, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=30";
-import { MidiGuideController } from "./midi-guide.js?v=30";
-import { initSnowCanvas } from "./snow.js?v=30";
-import { FullscreenUI } from "./ui-fullscreen.js?v=30";
-import { LiveUI } from "./ui-live.js?v=30";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=30";
-import { SongbookUI } from "./ui-songbook.js?v=30";
-import { VoteUI } from "./ui-vote.js?v=30";
+import { DJController } from "./dj.js?v=32";
+import { AudioEngine, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=32";
+import { MidiGuideController } from "./midi-guide.js?v=32";
+import { initSnowCanvas } from "./snow.js?v=32";
+import { FullscreenUI } from "./ui-fullscreen.js?v=32";
+import { LiveUI } from "./ui-live.js?v=32";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=32";
+import { SongbookUI } from "./ui-songbook.js?v=32";
+import { VoteUI } from "./ui-vote.js?v=32";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
 const STORAGE_BANNER_KEY = "enp1_noel_ios_banner_dismissed";
 const STORAGE_APP_MODE_KEY = "enp1_noel_app_mode_v1";
 const STORAGE_LYRIC_SIZE_KEY = "enp1_noel_lyric_size_v1";
+const STORAGE_GUIDE_SEEN_KEY = "enp1_noel_guide_seen_v1";
+const SONGBOOK_SHARE_URL = "https://ey-liam.github.io/enp1-noel-frances/?mode=songbook&noguide=1";
 
 const isStandalone =
   window.matchMedia("(display-mode: standalone)").matches ||
@@ -33,9 +35,11 @@ class NoelApp {
     this.midiGuide.onChange = () => {
       if (this.dj?.currentTrack) {
         this.practiceUI?.renderMidiGuide?.(this.dj.currentTrack);
-        if (this.fullscreenUI?.isOpen) this.fullscreenUI.renderMidiBar?.(this.fullscreenUI.displayedSong());
-        this.wakeTickLoop();
       }
+      if (this.fullscreenUI?.isOpen) {
+        this.fullscreenUI.renderMidiBar?.(this.fullscreenUI.displayedSong());
+      }
+      this.wakeTickLoop();
     };
 
     this.offsetBySong = loadJsonStorage(STORAGE_OFFSET_KEY, {});
@@ -50,6 +54,7 @@ class NoelApp {
     this._lastIdleUiMs = 0;
     this._rafId = null;
     this._miniCache = {};
+    this.guidePageIdx = 0;
 
     this.el = {
       snowCanvas: document.getElementById("snow-canvas"),
@@ -58,6 +63,7 @@ class NoelApp {
       viewSongbook: document.getElementById("view-songbook"),
       viewPractice: document.getElementById("view-practice"),
       viewLive: document.getElementById("view-live"),
+      btnOpenQr: document.getElementById("btn-open-qr"),
       btnOpenGuide: document.getElementById("btn-open-guide"),
       btnIosTip: document.getElementById("btn-ios-tip"),
       btnForceRefresh: document.getElementById("btn-force-refresh"),
@@ -77,8 +83,18 @@ class NoelApp {
       miniNext: document.getElementById("mini-next"),
       miniFullscreen: document.getElementById("mini-fullscreen"),
       guideModal: document.getElementById("guide-modal"),
+      guideSheet: document.getElementById("guide-sheet"),
+      guideTitle: document.getElementById("guide-title"),
+      guideStepPill: document.getElementById("guide-step-pill"),
+      guideProgressFill: document.getElementById("guide-progress-fill"),
+      guidePagesWrap: document.getElementById("guide-pages"),
+      guidePages: Array.from(document.querySelectorAll("[data-guide-page]")),
+      guideDots: Array.from(document.querySelectorAll("[data-guide-dot]")),
       btnCloseGuide: document.getElementById("btn-close-guide"),
+      btnGuidePrev: document.getElementById("btn-guide-prev"),
+      btnGuideNext: document.getElementById("btn-guide-next"),
       btnGuideStart: document.getElementById("btn-guide-start"),
+      btnCopyQrLink: document.getElementById("btn-copy-qr-link"),
       guideModeBtns: Array.from(document.querySelectorAll("[data-guide-mode]")),
       metaModal: document.getElementById("meta-modal"),
       btnCloseMeta: document.getElementById("btn-close-meta"),
@@ -338,12 +354,54 @@ class NoelApp {
     this.wakeTickLoop();
   }
 
-  openGuideModal() {
+  setGuidePage(index) {
+    const pages = this.el.guidePages || [];
+    if (!pages.length) return;
+    const total = pages.length;
+    const clamped = Math.max(0, Math.min(total - 1, Number(index) || 0));
+    this.guidePageIdx = clamped;
+
+    pages.forEach((pg, i) => {
+      const act = i === clamped;
+      pg.classList.toggle("hidden", !act);
+      pg.classList.toggle("is-active", act);
+    });
+    this.el.guideDots?.forEach((dot, i) => {
+      const act = i === clamped;
+      dot.classList.toggle("active", act);
+      dot.setAttribute("aria-selected", act ? "true" : "false");
+    });
+    const GUIDE_PAGE_TITLES = [
+      "Bienvenido a Noël ENP 1",
+      "Cancionero y pronunciación",
+      "Ensayo multipista y guía MIDI",
+      "Cabina en vivo y pantalla completa",
+      "Código QR del Cancionero",
+    ];
+    if (this.el.guideTitle) {
+      this.el.guideTitle.textContent = GUIDE_PAGE_TITLES[clamped] || GUIDE_PAGE_TITLES[0];
+    }
+    if (this.el.guideStepPill) {
+      this.el.guideStepPill.textContent = `Paso ${clamped + 1} de ${total}`;
+    }
+    if (this.el.guideProgressFill) {
+      this.el.guideProgressFill.style.width = `${Math.round(((clamped + 1) / total) * 100)}%`;
+    }
+    const isFirst = clamped === 0;
+    const isLast = clamped === total - 1;
+    this.el.btnGuidePrev?.classList.toggle("hidden", isFirst);
+    this.el.btnGuideNext?.classList.toggle("hidden", isLast);
+    this.el.btnGuideStart?.classList.toggle("hidden", !isLast);
+  }
+
+  openGuideModal(startPage = 0) {
+    this.setGuidePage(startPage);
     this.el.guideModal?.classList.remove("hidden");
   }
 
   closeGuideModal() {
     this.el.guideModal?.classList.add("hidden");
+    saveSimpleStorage(STORAGE_GUIDE_SEEN_KEY, "1");
   }
 
   openMetadataModal() {
@@ -478,9 +536,55 @@ class NoelApp {
       b.addEventListener("click", () => this.setAppMode(b.dataset.mode))
     );
 
-    this.el.btnOpenGuide?.addEventListener("click", () => this.openGuideModal());
+    this.el.btnOpenGuide?.addEventListener("click", () => this.openGuideModal(0));
+    this.el.btnOpenQr?.addEventListener("click", () => this.openGuideModal(4));
     this.el.btnCloseGuide?.addEventListener("click", () => this.closeGuideModal());
     this.el.btnGuideStart?.addEventListener("click", () => this.closeGuideModal());
+    this.el.btnGuidePrev?.addEventListener("click", () => this.setGuidePage(this.guidePageIdx - 1));
+    this.el.btnGuideNext?.addEventListener("click", () => this.setGuidePage(this.guidePageIdx + 1));
+    this.el.guideDots?.forEach((dot) =>
+      dot.addEventListener("click", () => this.setGuidePage(Number(dot.dataset.guideDot || 0)))
+    );
+    this.el.btnCopyQrLink?.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(SONGBOOK_SHARE_URL);
+        } else {
+          const tmp = document.createElement("textarea");
+          tmp.value = SONGBOOK_SHARE_URL;
+          tmp.setAttribute("readonly", "");
+          tmp.style.position = "fixed";
+          tmp.style.opacity = "0";
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand("copy");
+          tmp.remove();
+        }
+        this.showToast("Enlace del Cancionero copiado");
+      } catch {
+        this.showToast("Comparte: " + SONGBOOK_SHARE_URL);
+      }
+    });
+    if (this.el.guidePagesWrap) {
+      let swipeX = null;
+      let swipeY = null;
+      this.el.guidePagesWrap.addEventListener("touchstart", (ev) => {
+        if (ev.touches.length === 1) {
+          swipeX = ev.touches[0].clientX;
+          swipeY = ev.touches[0].clientY;
+        }
+      }, { passive: true });
+      this.el.guidePagesWrap.addEventListener("touchend", (ev) => {
+        if (swipeX === null || !ev.changedTouches.length) return;
+        const dx = ev.changedTouches[0].clientX - swipeX;
+        const dy = ev.changedTouches[0].clientY - swipeY;
+        swipeX = null;
+        swipeY = null;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          this.setGuidePage(dx < 0 ? this.guidePageIdx + 1 : this.guidePageIdx - 1);
+        }
+      }, { passive: true });
+    }
     this.el.guideModal?.addEventListener("click", (e) => {
       if (e.target === this.el.guideModal) this.closeGuideModal();
     });
@@ -530,10 +634,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v30; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v32; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v30");
+        localStorage.setItem("enp1_app_build", "v32");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -633,6 +737,13 @@ class NoelApp {
       } else if (e.shiftKey && e.code === "ArrowRight") {
         e.preventDefault();
         this.skipNext();
+      } else if (
+        this.el.guideModal &&
+        !this.el.guideModal.classList.contains("hidden") &&
+        (e.code === "ArrowLeft" || e.code === "ArrowRight")
+      ) {
+        e.preventDefault();
+        this.setGuidePage(this.guidePageIdx + (e.code === "ArrowRight" ? 1 : -1));
       } else if (e.code === "ArrowLeft" && this.dj?.mode !== "songbook") {
         this.dj.seekActive(Math.max(0, this.currentPosition() - 5));
       } else if (e.code === "ArrowRight" && this.dj?.mode !== "songbook") {
@@ -645,8 +756,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v30")) {
-        sessionStorage.setItem("enp1_reloaded_v30", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v32")) {
+        sessionStorage.setItem("enp1_reloaded_v32", "1");
         window.location.reload();
       }
     });
@@ -740,8 +851,11 @@ class NoelApp {
       },
       openVote: () => this.dj.openVote(),
       closeGuide: () => this.closeGuideModal(),
-      openGuide: () => this.openGuideModal(),
+      openGuide: (p = 0) => this.openGuideModal(p),
+      setGuidePage: (p = 0) => this.setGuidePage(p),
+      guidePage: () => this.guidePageIdx,
       guideOpen: () => Boolean(this.el.guideModal && !this.el.guideModal.classList.contains("hidden")),
+      globalStemMix: () => this.engine.globalStemMix,
       setVoteSeconds: (n) => {
         this.dj.voteSeconds = Math.max(1, Number(n));
         if (this.dj.voteOpen) this.dj.voteRemaining = this.dj.voteSeconds;
@@ -864,8 +978,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json?v=30", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=30", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=32", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=32", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();
@@ -929,9 +1043,9 @@ class NoelApp {
         await this.ensureInitialAudioLoaded();
       }
 
-      // Open interactive welcome tutorial modal every time the site loads
-      if (params.get("noguide") !== "1") {
-        this.openGuideModal();
+      // Open interactive tutorial ONLY on the very first visit
+      if (params.get("noguide") !== "1" && loadSimpleStorage(STORAGE_GUIDE_SEEN_KEY) !== "1") {
+        this.openGuideModal(0);
       }
 
       this.wakeTickLoop();

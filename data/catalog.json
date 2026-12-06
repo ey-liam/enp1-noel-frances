@@ -1,5 +1,5 @@
 {
-  "version": 30,
+  "version": 32,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
   "eventDate": "Martes 8 de diciembre",
   "blocks": [
@@ -962,7 +962,7 @@
             "label": "Voz principal",
             "short": "Principal",
             "role": "lead",
-            "color": "#b8243a",
+            "color": "#f4f9ff",
             "noteCount": 525
           }
         ]

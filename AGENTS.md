@@ -22,9 +22,9 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 ## 2. Estructura del proyecto (`enp1-noel-frances`)
 
 - `index.html` — Shell único de la app (3 vistas: Cancionero `#view-songbook`, Ensayo `#view-practice`, En vivo `#view-live`, más mini-player, pantalla completa y modales `#guide-modal` / `#meta-modal`).
-- `styles.css` — Hoja de estilos completa (paleta unificada azul noche / blanco nieve / azul hielo `V30`, arquitectura responsive para PC/tablet/Android/iPhone, sin auto-zoom en iOS Safari, lectores táctiles y forma de onda superpuesta y desplazable detrás de la letra).
-- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v30"`). Cache-first para portadas/íconos; network-first (`no-cache`) para HTML, CSS, JS, JSON y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
-- `data/catalog.json` — Fuente de verdad del evento (`version: 30`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
+- `styles.css` — Hoja de estilos completa (`Fraunces` + `Plus Jakarta Sans` locales, paleta azul noche / blanco nieve / azul hielo `V32`, arquitectura responsive PC/tablet/Android/iPhone, espectro lateral con desvanecido bajo la letra y leyenda en esquina, bloom en portadas, letras y fonéticas).
+- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v32"`). Cache-first para portadas, íconos, QR y fuentes `.woff2`; network-first (`no-cache`) para HTML, CSS, JS, JSON y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
+- `data/catalog.json` — Fuente de verdad del evento (`version: 32`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
 - `data/phonetics.json` — Mapa de pronunciación fonética por canción.
 - `data/lyrics/*.lrc` — Letras sincronizadas (con soporte palabra por palabra).
 - `data/midi/05-voila.json` — Datos del visualizador/guía MIDI activo únicamente para `05-voila` (el resto de canciones principales tienen `midi.maintenance: true`).
@@ -103,13 +103,14 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 
 ---
 
-## 6. Estado actual (`v30`)
+## 6. Estado actual (`v32`)
 
-- **Versión fuente actual:** `v30` en HTML, módulos, catálogo, manifiesto y service worker.
-- **Ondas encimadas y desplazables:** en Pantalla completa (`js/ui-fullscreen.js` + `js/engine.js`), las pistas `inst`, `back` y `lead` se dibujan superpuestas sobre un mismo eje horizontal central detrás de la letra y avanzan en tiempo real siguiendo el cabezal de reproducción.
+- **Versión fuente actual:** `v32` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Fix Voilà móvil/PC, Letras y MIDI:** corregido `ReferenceError: auroraRgb` en `js/midi-visualizer.js`, reproducción/carga de `customSong` en Cancionero → Pantalla completa (`js/ui-fullscreen.js`, `js/ui-songbook.js`, `js/main.js`), salto instantáneo al centrar letra (`js/lyrics.js`), autoapertura de `#practice-tools-drawer` para canciones con MIDI activo (`js/ui-practice.js`), eliminado `overflow: visible` conflictivo en `#panel-lyrics` móvil (`styles.css`), notas MIDI en **blanco** (voz principal) y **azules** (segundas voces), más leyenda móvil sin traslapes y pulso/bloom en espectro, portadas, letras y fonéticas.
+- **Espectro de audio y cabecera:** botón único `Espectro de audio` en **Opciones**; al activarse alinea la letra a la izquierda y muestra el espectro superpuesto avanzando hacia el cabezal derecho con máscara de desvanecido suave y leyenda inferior derecha (desplegable en celular). Título más grande en PC con **Siguiente canción** junto a él.
+- **Control global de pistas por sesión:** `AudioEngine.globalStemMix` mantiene el volumen de cada pista (`inst`, `back`, `lead`, `mix`) entre canciones durante la sesión y arranca al `100%` en cada nueva apertura.
+- **Fuentes offline, Guía paginada y QR:** fuentes locales `Fraunces` y `Plus Jakarta Sans` (`assets/fonts/`), partículas con destellos (`js/snow.js`), bloom invernal, guía interactiva de 5 páginas que solo abre sola la 1.ª vez (`enp1_noel_guide_seen_v1`) y código QR real del Cancionero (`assets/icons/qr-cancionero.svg` / `.png`).
 - **Fin de bloque en Ensayo:** al terminar la última canción de un bloque en `practice`, `DJController.handleNaturalEnd` pausa y muestra `#practice-next-block-card` (y `#fs-practice-block-card` en pantalla completa) para confirmar el salto al siguiente bloque.
-- **Interfaz reestructurada (PC, Android e iPhone):** topbar centrada en PC, filtros horizontales deslizables y sin auto-zoom (`16px`) en iOS Safari, cajón `#practice-tools-drawer` para herramientas secundarias, control de volumen integrado en `.fs-quick-row` y popovers mutuamente excluyentes en Pantalla completa.
 - **Datos del evento:** 7 bloques y 45 canciones; `07-ces-mots-stupides` y `11-navidad-esquina` eliminadas; `06-la-vie-en-rose` queda como única canción final en Bloque 7 (`Cierre Final`).
 - **Mezclas:** automáticas únicamente en Bloques 4 y 6 (`transition.allowMix: true`); bloques vocales (`1, 2, 3, 5, 7`) reproducen íntegros sin mezcla.
-- **Intermedios opcionales:** switch global `Intermedios`, botón `Sin intermedio → BN`, selector de intermedios o canciones del repertorio, y botón `Elegir MP3` para cargar audio MP3 local sin FLAC.
-- **Tamaño:** el audio incluido pesa ~773.6 MB (`68` MP3 + `26` FLAC), con ~778 MB en total bajo el límite de 1 GB de GitHub Pages.
+- **Tamaño:** el audio incluido pesa ~773.6 MB (`68` MP3 + `26` FLAC), manteniendo el sitio publicado por debajo del límite de 1 GB de GitHub Pages.

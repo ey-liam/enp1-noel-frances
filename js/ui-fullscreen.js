@@ -1,8 +1,8 @@
-import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=30";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=30";
-import { MidiRollVisualizer } from "./midi-visualizer.js?v=30";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=30";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=30";
+import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=32";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=32";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=32";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=32";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=32";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 
@@ -28,7 +28,7 @@ export class FullscreenUI {
     this.isScrubbing = false;
     this.scrubOffset = 0;
     this.midiVisVisible = true;
-    this.waveformPref = loadSimpleStorage(STORAGE_FS_WAVE_KEY) !== "0";
+    this.waveformPref = loadSimpleStorage(STORAGE_FS_WAVE_KEY) === "1";
     this.waveformVisible = this.waveformPref;
     this.waveformKeys = [];
     this.waveformDeck = null;
@@ -49,9 +49,9 @@ export class FullscreenUI {
       optionsMenu: document.getElementById("fs-options-menu"),
       volumeMenu: document.getElementById("fs-volume-menu"),
       btnWaveform: document.getElementById("fs-btn-waveform"),
-      btnWaveformQuick: document.getElementById("fs-btn-waveform-quick"),
       waveformStage: document.getElementById("fs-waveform-stage"),
       waveformCanvas: document.getElementById("fs-waveform-canvas"),
+      legendWrap: document.getElementById("fs-waveform-legend-wrap"),
       waveformLegend: document.getElementById("fs-waveform-legend"),
       waveformStatus: document.getElementById("fs-waveform-status"),
       btnPhonetics: document.getElementById("fs-btn-phonetics"),
@@ -135,7 +135,6 @@ export class FullscreenUI {
       this.syncMidiVisualizer(this.displayedSong());
     });
     this.el.btnWaveform?.addEventListener("click", () => this.toggleWaveform());
-    this.el.btnWaveformQuick?.addEventListener("click", () => this.toggleWaveform());
     this.el.btnPhonetics.addEventListener("click", () => {
       this.bumpIdle();
       this.app.togglePhonetics();
@@ -171,9 +170,16 @@ export class FullscreenUI {
       }
       this.bumpIdle();
     });
-    this.el.btnPlay.addEventListener("click", () => {
+    this.el.btnPlay.addEventListener("click", async () => {
       this.bumpIdle();
       this.app.engine.ensureContext(true);
+      if (this.customSong && this.app.dj.currentTrack?.id !== this.customSong.id) {
+        const target = this.customSong;
+        this.customSong = null;
+        this.app.markAudioSession("practice");
+        await this.app.dj.selectTrack(target, { autoPlay: true, fromGesture: true, resetQueue: true });
+        return;
+      }
       this.app.dj.playOrResume();
     });
     this.el.btnPrev.addEventListener("click", () => {
@@ -235,6 +241,9 @@ export class FullscreenUI {
       }
       if (this.el.volumeMenu?.open && !e.target.closest("#fs-volume-menu")) {
         this.closeVolumeMenu();
+      }
+      if (this.el.legendWrap?.open && !e.target.closest("#fs-waveform-legend-wrap")) {
+        this.el.legendWrap.open = false;
       }
       this.bumpIdle();
     }, { passive: true });
@@ -316,6 +325,15 @@ export class FullscreenUI {
       const song = this.displayedSong();
       if (song && this.app.dj.currentTrack?.id === song.id) {
         this.app.dj.seekActive(this.scrubOffset);
+      } else if (song && this.customSong && this.app.dj.currentTrack?.id !== song.id) {
+        this.customSong = null;
+        this.app.markAudioSession("practice");
+        this.app.dj.selectTrack(song, {
+          autoPlay: true,
+          startAtSec: this.scrubOffset,
+          fromGesture: true,
+          resetQueue: true,
+        });
       }
       this.bumpIdle();
     };
@@ -344,6 +362,7 @@ export class FullscreenUI {
       this.drawerOpen ||
       this.el.optionsMenu?.open ||
       this.el.volumeMenu?.open ||
+      (window.innerWidth <= 640 && this.el.legendWrap?.open) ||
       this.app.dj?.practiceBlockPrompt
     );
   }
@@ -358,6 +377,7 @@ export class FullscreenUI {
   setDrawerOpen(open) {
     this.drawerOpen = Boolean(open);
     this.el.mixerDrawer?.classList.toggle("hidden", !this.drawerOpen);
+    this.el.modal?.classList.toggle("has-drawer-open", this.drawerOpen);
     this.el.btnMixer?.setAttribute("aria-pressed", this.drawerOpen ? "true" : "false");
   }
 
@@ -440,7 +460,10 @@ export class FullscreenUI {
       this.wakeLock = null;
     }
     this.closeAllPopovers();
+    if (this.el.legendWrap) this.el.legendWrap.open = false;
+    this.el.modal.classList.remove("has-spectrum-active", "has-drawer-open");
     this.el.waveformStage?.classList.add("hidden");
+    this.el.legendWrap?.classList.add("hidden");
     this.el.practiceBlockCard?.classList.add("hidden");
     this.waveformDeck = null;
   }
@@ -457,7 +480,6 @@ export class FullscreenUI {
   updateWaveformButtons() {
     const pressed = this.waveformVisible ? "true" : "false";
     this.el.btnWaveform?.setAttribute("aria-pressed", pressed);
-    this.el.btnWaveformQuick?.setAttribute("aria-pressed", pressed);
   }
 
   toggleWaveform() {
@@ -466,13 +488,23 @@ export class FullscreenUI {
     this.waveformPref = !this.waveformVisible;
     this.waveformVisible = this.waveformPref;
     saveSimpleStorage(STORAGE_FS_WAVE_KEY, this.waveformPref ? "1" : "0");
+    this.applySpectrumState();
+    this.app.wakeTickLoop?.();
+  }
+
+  applySpectrumState() {
+    const showWave = this.waveformKeys.length >= 2 && this.waveformVisible;
     this.updateWaveformButtons();
-    this.el.waveformStage?.classList.toggle("hidden", !this.waveformVisible);
-    if (this.waveformVisible) {
+    this.el.modal.classList.toggle("has-spectrum-active", showWave);
+    this.el.waveformStage?.classList.toggle("hidden", !showWave);
+    this.el.legendWrap?.classList.toggle("hidden", !showWave);
+    if (showWave) {
       this.syncWaveformDeck();
       this.drawWaveform(this.app.currentPosition(), performance.now(), true);
     }
-    this.app.wakeTickLoop?.();
+    if (this.lyrics.length) {
+      requestAnimationFrame(() => this.tick(this.app.currentPosition(), true));
+    }
   }
 
   syncWaveformUI(song) {
@@ -481,7 +513,6 @@ export class FullscreenUI {
     const legendSig = keys.join("|");
     this.waveformKeys = keys;
     this.el.btnWaveform?.classList.toggle("hidden", !canShow);
-    this.el.btnWaveformQuick?.classList.toggle("hidden", !canShow);
 
     if (!canShow) {
       this.waveformVisible = false;
@@ -489,19 +520,14 @@ export class FullscreenUI {
     } else {
       this.waveformVisible = this.waveformPref;
     }
-    this.updateWaveformButtons();
-    this.el.waveformStage?.classList.toggle("hidden", !canShow || !this.waveformVisible);
+    this.applySpectrumState();
 
     if (this.el.waveformLegend && this._waveformLegendSig !== legendSig) {
-      const labels = { inst: "Música", back: "Voces de fondo", lead: "Voz principal" };
+      const labels = { inst: "Instrumental", back: "Voces de fondo", lead: "Voz principal" };
       this.el.waveformLegend.innerHTML = keys
         .map((key) => `<span class="fs-waveform-key" data-stem="${key}">${labels[key]}</span>`)
         .join("");
       this._waveformLegendSig = legendSig;
-    }
-    if (this.waveformVisible) {
-      this.syncWaveformDeck();
-      this.drawWaveform(this.app.currentPosition(), performance.now(), true);
     }
   }
 
@@ -538,9 +564,9 @@ export class FullscreenUI {
     const hasPeaks = this.waveformKeys.some((key) => deck?.waveformPeaks?.[key]?.length);
     if (this.el.waveformStatus) {
       const status = !deck
-        ? "Reproduce esta canción para cargar las ondas."
+        ? "Reproduce esta canción para cargar el espectro."
         : !hasPeaks
-          ? "Preparando forma de onda…"
+          ? "Preparando espectro de audio…"
           : "";
       this.el.waveformStatus.textContent = status;
       this.el.waveformStatus.classList.toggle("hidden", !status);
@@ -551,8 +577,9 @@ export class FullscreenUI {
     const w = rect.width;
     const h = rect.height;
     const centerY = h * 0.5;
-    const windowSec = w < 640 ? 14 : 20;
-    const playheadX = w * 0.36;
+    const windowSec = w < 640 ? 13 : 19;
+    // Cabezal en el lado derecho (sin pegarlo al borde) porque la letra va a la izquierda
+    const playheadX = w * (w < 640 ? 0.76 : 0.72);
     const stepPx = 2;
 
     // Eje horizontal único compartido por todas las ondas encimadas
@@ -566,21 +593,30 @@ export class FullscreenUI {
     const layerStyles = {
       inst: {
         ampRatio: 0.44,
-        fillFuture: "rgba(44, 114, 206, 0.22)",
-        fillPast: "rgba(44, 114, 206, 0.13)",
-        stroke: "rgba(96, 168, 248, 0.34)",
+        futureInner: "rgba(38, 122, 232, 0.14)",
+        futureEdge: "rgba(64, 152, 255, 0.36)",
+        pastInner: "rgba(38, 122, 232, 0.08)",
+        pastEdge: "rgba(56, 132, 218, 0.22)",
+        stroke: "rgba(116, 186, 255, 0.56)",
+        glowRgb: "64, 152, 255",
       },
       back: {
         ampRatio: 0.36,
-        fillFuture: "rgba(104, 194, 255, 0.24)",
-        fillPast: "rgba(104, 194, 255, 0.14)",
-        stroke: "rgba(154, 218, 255, 0.42)",
+        futureInner: "rgba(72, 186, 255, 0.16)",
+        futureEdge: "rgba(104, 206, 255, 0.40)",
+        pastInner: "rgba(72, 186, 255, 0.09)",
+        pastEdge: "rgba(96, 188, 248, 0.24)",
+        stroke: "rgba(164, 226, 255, 0.66)",
+        glowRgb: "110, 204, 255",
       },
       lead: {
         ampRatio: 0.29,
-        fillFuture: "rgba(232, 246, 255, 0.26)",
-        fillPast: "rgba(232, 246, 255, 0.15)",
-        stroke: "rgba(255, 255, 255, 0.50)",
+        futureInner: "rgba(232, 246, 255, 0.20)",
+        futureEdge: "rgba(255, 255, 255, 0.44)",
+        pastInner: "rgba(232, 246, 255, 0.11)",
+        pastEdge: "rgba(244, 250, 255, 0.26)",
+        stroke: "rgba(255, 255, 255, 0.82)",
+        glowRgb: "238, 247, 255",
       },
     };
 
@@ -598,6 +634,8 @@ export class FullscreenUI {
     const cols = Math.floor(w / stepPx) + 1;
     const xs = new Float32Array(cols);
     const halfHs = new Float32Array(cols);
+    const playAnchors = [];
+    let liveEnergy = 0;
 
     for (const key of this.waveformKeys) {
       const peaks = deck.waveformPeaks?.[key];
@@ -606,6 +644,10 @@ export class FullscreenUI {
       const effGain = song ? this.app.engine.getEffectiveStemGain(song, key) : 1;
       const gainScale = effGain <= 0.001 ? 0.06 : Math.min(1.14, 0.35 + 0.65 * Math.min(1.2, effGain));
       const maxAmp = h * style.ampRatio * gainScale;
+      const curRaw = samplePeakAt(peaks, posSec);
+      const curAmp = Math.max(1.5, Math.pow(Math.max(0.012, curRaw), 0.78) * maxAmp);
+      liveEnergy += curRaw * gainScale;
+      playAnchors.push({ amp: curAmp, rgb: style.glowRgb, isLead: key === "lead" });
 
       for (let i = 0; i < cols; i++) {
         const x = Math.min(w, i * stepPx);
@@ -633,12 +675,22 @@ export class FullscreenUI {
         ctx.closePath();
       };
 
+      const pastGrad = ctx.createLinearGradient(0, centerY - maxAmp, 0, centerY + maxAmp);
+      pastGrad.addColorStop(0, style.pastEdge);
+      pastGrad.addColorStop(0.5, style.pastInner);
+      pastGrad.addColorStop(1, style.pastEdge);
+
+      const futureGrad = ctx.createLinearGradient(0, centerY - maxAmp, 0, centerY + maxAmp);
+      futureGrad.addColorStop(0, style.futureEdge);
+      futureGrad.addColorStop(0.5, style.futureInner);
+      futureGrad.addColorStop(1, style.futureEdge);
+
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, playheadX, h);
       ctx.clip();
       traceEnvelope();
-      ctx.fillStyle = style.fillPast;
+      ctx.fillStyle = pastGrad;
       ctx.fill();
       ctx.restore();
 
@@ -647,12 +699,18 @@ export class FullscreenUI {
       ctx.rect(playheadX, 0, w - playheadX, h);
       ctx.clip();
       traceEnvelope();
-      ctx.fillStyle = style.fillFuture;
+      ctx.fillStyle = futureGrad;
       ctx.fill();
       ctx.restore();
 
-      ctx.strokeStyle = style.stroke;
-      ctx.lineWidth = key === "lead" ? 1.15 : 0.9;
+      const strokeGrad = ctx.createLinearGradient(0, 0, w, 0);
+      strokeGrad.addColorStop(0, "rgba(186, 224, 255, 0.14)");
+      strokeGrad.addColorStop(Math.max(0.1, Math.min(0.85, (playheadX - 36) / w)), style.stroke);
+      strokeGrad.addColorStop(Math.min(0.98, (playheadX + 48) / w), "#ffffff");
+      strokeGrad.addColorStop(1, style.stroke);
+
+      ctx.strokeStyle = strokeGrad;
+      ctx.lineWidth = key === "lead" ? 1.35 : 0.95;
       ctx.beginPath();
       ctx.moveTo(xs[0], centerY - halfHs[0]);
       for (let i = 1; i < cols; i++) ctx.lineTo(xs[i], centerY - halfHs[i]);
@@ -664,19 +722,57 @@ export class FullscreenUI {
       ctx.stroke();
     }
 
-    const glow = ctx.createLinearGradient(playheadX - 18, 0, playheadX + 18, 0);
+    const energyNorm = Math.min(1.25, liveEnergy * 0.45);
+    const bloomRadius = h * (0.28 + 0.12 * energyNorm);
+    const orbBloom = ctx.createRadialGradient(playheadX, centerY, 4, playheadX, centerY, bloomRadius);
+    orbBloom.addColorStop(0, `rgba(218, 242, 255, ${(0.24 + 0.18 * energyNorm).toFixed(3)})`);
+    orbBloom.addColorStop(0.45, `rgba(92, 184, 255, ${(0.14 + 0.10 * energyNorm).toFixed(3)})`);
+    orbBloom.addColorStop(1, "rgba(56, 132, 214, 0)");
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = orbBloom;
+    ctx.fillRect(Math.max(0, playheadX - bloomRadius), 0, bloomRadius * 2, h);
+
+    const glow = ctx.createLinearGradient(playheadX - 22, 0, playheadX + 22, 0);
     glow.addColorStop(0, "rgba(180, 226, 255, 0)");
-    glow.addColorStop(0.5, "rgba(216, 240, 255, 0.2)");
+    glow.addColorStop(0.5, `rgba(232, 246, 255, ${(0.22 + 0.14 * energyNorm).toFixed(3)})`);
     glow.addColorStop(1, "rgba(180, 226, 255, 0)");
     ctx.fillStyle = glow;
-    ctx.fillRect(playheadX - 18, 0, 36, h);
+    ctx.fillRect(playheadX - 22, 0, 44, h);
 
-    ctx.strokeStyle = "rgba(246, 251, 255, 0.88)";
-    ctx.lineWidth = 1.6;
+    for (const anc of playAnchors) {
+      const r = anc.isLead ? 3.2 : 2.3;
+      for (const yy of [centerY - anc.amp, centerY + anc.amp]) {
+        ctx.fillStyle = `rgba(${anc.rgb}, 0.34)`;
+        ctx.beginPath();
+        ctx.arc(playheadX, yy, r + 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(playheadX, yy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = "rgba(248, 252, 255, 0.92)";
+    ctx.lineWidth = 1.7;
     ctx.beginPath();
-    ctx.moveTo(playheadX, 6);
-    ctx.lineTo(playheadX, h - 6);
+    ctx.moveTo(playheadX, 8);
+    ctx.lineTo(playheadX, h - 8);
     ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    for (const dy of [8, h - 8]) {
+      ctx.beginPath();
+      ctx.moveTo(playheadX, dy - 4);
+      ctx.lineTo(playheadX + 4, dy);
+      ctx.lineTo(playheadX, dy + 4);
+      ctx.lineTo(playheadX - 4, dy);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   closeOptionsMenu() {
@@ -770,26 +866,31 @@ export class FullscreenUI {
     this.el.btnPhonetics.classList.toggle("hidden", !hasPhon);
     this.el.btnPhonetics.setAttribute("aria-pressed", this.app.showPhonetics ? "true" : "false");
 
-    const playing = Boolean(this.app.engine.activeDeck?.isPlaying);
+    const sameTrack = this.app.dj.currentTrack?.id === song.id;
+    const playing = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
     applyCoverAura(this.el.coverWrap, song, playing);
     this.el.iconPlay.classList.toggle("hidden", playing);
     this.el.iconPause.classList.toggle("hidden", !playing);
 
-    this.syncMixControls();
-    this.syncOffsetDisplay();
-    this.syncPracticeBlockPrompt();
-    this.renderSliders(song);
-    this.syncWaveformUI(song);
-    this.renderTimeline(this.app.currentPosition());
-    this.renderMixHud(this.app.currentPosition());
-    this.bumpIdle();
+    try {
+      this.syncMixControls();
+      this.syncOffsetDisplay();
+      this.syncPracticeBlockPrompt();
+      this.renderSliders(song);
+      this.syncWaveformUI(song);
+      this.renderTimeline(this.app.currentPosition());
+      this.renderMixHud(this.app.currentPosition());
+      this.bumpIdle();
+    } catch (err) {
+      console.error("Fullscreen sync subrender error:", err);
+    }
 
     if (this.trackId !== song.id) {
       this.trackId = song.id;
       this.activeIdx = -1;
       this.manualScrollUntil = 0;
       this.el.syncFollow?.classList.add("hidden");
-      if (preloadedLyrics) {
+      if (Array.isArray(preloadedLyrics) && preloadedLyrics.length > 0) {
         this.lyrics = preloadedLyrics;
         this.renderLyrics(true);
       } else if (!song.lrc) {
@@ -801,7 +902,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=30`);
+          const resp = await fetch(`./${song.lrc}?v=32`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -876,6 +977,11 @@ export class FullscreenUI {
     this.el.lyricsScroll.appendChild(frag);
     this.activeIdx = -1;
     this.tick(this.app.currentPosition(), forceScroll);
+    if (forceScroll) {
+      requestAnimationFrame(() => {
+        if (this.isOpen) this.tick(this.app.currentPosition(), true);
+      });
+    }
   }
 
   syncOffsetDisplay() {
@@ -969,9 +1075,13 @@ export class FullscreenUI {
         const sameTrack = this.app.dj.currentTrack?.id === song.id;
         const pos = sameTrack ? this.app.currentPosition() : 0;
         const playing = Boolean(sameTrack && this.app.engine.activeDeck?.isPlaying);
-        this.midiRoll?.ensureSize();
-        this.midiRoll?.forceRedraw();
-        this.midiRoll?.render(pos, performance.now(), playing);
+        try {
+          this.midiRoll?.ensureSize();
+          this.midiRoll?.forceRedraw();
+          this.midiRoll?.render(pos, performance.now(), playing);
+        } catch (err) {
+          console.error("Fullscreen MIDI render error:", err);
+        }
       }
     } else {
       this.midiRoll?.setData(null);
@@ -1070,15 +1180,17 @@ export class FullscreenUI {
     });
 
     const voicesWrap = bar.querySelector(".fs-midi-voices");
-    for (const v of song.midi.voices) {
+    song.midi.voices.forEach((v, idx) => {
       const st = vState[v.key] || { enabled: true, gainPct: 100 };
       const effectiveOn = soloKey ? soloKey === v.key : st.enabled && st.gainPct > 0;
       const pctBar = Math.min(100, (st.gainPct / 150) * 100).toFixed(0);
+      const dotColor = getVoiceDotColor(v, idx);
+      const leadDotCls = isLeadVoice(v, idx) ? " is-lead-white" : "";
       const item = document.createElement("div");
       item.className = `fs-midi-voice-item${effectiveOn ? "" : " is-off"}`;
       item.innerHTML = `
         <button class="fs-midi-vbtn" type="button" aria-pressed="${st.enabled ? "true" : "false"}">
-          <span class="midi-voice-dot" style="background:${escapeHtml(v.color || "#286ba6")}"></span>
+          <span class="midi-voice-dot${leadDotCls}" style="background:${escapeHtml(dotColor)}"></span>
           <span>${escapeHtml(v.short || v.label)}</span>
         </button>
         <input class="fs-midi-range" type="range" min="0" max="150" step="1" value="${st.gainPct}" style="--val:${pctBar}%" aria-label="Volumen de ${escapeHtml(v.label)}" />
@@ -1104,7 +1216,7 @@ export class FullscreenUI {
         this.app.practiceUI.renderMidiGuide(song);
       });
       voicesWrap?.appendChild(item);
-    }
+    });
   }
 
   renderTimeline(posSec) {
@@ -1246,19 +1358,27 @@ export class FullscreenUI {
       this.midiRoll?.data
     ) {
       const showPos = this.isScrubbing ? this.scrubOffset : (sameTrack ? posSec : 0);
-      this.midiRoll.render(showPos, nowMs, isPlaying);
+      try {
+        this.midiRoll.render(showPos, nowMs, isPlaying);
+      } catch {}
     }
 
     if (!this.lyrics.length) return;
-    const adj = sameTrack ? posSec + (this.app.offsetBySong[song.id] || 0) : 0;
+    const activePos = sameTrack ? (this.isScrubbing ? this.scrubOffset : posSec) : 0;
+    const adj = activePos + (this.app.offsetBySong[song.id] || 0);
 
-    this.activeIdx = updateLyricsView(this.el.lyricsScroll, this.lyrics, isPlaying || posSec > 0 ? adj : -1, {
-      isPlaying,
-      forceScroll,
-      manualScrollUntil: this.manualScrollUntil,
-      prevActiveIdx: this.activeIdx,
-      centerRatio: 0.4,
-      lineClass: "fs-line",
-    });
+    this.activeIdx = updateLyricsView(
+      this.el.lyricsScroll,
+      this.lyrics,
+      sameTrack && (isPlaying || activePos > 0) ? adj : -1,
+      {
+        isPlaying,
+        forceScroll,
+        manualScrollUntil: this.manualScrollUntil,
+        prevActiveIdx: this.activeIdx,
+        centerRatio: 0.4,
+        lineClass: "fs-line",
+      }
+    );
   }
 }

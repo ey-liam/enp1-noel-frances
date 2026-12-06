@@ -57,7 +57,7 @@ TARGET_CONFIGS = {
         "lead_range": (55, 77),
         "back_range": (48, 79),
         "voices": [
-            {"key": "lead", "label": "Voz principal", "short": "Principal", "role": "lead", "color": "#b8243a", "pan": 0.0, "program": 4, "defaultGain": 100},
+            {"key": "lead", "label": "Voz principal", "short": "Principal", "role": "lead", "color": "#f4f9ff", "pan": 0.0, "program": 4, "defaultGain": 100},
             {"key": "choir_high", "label": "Coro agudo", "short": "Coro ag.", "role": "harmony", "color": "#286ba6", "pan": 0.24, "program": 52, "defaultGain": 88},
             {"key": "choir_low", "label": "Coro grave", "short": "Coro gr.", "role": "harmony", "color": "#486487", "pan": -0.24, "program": 53, "defaultGain": 88},
         ],
@@ -67,7 +67,7 @@ TARGET_CONFIGS = {
         "lead_range": (58, 76),
         "back_range": (38, 77),
         "voices": [
-            {"key": "lead", "label": "Voz principal", "short": "Principal", "role": "lead", "color": "#b8243a", "pan": 0.0, "program": 4, "defaultGain": 100},
+            {"key": "lead", "label": "Voz principal", "short": "Principal", "role": "lead", "color": "#f4f9ff", "pan": 0.0, "program": 4, "defaultGain": 100},
             {"key": "soprano", "label": "Soprano", "short": "Soprano", "role": "harmony", "color": "#1d70b8", "pan": 0.30, "program": 52, "defaultGain": 86},
             {"key": "alto", "label": "Alto", "short": "Alto", "role": "harmony", "color": "#38789e", "pan": 0.14, "program": 52, "defaultGain": 86},
             {"key": "tenor", "label": "Tenor", "short": "Tenor", "role": "harmony", "color": "#516e8a", "pan": -0.14, "program": 53, "defaultGain": 86},
@@ -79,7 +79,7 @@ TARGET_CONFIGS = {
         "lead_range": (52, 79),
         "back_range": (48, 81),
         "voices": [
-            {"key": "lead", "label": "Voz principal", "short": "Principal", "role": "lead", "color": "#b8243a", "pan": 0.0, "program": 4, "defaultGain": 100},
+            {"key": "lead", "label": "Voz principal", "short": "Principal", "role": "lead", "color": "#f4f9ff", "pan": 0.0, "program": 4, "defaultGain": 100},
             {"key": "back_high", "label": "Armonía aguda", "short": "Arm. aguda", "role": "harmony", "color": "#286ba6", "pan": 0.24, "program": 52, "defaultGain": 88},
             {"key": "back_low", "label": "Armonía grave", "short": "Arm. grave", "role": "harmony", "color": "#486487", "pan": -0.24, "program": 53, "defaultGain": 88},
         ],
@@ -90,8 +90,8 @@ TARGET_CONFIGS = {
         "back_range": (48, 79),
         "default_duet_split": 61.5,
         "voices": [
-            {"key": "lead_high", "label": "Voz 1 (Aguda)", "short": "Voz 1", "role": "lead", "color": "#b8243a", "pan": 0.12, "program": 4, "defaultGain": 100},
-            {"key": "lead_low", "label": "Voz 2 (Grave)", "short": "Voz 2", "role": "lead2", "color": "#8c3b5e", "pan": -0.12, "program": 5, "defaultGain": 100},
+            {"key": "lead_high", "label": "Voz 1 (Aguda)", "short": "Voz 1", "role": "lead", "color": "#f4f9ff", "pan": 0.12, "program": 4, "defaultGain": 100},
+            {"key": "lead_low", "label": "Voz 2 (Grave)", "short": "Voz 2", "role": "lead2", "color": "#38bdf8", "pan": -0.12, "program": 5, "defaultGain": 100},
             {"key": "back_high", "label": "Armonía aguda", "short": "Arm. aguda", "role": "harmony", "color": "#286ba6", "pan": 0.28, "program": 52, "defaultGain": 86},
             {"key": "back_low", "label": "Armonía grave", "short": "Arm. grave", "role": "harmony", "color": "#486487", "pan": -0.28, "program": 53, "defaultGain": 86},
         ],
@@ -102,8 +102,8 @@ TARGET_CONFIGS = {
         "back_range": (45, 76),
         "default_duet_split": 57.5,
         "voices": [
-            {"key": "lead_high", "label": "Voz 1 (Aguda)", "short": "Voz 1", "role": "lead", "color": "#b8243a", "pan": 0.12, "program": 4, "defaultGain": 100},
-            {"key": "lead_low", "label": "Voz 2 (Grave)", "short": "Voz 2", "role": "lead2", "color": "#8c3b5e", "pan": -0.12, "program": 5, "defaultGain": 100},
+            {"key": "lead_high", "label": "Voz 1 (Aguda)", "short": "Voz 1", "role": "lead", "color": "#f4f9ff", "pan": 0.12, "program": 4, "defaultGain": 100},
+            {"key": "lead_low", "label": "Voz 2 (Grave)", "short": "Voz 2", "role": "lead2", "color": "#38bdf8", "pan": -0.12, "program": 5, "defaultGain": 100},
             {"key": "back_high", "label": "Armonía aguda", "short": "Arm. aguda", "role": "harmony", "color": "#286ba6", "pan": 0.28, "program": 52, "defaultGain": 86},
             {"key": "back_low", "label": "Armonía grave", "short": "Arm. grave", "role": "harmony", "role": "harmony", "color": "#486487", "pan": -0.28, "program": 53, "defaultGain": 86},
         ],
@@ -114,8 +114,8 @@ TARGET_CONFIGS = {
         "back_range": (48, 80),
         "default_duet_split": 63.5,
         "voices": [
-            {"key": "lead_high", "label": "Voz 1 (Aguda)", "short": "Voz 1", "role": "lead", "color": "#b8243a", "pan": 0.12, "program": 4, "defaultGain": 100},
-            {"key": "lead_low", "label": "Voz 2 (Grave)", "short": "Voz 2", "role": "lead2", "color": "#8c3b5e", "pan": -0.12, "program": 5, "defaultGain": 100},
+            {"key": "lead_high", "label": "Voz 1 (Aguda)", "short": "Voz 1", "role": "lead", "color": "#f4f9ff", "pan": 0.12, "program": 4, "defaultGain": 100},
+            {"key": "lead_low", "label": "Voz 2 (Grave)", "short": "Voz 2", "role": "lead2", "color": "#38bdf8", "pan": -0.12, "program": 5, "defaultGain": 100},
             {"key": "choir_high", "label": "Coro agudo", "short": "Coro ag.", "role": "harmony", "color": "#286ba6", "pan": 0.28, "program": 52, "defaultGain": 88},
             {"key": "choir_low", "label": "Coro grave", "short": "Coro gr.", "role": "harmony", "color": "#486487", "pan": -0.28, "program": 53, "defaultGain": 88},
         ],
@@ -125,7 +125,7 @@ TARGET_CONFIGS = {
         "lead_range": (55, 79),
         "back_range": (48, 79),
         "voices": [
-            {"key": "lead", "label": "Voz principal", "short": "Principal", "role": "lead", "color": "#b8243a", "pan": 0.0, "program": 4, "defaultGain": 100},
+            {"key": "lead", "label": "Voz principal", "short": "Principal", "role": "lead", "color": "#f4f9ff", "pan": 0.0, "program": 4, "defaultGain": 100},
             {"key": "choir_high", "label": "Coro agudo", "short": "Coro ag.", "role": "harmony", "color": "#286ba6", "pan": 0.24, "program": 52, "defaultGain": 88},
             {"key": "choir_low", "label": "Coro grave", "short": "Coro gr.", "role": "harmony", "color": "#486487", "pan": -0.24, "program": 53, "defaultGain": 88},
         ],
