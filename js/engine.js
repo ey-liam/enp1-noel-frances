@@ -885,7 +885,11 @@ export class Deck {
         const buf = this.buffers[st.key];
         if (!buf) return null;
 
-        const downmixVocalMono = isIOSDevice && stems.length >= 3 && st.key !== "inst" && buf.numberOfChannels > 1;
+        const downmixVocalMono =
+          (isIOSDevice || isAndroidDevice) &&
+          stems.length >= 3 &&
+          st.key !== "inst" &&
+          buf.numberOfChannels > 1;
         const l = downmixVocalMono
           ? await copyChannelYielding(buf.getChannelData(0), buf.getChannelData(1))
           : await copyChannelYielding(buf.getChannelData(0));
@@ -1650,7 +1654,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=35")
+      .addModule("./js/timestretch-worklet.js?v=36")
       .then(() => {
         this.workletReady = true;
         return true;

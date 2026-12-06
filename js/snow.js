@@ -1,15 +1,6 @@
-import { isAndroidDevice } from "./engine.js?v=35";
+import { isAndroidDevice, isIOSDevice } from "./engine.js?v=36";
 
-export function initSnowCanvas(canvas, getMotionState) {
-  if (!canvas) return;
-  const ctx2d = canvas.getContext("2d", { alpha: true });
-  if (!ctx2d) return;
-
-  const reducedMotion =
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reducedMotion) return;
-
-  // Pre-render the snow dot once onto an offscreen sprite (avoids arc/fill paths each frame)
+function createSnowSprites() {
   const dotSprite = document.createElement("canvas");
   dotSprite.width = 12;
   dotSprite.height = 12;
@@ -21,7 +12,6 @@ export function initSnowCanvas(canvas, getMotionState) {
     dctx.fill();
   }
 
-  // Pre-render the 6-branch crystal sprite once onto an offscreen canvas
   const SPRITE_SIZE = 44;
   const sprite = document.createElement("canvas");
   sprite.width = SPRITE_SIZE;
@@ -50,7 +40,6 @@ export function initSnowCanvas(canvas, getMotionState) {
     }
   }
 
-  // Pre-render an ice-blue 4-point sparkle with soft bloom halo
   const sparkleSprite = document.createElement("canvas");
   sparkleSprite.width = 36;
   sparkleSprite.height = 36;
@@ -76,6 +65,20 @@ export function initSnowCanvas(canvas, getMotionState) {
     spCtx.closePath();
     spCtx.fill();
   }
+
+  return { dotSprite, sprite, sparkleSprite, SPRITE_SIZE };
+}
+
+export function initSnowCanvas(canvas, getMotionState) {
+  if (!canvas) return;
+  const ctx2d = canvas.getContext("2d", { alpha: true });
+  if (!ctx2d) return;
+
+  const reducedMotion =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion) return;
+
+  const { dotSprite, sprite, sparkleSprite, SPRITE_SIZE } = createSnowSprites();
 
   let width = 0;
   let height = 0;
@@ -248,4 +251,236 @@ export function initSnowCanvas(canvas, getMotionState) {
     }
   });
   scheduleNext();
+}
+
+export function createFullscreenSnow(canvas, getAudioState) {
+  const noop = {
+    setMode() {},
+    start() {},
+    stop() {},
+    destroy() {},
+    getMode: () => "off",
+    isRunning: () => false,
+  };
+  if (!canvas) return noop;
+  const ctx2d = canvas.getContext("2d", { alpha: true });
+  if (!ctx2d) return noop;
+
+  const { dotSprite, sprite, sparkleSprite, SPRITE_SIZE } = createSnowSprites();
+  let mode = "music"; // "off" | "constant" | "music"
+  let active = false;
+  let rafId = null;
+  let width = 0;
+  let height = 0;
+  let dots = [];
+  let crystals = [];
+  let sparkles = [];
+  let smoothEnergy = 0;
+  let lastTs = performance.now();
+  let lastDrawTs = 0;
+
+  function makeDot(randomY = false) {
+    return {
+      x: Math.random() * Math.max(1, width),
+      y: randomY ? Math.random() * Math.max(1, height) : -12,
+      r: 1.7 + Math.random() * 2.1,
+      vy: 18 + Math.random() * 20,
+      drift: 7 + Math.random() * 14,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.42 + Math.random() * 0.30,
+    };
+  }
+
+  function makeCrystal(randomY = false) {
+    return {
+      x: Math.random() * Math.max(1, width),
+      y: randomY ? Math.random() * Math.max(1, height) : -22,
+      r: 5.5 + Math.random() * 4.5,
+      vy: 14 + Math.random() * 14,
+      drift: 9 + Math.random() * 15,
+      phase: Math.random() * Math.PI * 2,
+      rot: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.45),
+      alpha: 0.36 + Math.random() * 0.28,
+    };
+  }
+
+  function makeSparkle() {
+    return {
+      x: Math.random() * Math.max(1, width),
+      y: Math.random() * Math.max(1, height),
+      size: 9 + Math.random() * 12,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.4 + Math.random() * 1.5,
+    };
+  }
+
+  function resize() {
+    width = Math.max(1, Math.round(canvas.clientWidth || window.innerWidth || 1));
+    height = Math.max(1, Math.round(canvas.clientHeight || window.innerHeight || 1));
+    canvas.width = width;
+    canvas.height = height;
+    ctx2d.setTransform(1, 0, 0, 1, 0, 0);
+
+    const dotTarget = isAndroidDevice ? 10 : isIOSDevice ? 16 : 28;
+    const crystalTarget = isAndroidDevice ? 3 : isIOSDevice ? 5 : 8;
+    const sparkleTarget = isAndroidDevice ? 0 : isIOSDevice ? 4 : 8;
+
+    while (dots.length < dotTarget) dots.push(makeDot(true));
+    if (dots.length > dotTarget) dots.length = dotTarget;
+    while (crystals.length < crystalTarget) crystals.push(makeCrystal(true));
+    if (crystals.length > crystalTarget) crystals.length = crystalTarget;
+    while (sparkles.length < sparkleTarget) sparkles.push(makeSparkle());
+    if (sparkles.length > sparkleTarget) sparkles.length = sparkleTarget;
+  }
+
+  function scheduleNext() {
+    if (!active || mode === "off" || rafId !== null || document.hidden) return;
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function frame(ts) {
+    rafId = null;
+    if (!active || mode === "off" || document.hidden) return;
+
+    const minStepMs = isAndroidDevice ? 55 : isIOSDevice ? 40 : 30;
+    if (ts - lastDrawTs < minStepMs) {
+      scheduleNext();
+      return;
+    }
+    lastDrawTs = ts;
+
+    if (
+      Math.abs((canvas.clientWidth || window.innerWidth) - width) > 2 ||
+      Math.abs((canvas.clientHeight || window.innerHeight) - height) > 2
+    ) {
+      resize();
+    }
+
+    const dt = Math.min(0.08, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+
+    let fallMult = 1.0;
+    let swayMult = 1.0;
+    let pulseScale = 1.0;
+    let energyGlow = 0;
+
+    if (mode === "music") {
+      const audio = getAudioState ? getAudioState() : null;
+      const playing = Boolean(audio?.isPlaying);
+      const rawEnergy = playing ? Math.max(0, Math.min(1, Number(audio?.energy) || 0)) : 0;
+      const beatPhase = Number(audio?.beatPhase) || 0;
+      smoothEnergy += (rawEnergy - smoothEnergy) * Math.min(1, dt * 8.5);
+      const beatPulse = playing ? Math.pow(Math.max(0, 1 - beatPhase * 2.2), 2) : 0;
+      energyGlow = playing ? Math.min(1, smoothEnergy * 0.72 + beatPulse * 0.45) : 0;
+      fallMult = playing ? 0.8 + smoothEnergy * 1.65 : 0.75;
+      swayMult = playing ? 1.0 + smoothEnergy * 0.85 : 0.9;
+      pulseScale = 1.0 + energyGlow * 0.28;
+    }
+
+    ctx2d.clearRect(0, 0, width, height);
+
+    for (let i = 0; i < dots.length; i++) {
+      const f = dots[i];
+      f.y += f.vy * fallMult * dt;
+      f.phase += dt * (0.85 + energyGlow * 0.6);
+      const xDraw = f.x + Math.sin(f.phase) * f.drift * swayMult;
+      if (f.y > height + 12) {
+        dots[i] = makeDot(false);
+        continue;
+      }
+      const dSize = f.r * 2.35 * (mode === "music" ? 1 + smoothEnergy * 0.18 : 1);
+      ctx2d.globalAlpha = Math.min(0.92, f.alpha + energyGlow * 0.16);
+      ctx2d.drawImage(dotSprite, xDraw - dSize * 0.5, f.y - dSize * 0.5, dSize, dSize);
+    }
+
+    for (let i = 0; i < crystals.length; i++) {
+      const c = crystals[i];
+      c.y += c.vy * fallMult * dt;
+      c.phase += dt * 0.72;
+      c.rot += c.rotSpeed * (1 + energyGlow * 0.9) * dt;
+      const xDraw = c.x + Math.sin(c.phase) * c.drift * swayMult;
+      if (c.y > height + 22) {
+        crystals[i] = makeCrystal(false);
+        continue;
+      }
+      const drawSize = (c.r / 15) * SPRITE_SIZE * pulseScale;
+      ctx2d.save();
+      ctx2d.globalAlpha = Math.min(0.88, c.alpha + energyGlow * 0.18);
+      ctx2d.translate(xDraw, c.y);
+      ctx2d.rotate(c.rot);
+      ctx2d.drawImage(sprite, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+      ctx2d.restore();
+    }
+
+    for (let i = 0; i < sparkles.length; i++) {
+      const sp = sparkles[i];
+      sp.phase += dt * sp.speed * (1 + energyGlow * 0.8);
+      const pulse = Math.max(0, Math.sin(sp.phase));
+      const twinkleAlpha = pulse * pulse * (0.42 + energyGlow * 0.44);
+      if (twinkleAlpha < 0.04) continue;
+      const sz = sp.size * (0.7 + 0.35 * pulse) * pulseScale;
+      ctx2d.globalAlpha = Math.min(0.9, twinkleAlpha);
+      ctx2d.drawImage(sparkleSprite, sp.x - sz * 0.5, sp.y - sz * 0.5, sz, sz);
+    }
+    ctx2d.globalAlpha = 1;
+
+    scheduleNext();
+  }
+
+  function start() {
+    if (mode === "off") {
+      canvas.classList.add("hidden");
+      return;
+    }
+    active = true;
+    canvas.classList.remove("hidden");
+    resize();
+    lastTs = performance.now();
+    lastDrawTs = 0;
+    scheduleNext();
+  }
+
+  function stop() {
+    active = false;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.classList.add("hidden");
+  }
+
+  function setMode(nextMode) {
+    const clean = nextMode === "off" || nextMode === "constant" ? nextMode : "music";
+    mode = clean;
+    if (mode === "off") {
+      stop();
+    } else if (active || !document.getElementById("fullscreen-modal")?.classList.contains("hidden")) {
+      start();
+    }
+  }
+
+  const onVis = () => {
+    if (!document.hidden && active && mode !== "off") {
+      lastTs = performance.now();
+      scheduleNext();
+    }
+  };
+  document.addEventListener("visibilitychange", onVis);
+  window.addEventListener("resize", () => {
+    if (active && mode !== "off") resize();
+  }, { passive: true });
+
+  return {
+    setMode,
+    start,
+    stop,
+    destroy() {
+      stop();
+      document.removeEventListener("visibilitychange", onVis);
+    },
+    getMode: () => mode,
+    isRunning: () => active && mode !== "off",
+  };
 }

@@ -419,6 +419,7 @@ export function lookupPhonetic(phoneticsMap, lineText) {
 export function buildLyricsFragment(lyrics, options = {}) {
   const {
     phoneticsMap = null,
+    translationsMap = null,
     lineClass = "lyric-line",
     pauseClass = "lyric-pause",
     sectionClass = "lyric-section-tag",
@@ -475,6 +476,14 @@ export function buildLyricsFragment(lyrics, options = {}) {
       phonSpan.className = "lyric-phonetic";
       phonSpan.textContent = phonText;
       btn.appendChild(phonSpan);
+    }
+
+    const transText = lookupPhonetic(translationsMap, item.text);
+    if (transText) {
+      const transSpan = document.createElement("span");
+      transSpan.className = "lyric-translation";
+      transSpan.textContent = transText;
+      btn.appendChild(transSpan);
     }
 
     if (onSeekLine) {

@@ -22,10 +22,11 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 ## 2. Estructura del proyecto (`enp1-noel-frances`)
 
 - `index.html` — Shell único de la app (3 vistas: Cancionero `#view-songbook`, Ensayo `#view-practice`, En vivo `#view-live`, más mini-player, pantalla completa y modales `#guide-modal` / `#meta-modal`).
-- `styles.css` — Hoja de estilos completa (`Fraunces` + `Plus Jakarta Sans` locales, paleta azul noche / blanco nieve / azul hielo `V35`, arquitectura responsive PC/tablet/Android/iPhone con split vertical limpio en móvil para espectro+MIDI, espectro ampliado con controles independientes de capas/escala, MIDI centrado y alineado con el espectro, etiquetas de sección, indicadores `.pause-countdown` y reglas de rendimiento exclusivas para `html.is-android`).
-- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v35"`). Cache-first para portadas, íconos, QR y fuentes `.woff2`; network-first (`no-cache`) para HTML, CSS, JS, JSON, TTML y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
-- `data/catalog.json` — Fuente de verdad del evento (`version: 35`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
+- `styles.css` — Hoja de estilos completa (`Fraunces` + `Plus Jakarta Sans` locales, paleta azul noche / blanco nieve / azul hielo `V36`, arquitectura responsive PC/tablet/Android/iPhone con split vertical limpio en móvil para espectro+MIDI, espectro ampliado con controles independientes de capas/escala, MIDI centrado y alineado con el espectro, etiquetas de sección, indicadores `.pause-countdown`, traducción/adaptación en Cancionero, capa `#fs-snow-canvas` y reglas de rendimiento exclusivas para `html.is-android` e `html.is-ios`).
+- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v36"`). Cache-first para portadas, íconos, QR y fuentes `.woff2`; network-first (`no-cache`) para HTML, CSS, JS, JSON, TTML y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
+- `data/catalog.json` — Fuente de verdad del evento (`version: 36`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
 - `data/phonetics.json` — Mapa de pronunciación fonética por canción.
+- `data/translations.json` — Traducción línea por línea al español y adaptación famosa en español para las 6 canciones en francés del programa (`Cancionero`).
 - `data/lyrics/*` — Letras sincronizadas `.lrc` y `.ttml` (con soporte palabra por palabra y secciones como `[Intro]`, `[Verse 1]`, `[Chorus]`).
 - `data/midi/05-voila.json` — Datos del visualizador/guía MIDI activo únicamente para `05-voila` (el resto de canciones principales tienen `midi.maintenance: true`).
 - `js/engine.js` — Motor WebAudio (`AudioEngine`, `Deck`, `computeTransitionPlan`, `computeBackNormCurveAsync`, `createSoftLimiterShaper`).
@@ -103,9 +104,15 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 
 ---
 
-## 6. Estado actual (`v35`)
+## 6. Estado actual (`v36`)
 
-- **Versión fuente actual:** `v35` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Versión fuente actual:** `v36` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Secciones numeradas, sync `Vive le vent`, Cancionero ES, Android/iOS y nieve al ritmo (`v36`):**
+  - Corregidos en `data/lyrics/02-vive-le-vent.ttml` los tiempos desfasados entre `2:10` y `2:27` (`d'hiver`/`Boules`, cierre de `grand-mère` en `2:17.200s` y `Vive` de `-1:-1:-1` → `00:02:27.150s`), además de los tiempos finales de `06-la-vie-en-rose.ttml` (`qui`/`bat`).
+  - Divididas y numeradas las secciones (`Verso 1..N`, `Estribillo 1..N`, `Puente`, `Final`) en las 7 canciones vocales (Bloques `1, 2, 3, 5, 7`), respetando intactos los bloques de baile `4` y `6`.
+  - Nuevo `data/translations.json` (copiado también a la cabina local) con traducción al español línea por línea y tarjeta de adaptación famosa en español en **Cancionero** (`#sb-btn-translate`, `#sb-btn-adaptation`).
+  - Optimizaciones exclusivas en **Android** (`downmixVocalMono` en `engine.js`, trazos planos sin gradientes por cuadro y `dpr: 1` / `stepPx: 4` en `drawWaveform`, ocultación de `.fs-backdrop`, `36ms` en `midi-visualizer.js`) y ajustes suaves en **iOS** (`html.is-ios`, `blur(14px)` en fondo fullscreen, `dpr <= 1.25/1.5`), sin alterar PC.
+  - Nieve opcional sobre las letras en pantalla completa (`createFullscreenSnow` en `js/snow.js`, selector **Nieve en letras**: `No` / `Constante` / `Al ritmo`) modulada en vivo desde `waveformPeaks` en `getSnowAudioState()`.
 - **Audio `05-voila` actualizado, 4 letras `.ttml`, cuenta regresiva en pausas y piano SoundFont (`v35`):**
   - Re-codificados stems MP3/Hi-Fi de `05-voila` (`292.0s` exactos) desde `Voilà (Live) FIX.flac` y pistas separadas, con `data/midi/05-voila.json` recorrido `-4.3616s` (`525` notas, inicio en `0.000s`).
   - Integrados los 4 archivos `.ttml` sincronizados (`02-vive-le-vent`, `03-enfant-tambour`, `05-voila`, `06-la-vie-en-rose`) con cobertura 100% de fonética y etiquetas de sección (`Intro`, `Verso`, `Estribillo`, etc.).

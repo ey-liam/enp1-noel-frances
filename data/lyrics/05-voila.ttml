@@ -7,7 +7,7 @@
   </head>
   <body>
     <div>
-      <p begin="00:00:00.200s" end="00:00:00.200s" style="defaultStyle">[Intro]</p>
+      <p begin="00:00:00.200s" end="00:00:00.200s" style="defaultStyle">[Verse 1]</p>
       <p begin="00:00:00.200s" end="00:00:03.950s" style="defaultStyle">Écoutez-moi</p>
       <p begin="00:00:03.960s" end="00:00:04.230s" style="defaultStyle">Moi</p>
       <p begin="00:00:04.240s" end="00:00:04.509s" style="defaultStyle">la</p>
@@ -50,6 +50,7 @@
       <p begin="00:00:28.519s" end="00:00:30.269s" style="defaultStyle">vous,</p>
       <p begin="00:00:30.280s" end="00:00:30.629s" style="defaultStyle">c&#39;est</p>
       <p begin="00:00:30.640s" end="00:00:32.350s" style="defaultStyle">tout</p>
+      <p begin="00:00:32.359s" end="00:00:32.359s" style="defaultStyle">[Chorus 1]</p>
       <p begin="00:00:32.359s" end="00:00:33.690s" style="defaultStyle">Voilà,</p>
       <p begin="00:00:33.700s" end="00:00:34.789s" style="defaultStyle">voilà,</p>
       <p begin="00:00:34.799s" end="00:00:35.750s" style="defaultStyle">voilà,</p>
@@ -76,6 +77,7 @@
       <p begin="00:00:44.259s" end="00:00:44.550s" style="defaultStyle">dans</p>
       <p begin="00:00:44.560s" end="00:00:45.030s" style="defaultStyle">le</p>
       <p begin="00:00:45.039s" end="00:00:48.929s" style="defaultStyle">silence</p>
+      <p begin="00:00:48.939s" end="00:00:48.939s" style="defaultStyle">[Verse 2]</p>
       <p begin="00:00:48.939s" end="00:00:52.950s" style="defaultStyle">Regardez-moi</p>
       <p begin="00:00:52.960s" end="00:00:53.250s" style="defaultStyle">Ou</p>
       <p begin="00:00:53.259s" end="00:00:53.570s" style="defaultStyle">du</p>
@@ -117,7 +119,7 @@
       <p begin="00:01:16.920s" end="00:01:18.170s" style="defaultStyle">dépose</p>
       <p begin="00:01:18.180s" end="00:01:19.969s" style="defaultStyle">là,</p>
       <p begin="00:01:19.980s" end="00:01:22.289s" style="defaultStyle">voilà</p>
-      <p begin="00:01:22.299s" end="00:01:22.299s" style="defaultStyle">[Chorus]</p>
+      <p begin="00:01:22.299s" end="00:01:22.299s" style="defaultStyle">[Chorus 2]</p>
       <p begin="00:01:22.299s" end="00:01:23.569s" style="defaultStyle">Voilà,</p>
       <p begin="00:01:23.579s" end="00:01:24.649s" style="defaultStyle">voilà,</p>
       <p begin="00:01:24.659s" end="00:01:25.689s" style="defaultStyle">voilà,</p>
@@ -170,6 +172,7 @@
       <p begin="00:01:54.900s" end="00:01:55.170s" style="defaultStyle">dans</p>
       <p begin="00:01:55.180s" end="00:01:55.890s" style="defaultStyle">le</p>
       <p begin="00:01:55.900s" end="00:02:01.750s" style="defaultStyle">silence</p>
+      <p begin="00:02:01.760s" end="00:02:01.760s" style="defaultStyle">[Bridge]</p>
       <p begin="00:02:01.760s" end="00:02:02.149s" style="defaultStyle">Ne</p>
       <p begin="00:02:02.159s" end="00:02:03.129s" style="defaultStyle">partez</p>
       <p begin="00:02:03.140s" end="00:02:05.709s" style="defaultStyle">pas</p>
@@ -216,7 +219,7 @@
       <p begin="00:02:30.659s" end="00:02:31.189s" style="defaultStyle">aimer</p>
       <p begin="00:02:31.199s" end="00:02:31.790s" style="defaultStyle">mes</p>
       <p begin="00:02:31.800s" end="00:02:36.069s" style="defaultStyle">contours</p>
-      <p begin="00:02:36.079s" end="00:02:36.079s" style="defaultStyle">[Chorus]</p>
+      <p begin="00:02:36.079s" end="00:02:36.079s" style="defaultStyle">[Chorus 3]</p>
       <p begin="00:02:36.079s" end="00:02:37.410s" style="defaultStyle">Voilà,</p>
       <p begin="00:02:37.420s" end="00:02:38.490s" style="defaultStyle">voilà,</p>
       <p begin="00:02:38.500s" end="00:02:39.510s" style="defaultStyle">voilà,</p>
@@ -273,6 +276,7 @@
       <p begin="00:03:14.558s" end="00:03:18.624s" style="defaultStyle">Voilà</p>
       <p begin="00:03:18.634s" end="00:03:20.807s" style="defaultStyle">Voilà,</p>
       <p begin="00:03:20.817s" end="00:03:48.010s" style="defaultStyle">voilà</p>
+      <p begin="00:03:48.020s" end="00:03:48.020s" style="defaultStyle">[Chorus 4]</p>
       <p begin="00:03:48.020s" end="00:03:52.557s" style="defaultStyle">Voilà,</p>
       <p begin="00:03:52.567s" end="00:03:53.603s" style="defaultStyle">voilà,</p>
       <p begin="00:03:53.613s" end="00:03:54.599s" style="defaultStyle">voilà,</p>
@@ -299,6 +303,7 @@
       <p begin="00:04:02.740s" end="00:04:03.510s" style="defaultStyle">voilà</p>
       <p begin="00:04:03.520s" end="00:04:03.890s" style="defaultStyle">tant</p>
       <p begin="00:04:03.900s" end="00:04:39.647s" style="defaultStyle">pis</p>
+      <p begin="00:04:39.657s" end="00:04:39.657s" style="defaultStyle">[Outro]</p>
       <p begin="00:04:39.657s" end="00:04:52.000s" style="defaultStyle">Voilà</p>
     </div>
   </body>

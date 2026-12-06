@@ -7,7 +7,7 @@
   </head>
   <body>
     <div>
-      <p begin="00:00:10.099s" end="00:00:10.099s" style="defaultStyle">[Intro]</p>
+      <p begin="00:00:10.099s" end="00:00:10.099s" style="defaultStyle">[Chorus 1]</p>
       <p begin="00:00:10.099s" end="00:00:10.429s" style="defaultStyle">Vive</p>
       <p begin="00:00:10.439s" end="00:00:10.689s" style="defaultStyle">le</p>
       <p begin="00:00:10.699s" end="00:00:11.310s" style="defaultStyle">vent,</p>
@@ -49,6 +49,7 @@
       <p begin="00:00:27.219s" end="00:00:27.589s" style="defaultStyle">bonne</p>
       <p begin="00:00:27.600s" end="00:00:28.089s" style="defaultStyle">année</p>
       <p begin="00:00:28.100s" end="00:00:29.669s" style="defaultStyle">grand-mère</p>
+      <p begin="00:00:29.679s" end="00:00:29.679s" style="defaultStyle">[Verse 1]</p>
       <p begin="00:00:29.679s" end="00:00:30.049s" style="defaultStyle">Sur</p>
       <p begin="00:00:30.059s" end="00:00:30.349s" style="defaultStyle">le</p>
       <p begin="00:00:30.359s" end="00:00:30.589s" style="defaultStyle">long</p>
@@ -86,7 +87,7 @@
       <p begin="00:00:46.500s" end="00:00:47.109s" style="defaultStyle">chantait</p>
       <p begin="00:00:47.119s" end="00:00:47.770s" style="defaultStyle">petit</p>
       <p begin="00:00:47.780s" end="00:00:49.270s" style="defaultStyle">enfant</p>
-      <p begin="00:00:49.280s" end="00:00:49.280s" style="defaultStyle">[Chorus]</p>
+      <p begin="00:00:49.280s" end="00:00:49.280s" style="defaultStyle">[Chorus 2]</p>
       <p begin="00:00:49.280s" end="00:00:49.630s" style="defaultStyle">Vive</p>
       <p begin="00:00:49.640s" end="00:00:49.870s" style="defaultStyle">le</p>
       <p begin="00:00:49.880s" end="00:00:50.490s" style="defaultStyle">vent,</p>
@@ -128,7 +129,7 @@
       <p begin="00:01:06.400s" end="00:01:06.789s" style="defaultStyle">bonne</p>
       <p begin="00:01:06.799s" end="00:01:07.289s" style="defaultStyle">année</p>
       <p begin="00:01:07.299s" end="00:01:08.929s" style="defaultStyle">grand-mère</p>
-      <p begin="00:01:08.939s" end="00:01:08.939s" style="defaultStyle">[Verse]</p>
+      <p begin="00:01:08.939s" end="00:01:08.939s" style="defaultStyle">[Verse 2]</p>
       <p begin="00:01:08.939s" end="00:01:09.189s" style="defaultStyle">Et</p>
       <p begin="00:01:09.200s" end="00:01:09.450s" style="defaultStyle">le</p>
       <p begin="00:01:09.460s" end="00:01:09.809s" style="defaultStyle">vieux</p>
@@ -171,7 +172,7 @@
       <p begin="00:01:26.340s" end="00:01:26.569s" style="defaultStyle">la</p>
       <p begin="00:01:26.579s" end="00:01:26.869s" style="defaultStyle">même</p>
       <p begin="00:01:26.879s" end="00:01:28.450s" style="defaultStyle">chanson</p>
-      <p begin="00:01:28.460s" end="00:01:28.460s" style="defaultStyle">[Chorus]</p>
+      <p begin="00:01:28.460s" end="00:01:28.460s" style="defaultStyle">[Chorus 3]</p>
       <p begin="00:01:28.460s" end="00:01:28.809s" style="defaultStyle">Vive</p>
       <p begin="00:01:28.819s" end="00:01:29.049s" style="defaultStyle">le</p>
       <p begin="00:01:29.060s" end="00:01:29.670s" style="defaultStyle">vent,</p>
@@ -230,7 +231,7 @@
       <p begin="00:01:56.039s" end="00:01:56.329s" style="defaultStyle">de</p>
       <p begin="00:01:56.340s" end="00:01:56.609s" style="defaultStyle">la</p>
       <p begin="00:01:56.620s" end="00:01:57.869s" style="defaultStyle">nuit</p>
-      <p begin="00:01:57.879s" end="00:01:57.879s" style="defaultStyle">[Chorus]</p>
+      <p begin="00:01:57.879s" end="00:01:57.879s" style="defaultStyle">[Chorus 4]</p>
       <p begin="00:01:57.879s" end="00:01:58.209s" style="defaultStyle">Vive</p>
       <p begin="00:01:58.219s" end="00:01:58.450s" style="defaultStyle">le</p>
       <p begin="00:01:58.460s" end="00:01:59.069s" style="defaultStyle">vent,</p>
@@ -260,8 +261,8 @@
       <p begin="00:02:10.166s" end="00:02:10.473s" style="defaultStyle">Vive</p>
       <p begin="00:02:10.483s" end="00:02:10.764s" style="defaultStyle">le</p>
       <p begin="00:02:10.774s" end="00:02:11.352s" style="defaultStyle">temps</p>
-      <p begin="00:02:11.362s" end="00:02:10.173s" style="defaultStyle">d&#39;hiver</p>
-      <p begin="00:02:10.183s" end="00:02:12.870s" style="defaultStyle">Boules</p>
+      <p begin="00:02:11.362s" end="00:02:12.560s" style="defaultStyle">d&#39;hiver</p>
+      <p begin="00:02:12.570s" end="00:02:12.870s" style="defaultStyle">Boules</p>
       <p begin="00:02:12.879s" end="00:02:13.150s" style="defaultStyle">de</p>
       <p begin="00:02:13.159s" end="00:02:13.629s" style="defaultStyle">neige</p>
       <p begin="00:02:13.639s" end="00:02:13.790s" style="defaultStyle">et</p>
@@ -271,9 +272,9 @@
       <p begin="00:02:14.780s" end="00:02:14.969s" style="defaultStyle">Et</p>
       <p begin="00:02:14.979s" end="00:02:15.350s" style="defaultStyle">bonne</p>
       <p begin="00:02:15.360s" end="00:02:15.850s" style="defaultStyle">année</p>
-      <p begin="00:02:15.860s" end="00:02:27.140s" style="defaultStyle">grand-mère</p>
-      <p begin="00:02:27.150s" end="00:02:27.150s" style="defaultStyle">[Verse]</p>
-      <p begin="-1:-1:-1.000s" end="00:02:27.495s" style="defaultStyle">Vive</p>
+      <p begin="00:02:15.860s" end="00:02:17.200s" style="defaultStyle">grand-mère</p>
+      <p begin="00:02:27.150s" end="00:02:27.150s" style="defaultStyle">[Chorus 5]</p>
+      <p begin="00:02:27.150s" end="00:02:27.495s" style="defaultStyle">Vive</p>
       <p begin="00:02:27.505s" end="00:02:27.787s" style="defaultStyle">le</p>
       <p begin="00:02:27.797s" end="00:02:28.424s" style="defaultStyle">vent,</p>
       <p begin="00:02:28.434s" end="00:02:28.725s" style="defaultStyle">vive</p>
@@ -295,7 +296,7 @@
       <p begin="00:02:39.500s" end="00:02:40.150s" style="defaultStyle">bonne</p>
       <p begin="00:02:40.159s" end="00:02:41.290s" style="defaultStyle">année</p>
       <p begin="00:02:41.300s" end="00:02:46.270s" style="defaultStyle">grand-mère</p>
-      <p begin="00:02:46.280s" end="00:02:46.280s" style="defaultStyle">[Chorus]</p>
+      <p begin="00:02:46.280s" end="00:02:46.280s" style="defaultStyle">[Outro]</p>
       <p begin="00:02:46.280s" end="00:02:47.189s" style="defaultStyle">Vive</p>
       <p begin="00:02:47.199s" end="00:02:47.490s" style="defaultStyle">le</p>
       <p begin="00:02:47.500s" end="00:02:48.090s" style="defaultStyle">vent,</p>

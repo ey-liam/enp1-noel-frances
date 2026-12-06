@@ -1,0 +1,378 @@
+{
+  "03-enfant-tambour": {
+    "titleEs": "El niño del tambor",
+    "lines": {
+      "Tarampapampam rapapampam": "Tarampapampán, rapapampán",
+      "Sur la route parapapampam": "Por el camino, parapapampán",
+      "Petit tambour s'en va parapapampam": "El pequeño tamborilero va, parapapampán",
+      "Il sent son coeur qui bat parapapampam": "Siente su corazón latir, parapapampán",
+      "Au rythme de ses pas parapapampam": "Al ritmo de sus pasos, parapapampán",
+      "Rapapampam rapapampam": "Rapapampán, rapapampán",
+      "Ô petit enfant parapapampam": "Oh pequeño niño, parapapampán",
+      "Où vas-tu tarampapampam": "¿A dónde vas?, tarampapampán",
+      "Rapapampam": "Rapapampán",
+      "Hier mon père parapapampam": "Ayer mi padre, parapapampán",
+      "A suivi le tambour parapapampam": "Siguió al tambor, parapapampán",
+      "Le tambour des soldats parapapampam": "Al tambor de los soldados, parapapampán",
+      "Alors je vais au ciel parapapampam": "Entonces voy hacia el cielo, parapapampán",
+      "Là je veux donner pour son retour": "Allá quiero entregar para su regreso",
+      "Mon tambour tarampapampam": "Mi tambor, tarampapampán",
+      "Tous les anges parapapampam": "Todos los ángeles, parapapampán",
+      "Ont pris leur beau tambour parapapampam": "Tomaron su hermoso tambor, parapapampán",
+      "Et ont dit à l'enfant parapapampam": "Y le dijeron al niño, parapapampán",
+      "Ton père est de retour parapapampam": "Tu padre ha regresado, parapapampán",
+      "Et l'enfant s'éveille parapapampam": "Y el niño despierta, parapapampán",
+      "Sur son tambour": "Sobre su tambor"
+    },
+    "adaptation": {
+      "title": "El Tamborilero (El Niño del Tambor)",
+      "subtitle": "Adaptación navideña clásica en español",
+      "note": "En francés, la versión popularizada por Nana Mouskouri narra al niño que toca su tambor pensando en el regreso de su padre. En español se hizo célebre como villancico tradicional del nacimiento en Belén (popularizado por Raphael).",
+      "sections": [
+        {
+          "label": "Verso 1",
+          "lines": [
+            "El camino que lleva a Belén",
+            "baja hasta el valle que la nieve cubrió.",
+            "Los pastorcillos quieren ver a su Rey,",
+            "le traen regalos en su humilde zurrón.",
+            "Rompompompón, rompompompón.",
+            "Ha nacido en un portal de Belén el Niño Dios."
+          ]
+        },
+        {
+          "label": "Verso 2",
+          "lines": [
+            "Yo quisiera poner a tus pies",
+            "algún presente que te agrade, Señor,",
+            "mas Tú ya sabes que soy pobre también",
+            "y no poseo más que un viejo tambor.",
+            "Rompompompón, rompompompón.",
+            "En tu honor frente al portal tocaré con mi tambor."
+          ]
+        },
+        {
+          "label": "Verso 3",
+          "lines": [
+            "El camino que lleva a Belén",
+            "yo voy marcando con mi viejo tambor.",
+            "Nada mejor hay que te pueda ofrecer,",
+            "su ronco acento es un canto de amor.",
+            "Rompompompón, rompompompón.",
+            "Cuando Dios me vio tocando ante Él, me sonrió."
+          ]
+        }
+      ]
+    }
+  },
+  "02-vive-le-vent": {
+    "titleEs": "Viva el viento",
+    "lines": {
+      "Vive le vent, vive le vent": "¡Viva el viento, viva el viento,",
+      "Vive le vent d'hiver": "viva el viento de invierno!",
+      "Qui s'en va sifflant, soufflant": "Que se va silbando y soplando",
+      "Dans les grands sapins verts": "entre los grandes abetos verdes.",
+      "Vive le temps, vive le temps": "¡Viva el tiempo, viva el tiempo,",
+      "Vive le temps d'hiver": "viva el tiempo de invierno!",
+      "Boules de neige et jour de l'an": "Bolas de nieve y Día de Año Nuevo,",
+      "Et bonne année grand-mère": "¡y feliz año nuevo, abuela!",
+      "Sur le long chemin": "Por el largo camino",
+      "Tout blanc de neige blanche": "todo blanco de blanca nieve,",
+      "Un vieux monsieur s'avance": "un anciano caballero avanza",
+      "Avec sa canne dans la main": "con su bastón en la mano.",
+      "Et tout là-haut le vent": "Y allá en lo alto, el viento",
+      "Qui siffle dans les branches": "que silba entre las ramas",
+      "Puis souffle la romance": "luego sopla la melodía",
+      "Qu'il chantait petit enfant": "que él cantaba de niño.",
+      "Et le vieux monsieur": "Y el anciano caballero",
+      "Descend vers le village": "desciende hacia el pueblo;",
+      "C'est l'heure où tout est sage": "es la hora en que todo está en calma",
+      "Et l'ombre danse au coin du feu": "y la sombra danza junto al fuego.",
+      "Mais dans chaque maison": "Pero en cada casa",
+      "Il flotte un air de fête": "flota un aire de fiesta;",
+      "Partout la table est prête": "en todas partes la mesa está lista",
+      "Et l'on entend la même chanson": "y se escucha la misma canción.",
+      "Joyeux, joyeux Noël": "Feliz, feliz Navidad",
+      "Au mille bougies": "a la luz de mil velas,",
+      "Quand chante dans le ciel": "cuando cantan en el cielo",
+      "Les cloches de la nuit": "las campanas de la noche.",
+      "Qui rapporte aux vieux enfants": "Que les devuelve a quienes ya crecieron",
+      "Leurs souvenirs d'hier": "sus recuerdos de ayer."
+    },
+    "adaptation": {
+      "title": "Navidad, dulce Navidad (Cascabel)",
+      "subtitle": "Adaptación navideña tradicional en español (sobre Jingle Bells / Vive le vent)",
+      "note": "Ambos temas derivan de la melodía clásica Jingle Bells: en francés Francis Blanche escribió «Vive le vent» evocando el invierno y la infancia; en español es el villancico «Navidad, Navidad / Cascabel».",
+      "sections": [
+        {
+          "label": "Estribillo",
+          "lines": [
+            "Navidad, Navidad, hoy es Navidad;",
+            "es un día de alegría y felicidad.",
+            "¡Navidad, dulce Navidad,",
+            "toda la ciudad se alegra y da paz!",
+            "Cascabel, cascabel, lindo cascabel,",
+            "con sus notas de alegría va anunciando Él."
+          ]
+        },
+        {
+          "label": "Estrofa",
+          "lines": [
+            "Ha llegado ya el momento de cantar,",
+            "junto al árbol en familia celebrar.",
+            "En trineo por la nieve viajarán",
+            "mil canciones que en la noche brillarán."
+          ]
+        }
+      ]
+    }
+  },
+  "04-je-veux": {
+    "titleEs": "Quiero",
+    "lines": {
+      "Donnez-moi une suite au Ritz, je n'en veux pas": "Denme una suite en el Ritz, no la quiero",
+      "Des bijoux de chez Chanel, je n'en veux pas": "Joyas de Chanel, no las quiero",
+      "Donnez-moi une limousine, j'en ferais quoi? (Pa-pala, pa-pa-pala)": "Denme una limusina, ¿qué haría con ella? (Pa-pala, pa-pa-pala)",
+      "Offrez-moi du personnel, j'en ferais quoi?": "Ofrézcanme servidumbre, ¿qué haría con ella?",
+      "Un manoir à Neuchâtel, c'n'est pas pour moi": "Una mansión en Neuchâtel no es para mí",
+      "Offrez-moi la tour Eiffel, j'en ferais quoi? (Pa-pala, pa-pa-pala)": "Ofrézcanme la Torre Eiffel, ¿qué haría con ella? (Pa-pala, pa-pa-pala)",
+      "(Cha-lapapa-dapa-papa-lapa-lapa-ladee-dada-papa)": "(Cha-lapapa-dapa-papa-lapa-lapa-ladee-dada-papa)",
+      "Je veux d'l'amour, d'la joie, de la bonne humeur": "Quiero amor, alegría y buen humor",
+      "Ce n'est pas votre argent qui fera mon bonheur": "No es su dinero lo que me hará feliz",
+      "Moi, j'veux crever la main sur le cœur (pa-pala, pa-pa-pala)": "Yo quiero vivir hasta el final con la mano en el corazón (pa-pala, pa-pa-pala)",
+      "Allons ensemble découvrir ma liberté": "Vamos juntos a descubrir mi libertad",
+      "Oubliez donc tous vos clichés": "Olviden ya todos sus clichés",
+      "Bienvenue dans ma réalité": "Bienvenidos a mi realidad",
+      "J'en ai marre d'vos bonnes manières, c'est trop pour moi": "Estoy harta de sus buenos modales, son demasiado para mí",
+      "Moi, je mange avec les mains et j'suis comme ça": "Yo como con las manos y así soy",
+      "J'parle fort et je suis franche, excusez-moi": "Hablo fuerte y soy franca, discúlpenme",
+      "Finie l'hypocrisie, moi, j'me casse de là": "Se acabó la hipocresía, yo me largo de aquí",
+      "J'en ai marre des langues de bois": "Estoy harta de los discursos falsos",
+      "Regardez-moi, toute manière j'vous en veux pas et j'suis comme ça": "Mírenme, de todas formas no les guardo rencor y así soy",
+      "J'suis comme ça (pa-pala, pa-pa-pala)": "Así soy yo (pa-pala, pa-pa-pala)"
+    },
+    "adaptation": {
+      "title": "Quiero (Adaptación libre cantable)",
+      "subtitle": "Versión rítmica en español del manifiesto de Zaz",
+      "note": "Je veux no cuenta con una adaptación comercial única distinta a su letra original, así que aquí tienes una versión cantable en español fiel a su espíritu libre contra el materialismo.",
+      "sections": [
+        {
+          "label": "Estrofa",
+          "lines": [
+            "Una suite en un gran hotel no la quiero,",
+            "ni diamantes de Chanel, no los quiero.",
+            "¿Una enorme limusina para qué?",
+            "Yo prefiero caminar y ser quien soy."
+          ]
+        },
+        {
+          "label": "Estribillo",
+          "lines": [
+            "Quiero amor, ilusión, alegría de verdad,",
+            "ningún lujo ni oro compra mi felicidad.",
+            "Quiero latir con la mano en el corazón.",
+            "Ven conmigo a descubrir la libertad,",
+            "deja atrás lo artificial y la frialdad,",
+            "¡bienvenido a mi realidad!"
+          ]
+        }
+      ]
+    }
+  },
+  "05-derniere-danse": {
+    "titleEs": "Último baile",
+    "lines": {
+      "Oh, ma douce souffrance": "Oh, mi dulce sufrimiento",
+      "Pourquoi s'acharner? Tu recommences": "¿Por qué insistir? Vuelves a empezar",
+      "Je ne suis qu'un être sans importance": "No soy más que un ser sin importancia",
+      "Sans lui je suis un peu paro": "Sin él estoy un poco perdida",
+      "Je déambule seule dans le métro": "Deambulo sola por el metro",
+      "Une dernière danse": "Un último baile",
+      "Pour oublier ma peine immense": "Para olvidar mi pena inmensa",
+      "Je veux m'enfuir que tout recommence": "Quiero huir, que todo vuelva a empezar",
+      "Je remue le ciel le jour, la nuit": "Remuevo el cielo de día y de noche",
+      "Je danse avec le vent la pluie": "Bailo con el viento y la lluvia",
+      "Un peu d'amour un brin de miel": "Un poco de amor, una pizca de miel",
+      "Et je danse, danse, danse, danse, danse, danse, danse": "Y bailo, bailo, bailo, bailo, bailo, bailo, bailo",
+      "Et dans le bruit, je cours et j'ai peur": "Y entre el ruido, corro y tengo miedo",
+      "Est-ce mon tour?": "¿Será mi turno?",
+      "Vient la douleur": "Llega el dolor",
+      "Dans tout Paris, je m'abandonne": "Por todo París me dejo llevar",
+      "Et je m'envole, vole, vole, vole, vole, vole, vole": "Y echo a volar, volar, volar, volar, volar, volar, volar",
+      "Que d'espérance": "Cuánta esperanza",
+      "Sur ce chemin en ton absence": "En este camino ante tu ausencia",
+      "J'ai beau trimer, sans toi ma vie n'est qu'un décor qui brille": "Por más que me esfuerce, sin ti mi vida es solo un decorado que brilla",
+      "Vide de sens": "Vacío de sentido",
+      "Dans cette douce souffrance": "En este dulce sufrimiento",
+      "Dont j'ai payé toutes les offenses": "Cuyas ofensas ya pagué todas",
+      "Écoute comme mon cœur est immense": "Escucha cuán inmenso es mi corazón",
+      "Je suis une enfant du monde": "Soy una hija del mundo"
+    },
+    "adaptation": {
+      "title": "Último baile (Adaptación lírica en español)",
+      "subtitle": "Versión cantable popularizada en covers hispanos de Indila",
+      "note": "En redes y conciertos acústicos en español se suele adaptar conservando la imagen del metro de París y el estribillo del viento y la lluvia.",
+      "sections": [
+        {
+          "label": "Verso",
+          "lines": [
+            "Oh, mi dulce quebranto, ¿para qué insistir si duele tanto?",
+            "Sola voy errando entre la gente,",
+            "un último baile para olvidar lo que me duele."
+          ]
+        },
+        {
+          "label": "Estribillo",
+          "lines": [
+            "Muevo tierra y cielo sin descansar,",
+            "con la lluvia y viento salgo a bailar.",
+            "Un poco de amor, gotas de miel,",
+            "y bailo, bailo, bailo, bailo...",
+            "Por todo París me dejo llevar y echo a volar."
+          ]
+        }
+      ]
+    }
+  },
+  "05-voila": {
+    "titleEs": "Aquí estoy (Heme aquí)",
+    "lines": {
+      "Écoutez-moi": "Escúchenme",
+      "Moi la chanteuse à demi": "A mí, la cantante a medias",
+      "Parlez de moi": "Hablen de mí",
+      "À vos amours, à vos amis": "A sus amores, a sus amigos",
+      "Parler leur de cette fille aux yeux noirs": "Háblenles de esta chica de ojos oscuros",
+      "Et de son rêve fou": "Y de su sueño loco",
+      "Moi ce que j'veux c'est écrire des histoires": "Lo único que quiero es escribir historias",
+      "Qui arrivent jusqu'à vous, c'est tout": "Que lleguen hasta ustedes, eso es todo",
+      "Voilà, voilà, voilà, voilà qui je suis": "Aquí estoy, aquí estoy, aquí estoy, esto es lo que soy",
+      "Me voilà même si": "Aquí me tienen aunque",
+      "Mise à nue j'ai peur, oui": "Desnudando mi alma tenga miedo, sí",
+      "Me voilà dans le bruit et dans le silence": "Aquí estoy, en el ruido y en el silencio",
+      "Regardez-moi": "Mírenme",
+      "Ou du moins ce qu'il en reste": "O al menos lo que queda de mí",
+      "Avant que je me déteste": "Antes de que me odie a mí misma",
+      "Quoi vous dire, que les lèvres d'une autre ne vous diront pas": "¿Qué decirles que los labios de otra persona no les vayan a decir?",
+      "C'est peu de chose mais moi tout ce que j'ai": "Es poca cosa, pero todo lo que tengo",
+      "Je le dépose là, voilà": "Lo entrego aquí, aquí está",
+      "Me voilà même si mise à nue c'est fini": "Aquí me tienen incluso si al desnudarme todo acaba",
+      "C'est ma gueule, c'est mon cri": "Es mi rostro, es mi grito",
+      "Me voilà tant pis": "Aquí estoy, qué más da",
+      "Voilà, voilà, voilà, voilà juste ici": "Aquí estoy, aquí estoy, justo aquí",
+      "Moi mon rêve, mon envie": "Mi sueño, mis ganas",
+      "Comme j'en crève comme j'en ris": "Cómo sufro por esto y cómo me río de esto",
+      "Me voilà dans le bruit": "Aquí estoy en medio del ruido",
+      "Et dans le silence": "Y en el silencio",
+      "Ne partez pas": "No se vayan",
+      "Je vous en supplie restez longtemps": "Se los suplico, quédense mucho tiempo",
+      "Ça me sauvera peut-être pas, non": "Quizás no me salve, no",
+      "Mais faire sans vous j'sais pas comment": "Pero seguir sin ustedes no sé cómo",
+      "Aimez-moi comme on aime un ami": "Quiéranme como se quiere a un amigo",
+      "Qui s'en va pour toujours": "Que se marcha para siempre",
+      "J'veux qu'on m'aime": "Quiero que me quieran",
+      "Parce que moi je sais pas bien aimer mes contours": "Porque yo no sé querer bien mis propias imperfecciones",
+      "Me voilà même si mise à nue je compris": "Aquí estoy incluso si al mostrarme tal cual comprendí",
+      "Me voilà dans le bruit et dans la fureur aussi": "Aquí estoy en el ruido y también en la furia",
+      "Regardez-moi enfin": "Mírenme al fin",
+      "Et mes yeux et mes mains": "Y mis ojos y mis manos",
+      "Tout ce que j'ai est ici": "Todo lo que tengo está aquí",
+      "Me voilà, me voilà": "Aquí estoy, aquí estoy",
+      "Me voilà": "Aquí estoy",
+      "Voilà": "Aquí estoy",
+      "Voilà, voilà": "Aquí estoy, aquí estoy"
+    },
+    "adaptation": {
+      "title": "Aquí estoy (Adaptación en español)",
+      "subtitle": "Interpretación poética de «Voilà» (Barbara Pravi / Emma Kok)",
+      "note": "En hispanoamérica existen adaptaciones teatrales y de conciertos que respetan su crescendo dramático de confesión íntima frente al público.",
+      "sections": [
+        {
+          "label": "Verso 1",
+          "lines": [
+            "Escúchenme, soy quien canta con el alma a flor de piel.",
+            "Cuéntenles de mis ojos oscuros y mi sueño fiel:",
+            "solo quiero cantar historias que lleguen a usted."
+          ]
+        },
+        {
+          "label": "Estribillo",
+          "lines": [
+            "Aquí estoy, aquí estoy, tal como soy frente a ti,",
+            "aunque tiemble al abrir mi verdad, aquí estoy por fin.",
+            "En el ruido más fuerte o en el silencio sin fin,",
+            "este grito y mi voz son todo lo que hay en mí."
+          ]
+        },
+        {
+          "label": "Puente",
+          "lines": [
+            "No se marchen aún, quédense un poco más,",
+            "quiéranme como a quien parte y no volverá jamás,",
+            "porque sola no supe querer mi verdad."
+          ]
+        }
+      ]
+    }
+  },
+  "06-la-vie-en-rose": {
+    "titleEs": "La vida en rosa",
+    "lines": {
+      "Des yeux qui font baisser les miens": "Unos ojos que hacen bajar los míos",
+      "Un rire qui se perd sur sa bouche": "Una risa que se pierde en su boca",
+      "Voilà le portrait sans retouche": "He aquí el retrato sin retoques",
+      "De la femme a laquelle j'appartiens": "De la mujer a la que pertenezco",
+      "Quand elle me prend dans ses bras": "Cuando ella me toma entre sus brazos",
+      "Elle me parle tout bas": "Me habla en voz muy baja",
+      "Je vois la vie en rose": "Veo la vida de color de rosa",
+      "Elle me dit des mots d'amour": "Ella me dice palabras de amor",
+      "Des mots de tous les jours": "Palabras de todos los días",
+      "Et ça m'fait quelque chose": "Y eso me hace sentir algo especial",
+      "Elle est entré dans mon cœur": "Ella ha entrado en mi corazón",
+      "Une part de bonheur": "Una parte de felicidad",
+      "Dont je connais la cause": "De la que conozco la causa",
+      "C'est elle pour moi": "Es ella para mí",
+      "Moi pour elle dans la vie": "Yo para ella en la vida",
+      "Elle me l'a dit, l'a juré pour la vie": "Me lo dijo, me lo juró para toda la vida",
+      "Et dès que je l'aperçois": "Y apenas la veo llegar",
+      "Alors, je sens en moi": "Entonces siento dentro de mí",
+      "Mon cœur qui bat": "Mi corazón latir",
+      "Quand il me prend dans ses bras": "Cuando él me toma entre sus brazos",
+      "Il me parle tout bas": "Me habla en voz muy baja",
+      "Il me dit des mots d'amour": "Él me dice palabras de amor",
+      "La lala lala lala": "La, lala, lala, lala",
+      "Lala lala lala": "Lala, lala, lala",
+      "La la la": "La, la, la",
+      "La": "La"
+    },
+    "adaptation": {
+      "title": "La Vida en Rosa",
+      "subtitle": "Versión tradicional en español del clásico de Édith Piaf",
+      "note": "En español suele cantarse con su traducción poética tradicional (como en baladas de Andrea Bocelli, Tamara y múltiples intérpretes), alternando las estrofas de él y ella en este dueto.",
+      "sections": [
+        {
+          "label": "Verso 1",
+          "lines": [
+            "Ojos que hacen bajar los míos,",
+            "risa que se pierde en su boca:",
+            "ese es el fiel retrato sin retoques",
+            "de la persona a quien pertenezco."
+          ]
+        },
+        {
+          "label": "Estribillo",
+          "lines": [
+            "Cuando me toma entre sus brazos",
+            "y me habla en voz baja,",
+            "yo veo la vida en rosa.",
+            "Me dice palabras de amor,",
+            "palabras de cada día,",
+            "y me llena el alma de dicha.",
+            "Entró en mi corazón un rayo de felicidad,",
+            "es para mí y yo para ti toda la vida,",
+            "y al verte llegar siento mi corazón latir."
+          ]
+        }
+      ]
+    }
+  }
+}

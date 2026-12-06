@@ -34,6 +34,7 @@
       <p begin="00:00:28.239s" end="00:00:28.369s" style="defaultStyle">a</p>
       <p begin="00:00:28.379s" end="00:00:29.009s" style="defaultStyle">laquelle</p>
       <p begin="00:00:29.019s" end="00:00:35.690s" style="defaultStyle">j&#39;appartiens</p>
+      <p begin="00:00:35.700s" end="00:00:35.700s" style="defaultStyle">[Chorus 1]</p>
       <p begin="00:00:35.700s" end="00:00:36.950s" style="defaultStyle">Quand</p>
       <p begin="00:00:36.960s" end="00:00:37.289s" style="defaultStyle">elle</p>
       <p begin="00:00:37.299s" end="00:00:37.590s" style="defaultStyle">me</p>
@@ -103,7 +104,6 @@
       <p begin="00:01:21.359s" end="00:01:21.929s" style="defaultStyle">pour</p>
       <p begin="00:01:21.939s" end="00:01:22.390s" style="defaultStyle">la</p>
       <p begin="00:01:22.400s" end="00:01:25.450s" style="defaultStyle">vie</p>
-      <p begin="00:01:25.460s" end="00:01:25.460s" style="defaultStyle">[Chorus]</p>
       <p begin="00:01:25.460s" end="00:01:28.670s" style="defaultStyle">Et</p>
       <p begin="00:01:28.680s" end="00:01:29.009s" style="defaultStyle">dès</p>
       <p begin="00:01:29.019s" end="00:01:29.390s" style="defaultStyle">que</p>
@@ -116,8 +116,9 @@
       <p begin="00:01:33.520s" end="00:01:34.239s" style="defaultStyle">moi</p>
       <p begin="00:01:34.250s" end="00:01:35.202s" style="defaultStyle">Mon</p>
       <p begin="00:01:35.212s" end="00:01:35.800s" style="defaultStyle">cœur</p>
-      <p begin="00:01:35.810s" end="00:01:36.569s" style="defaultStyle">qui</p>
-      <p begin="00:01:36.579s" end="00:01:36.489s" style="defaultStyle">bat</p>
+      <p begin="00:01:35.810s" end="00:01:36.180s" style="defaultStyle">qui</p>
+      <p begin="00:01:36.190s" end="00:01:36.490s" style="defaultStyle">bat</p>
+      <p begin="00:01:36.500s" end="00:01:36.500s" style="defaultStyle">[Chorus 2]</p>
       <p begin="00:01:36.500s" end="00:01:37.679s" style="defaultStyle">Quand</p>
       <p begin="00:01:37.689s" end="00:01:37.989s" style="defaultStyle">il</p>
       <p begin="00:01:37.999s" end="00:01:38.440s" style="defaultStyle">me</p>
@@ -187,7 +188,6 @@
       <p begin="00:02:22.259s" end="00:02:22.810s" style="defaultStyle">pour</p>
       <p begin="00:02:22.819s" end="00:02:23.410s" style="defaultStyle">la</p>
       <p begin="00:02:23.420s" end="00:02:30.129s" style="defaultStyle">vie</p>
-      <p begin="00:02:30.139s" end="00:02:30.139s" style="defaultStyle">[Verse 2]</p>
       <p begin="00:02:30.139s" end="00:02:30.270s" style="defaultStyle">Et</p>
       <p begin="00:02:30.280s" end="00:02:30.550s" style="defaultStyle">dès</p>
       <p begin="00:02:30.560s" end="00:02:30.969s" style="defaultStyle">que</p>
@@ -200,8 +200,8 @@
       <p begin="00:02:35.099s" end="00:02:36.650s" style="defaultStyle">moi</p>
       <p begin="00:02:36.659s" end="00:02:37.569s" style="defaultStyle">Mon</p>
       <p begin="00:02:37.579s" end="00:02:39.030s" style="defaultStyle">cœur</p>
-      <p begin="00:02:39.039s" end="00:03:06.510s" style="defaultStyle">qui</p>
-      <p begin="00:03:06.520s" end="00:02:41.990s" style="defaultStyle">bat</p>
+      <p begin="00:02:39.039s" end="00:02:39.650s" style="defaultStyle">qui</p>
+      <p begin="00:02:39.660s" end="00:02:41.990s" style="defaultStyle">bat</p>
       <p begin="00:02:42.000s" end="00:02:42.000s" style="defaultStyle">[Outro]</p>
       <p begin="00:02:42.000s" end="00:02:43.020s" style="defaultStyle">La</p>
       <p begin="00:02:43.030s" end="00:02:43.669s" style="defaultStyle">lala</p>

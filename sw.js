@@ -1,31 +1,32 @@
-const CACHE_NAME = "noel-enp1-v35";
+const CACHE_NAME = "noel-enp1-v36";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=35",
-  "./js/main.js?v=35",
-  "./js/timestretch-worklet.js?v=35",
-  "./js/engine.js?v=35",
-  "./js/midi-guide.js?v=35",
-  "./js/midi-visualizer.js?v=35",
-  "./js/dj.js?v=35",
-  "./js/lyrics.js?v=35",
-  "./js/program-view.js?v=35",
-  "./js/snow.js?v=35",
-  "./js/ui-practice.js?v=35",
-  "./js/ui-live.js?v=35",
-  "./js/ui-songbook.js?v=35",
-  "./js/ui-fullscreen.js?v=35",
-  "./js/ui-vote.js?v=35",
+  "./styles.css?v=36",
+  "./js/main.js?v=36",
+  "./js/timestretch-worklet.js?v=36",
+  "./js/engine.js?v=36",
+  "./js/midi-guide.js?v=36",
+  "./js/midi-visualizer.js?v=36",
+  "./js/dj.js?v=36",
+  "./js/lyrics.js?v=36",
+  "./js/program-view.js?v=36",
+  "./js/snow.js?v=36",
+  "./js/ui-practice.js?v=36",
+  "./js/ui-live.js?v=36",
+  "./js/ui-songbook.js?v=36",
+  "./js/ui-fullscreen.js?v=36",
+  "./js/ui-vote.js?v=36",
   "./manifest.webmanifest",
-  "./data/catalog.json?v=35",
-  "./data/phonetics.json?v=35",
-  "./assets/icons/apple-touch-icon.png?v=35",
-  "./assets/icons/icon-192.png?v=35",
-  "./assets/icons/icon-512.png?v=35",
-  "./assets/icons/favicon.png?v=35",
-  "./assets/icons/qr-cancionero.svg?v=35",
-  "./assets/icons/qr-cancionero.png?v=35",
+  "./data/catalog.json?v=36",
+  "./data/phonetics.json?v=36",
+  "./data/translations.json?v=36",
+  "./assets/icons/apple-touch-icon.png?v=36",
+  "./assets/icons/icon-192.png?v=36",
+  "./assets/icons/icon-512.png?v=36",
+  "./assets/icons/favicon.png?v=36",
+  "./assets/icons/qr-cancionero.svg?v=36",
+  "./assets/icons/qr-cancionero.png?v=36",
   "./assets/fonts/fraunces-latin-ext-1.woff2",
   "./assets/fonts/fraunces-latin-2.woff2",
   "./assets/fonts/jakarta-latin-ext-1.woff2",
@@ -39,21 +40,21 @@ self.addEventListener("install", (event) => {
         APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
       );
       try {
-        const resp = await fetch("./data/catalog.json?v=35", { cache: "reload" });
+        const resp = await fetch("./data/catalog.json?v=36", { cache: "reload" });
         if (resp.ok) {
           const cat = await resp.json();
           const dataUrls = [];
           const seen = new Set();
           for (const t of [...(cat.tracks || []), ...(cat.interludes || [])]) {
             if (t.lrc) {
-              const u = `./${t.lrc}?v=35`;
+              const u = `./${t.lrc}?v=36`;
               if (!seen.has(u)) {
                 seen.add(u);
                 dataUrls.push(u);
               }
             }
             if (t.midi && t.midi.src && !t.midi.maintenance) {
-              const mu = `./${t.midi.src}?v=35`;
+              const mu = `./${t.midi.src}?v=36`;
               if (!seen.has(mu)) {
                 seen.add(mu);
                 dataUrls.push(mu);

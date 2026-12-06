@@ -1,12 +1,14 @@
-import { isAndroidDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=35";
-import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=35";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=35";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=35";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=35";
+import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=36";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=36";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=36";
+import { createFullscreenSnow } from "./snow.js?v=36";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=36";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=36";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 const STORAGE_FS_WAVE_SCALE_KEY = "enp1_noel_fs_wave_scale_v1";
 const STORAGE_FS_WAVE_LAYERS_KEY = "enp1_noel_fs_wave_layers_v1";
+const STORAGE_FS_SNOW_KEY = "enp1_noel_fs_snow_v1";
 
 const STEM_LABELS = {
   inst: "Instrumental",
@@ -48,6 +50,8 @@ export class FullscreenUI {
     };
     this.waveformKeys = [];
     this.waveformDeck = null;
+    const savedSnow = loadSimpleStorage(STORAGE_FS_SNOW_KEY);
+    this.fsSnowMode = savedSnow === "off" || savedSnow === "constant" ? savedSnow : "music";
     this._lastWaveformDraw = 0;
     this._waveformLegendSig = "";
     this._lastDrawnStems = [];
@@ -61,6 +65,7 @@ export class FullscreenUI {
     this.el = {
       modal: document.getElementById("fullscreen-modal"),
       bgCover: document.getElementById("fs-bg-cover"),
+      snowCanvas: document.getElementById("fs-snow-canvas"),
       coverWrap: document.getElementById("fs-cover-wrap"),
       cover: document.getElementById("fs-cover"),
       title: document.getElementById("fs-title"),
@@ -79,6 +84,9 @@ export class FullscreenUI {
       waveformLegend: document.getElementById("fs-waveform-legend"),
       waveformStatus: document.getElementById("fs-waveform-status"),
       btnPhonetics: document.getElementById("fs-btn-phonetics"),
+      btnSnowOff: document.getElementById("fs-snow-off"),
+      btnSnowConst: document.getElementById("fs-snow-const"),
+      btnSnowMusic: document.getElementById("fs-snow-music"),
       btnInterlude: document.getElementById("fs-btn-interlude"),
       btnClose: document.getElementById("fs-close"),
       mixHud: document.getElementById("fs-mix-hud"),
@@ -149,6 +157,10 @@ export class FullscreenUI {
       },
     });
 
+    this.fsSnow = createFullscreenSnow(this.el.snowCanvas, () => this.getSnowAudioState());
+    this.fsSnow.setMode(this.fsSnowMode);
+    this.syncSnowButtons();
+
     this.wire();
   }
 
@@ -167,6 +179,9 @@ export class FullscreenUI {
       this.app.togglePhonetics();
       this.renderLyrics(true);
     });
+    this.el.btnSnowOff?.addEventListener("click", () => this.setFsSnowMode("off"));
+    this.el.btnSnowConst?.addEventListener("click", () => this.setFsSnowMode("constant"));
+    this.el.btnSnowMusic?.addEventListener("click", () => this.setFsSnowMode("music"));
     this.el.btnInterlude.addEventListener("click", () => {
       this.bumpIdle();
       this.app.engine.ensureContext(true);
@@ -442,6 +457,63 @@ export class FullscreenUI {
     }
   }
 
+  syncSnowButtons() {
+    this.el.btnSnowOff?.setAttribute("aria-pressed", this.fsSnowMode === "off" ? "true" : "false");
+    this.el.btnSnowConst?.setAttribute("aria-pressed", this.fsSnowMode === "constant" ? "true" : "false");
+    this.el.btnSnowMusic?.setAttribute("aria-pressed", this.fsSnowMode === "music" ? "true" : "false");
+  }
+
+  setFsSnowMode(nextMode) {
+    this.bumpIdle();
+    const clean = nextMode === "off" || nextMode === "constant" ? nextMode : "music";
+    this.fsSnowMode = clean;
+    saveSimpleStorage(STORAGE_FS_SNOW_KEY, clean);
+    this.syncSnowButtons();
+    this.fsSnow?.setMode(clean);
+    if (this.isOpen && clean !== "off") {
+      this.fsSnow?.start();
+    }
+  }
+
+  getSnowAudioState() {
+    const song = this.displayedSong();
+    const active = this.app.engine.activeDeck;
+    const matches = active && !active.disposed && active.track?.id === song?.id;
+    const isPlaying = Boolean(matches && active.isPlaying);
+    const pos = this.isScrubbing
+      ? this.scrubOffset
+      : matches
+        ? active.currentSongTime()
+        : 0;
+    const bpm = parseFloat(song?.bpm) || Number(song?.metronome?.bpm) || 95;
+    const rate = matches ? (active.currentRate() || 1) : 1;
+    const beatPhase = isPlaying ? (((pos * (bpm * rate / 60)) % 1) + 1) % 1 : 0;
+
+    let energy = 0;
+    const peaksMap = matches ? active.waveformPeaks : null;
+    if (isPlaying && peaksMap) {
+      const duration = Math.max(0.1, active.effectiveDuration?.() || active.decodedDuration || song?.duration || 1);
+      const keys = Object.keys(peaksMap);
+      let sum = 0;
+      let count = 0;
+      for (const key of keys) {
+        const peaks = peaksMap[key];
+        if (!peaks?.length) continue;
+        const idx = Math.max(0, Math.min(peaks.length - 1, Math.round((pos / duration) * (peaks.length - 1))));
+        const gain = song ? this.app.engine.getEffectiveStemGain(song, key) : 1;
+        sum += (peaks[idx] || 0) * Math.min(1.2, gain);
+        count++;
+      }
+      if (count > 0) {
+        energy = Math.min(1, (sum / count) * 1.48);
+      }
+    }
+    if (isPlaying && energy === 0) {
+      energy = 0.25 + 0.35 * Math.pow(Math.max(0, 1 - beatPhase * 2), 2);
+    }
+    return { isPlaying, energy, beatPhase, bpm: bpm * rate };
+  }
+
   async open(optionalSong = null, preloadedLyrics = null) {
     this.isOpen = true;
     this.drawerOpen = false;
@@ -454,6 +526,10 @@ export class FullscreenUI {
 
     await this.syncWithTrack(preloadedLyrics);
     this.app.refreshVolumeUI?.();
+    this.syncSnowButtons();
+    if (this.fsSnowMode !== "off") {
+      this.fsSnow?.start();
+    }
     this.bumpIdle();
     this.app.wakeTickLoop?.();
 
@@ -502,6 +578,7 @@ export class FullscreenUI {
     this.el.legendWrap?.classList.add("hidden");
     this.el.practiceBlockCard?.classList.add("hidden");
     this.updatePauseCountdown(null);
+    this.fsSnow?.stop();
     this.waveformDeck = null;
   }
 
@@ -778,13 +855,17 @@ export class FullscreenUI {
   drawWaveform(posSec = 0, nowMs = performance.now(), force = false) {
     const canvas = this.el.waveformCanvas;
     if (!this.waveformVisible || !canvas || this.el.waveformStage?.classList.contains("hidden")) return;
-    const minDeltaMs = isAndroidDevice ? 45 : 32;
+    const minDeltaMs = isAndroidDevice ? 50 : isIOSDevice ? 38 : 32;
     if (!force && nowMs - this._lastWaveformDraw < minDeltaMs) return;
     this._lastWaveformDraw = nowMs;
 
     const rect = canvas.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) return;
-    const dpr = isAndroidDevice ? 1 : Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+    const dpr = isAndroidDevice
+      ? 1
+      : isIOSDevice
+        ? Math.min(1.25, window.devicePixelRatio || 1)
+        : Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
     const width = Math.round(rect.width * dpr);
     const height = Math.round(rect.height * dpr);
     if (canvas.width !== width || canvas.height !== height) {
@@ -822,7 +903,7 @@ export class FullscreenUI {
     const windowSec = this.waveformWindowSec(w);
     // Cabezal unificado con el MIDI, ligeramente recorrido a la izquierda para dar aire adelante
     const playheadX = w * this.waveformPlayheadFrac(w);
-    const stepPx = isAndroidDevice ? 3 : 2;
+    const stepPx = isAndroidDevice ? 4 : 2;
 
     // Marcas rítmicas verticales discretas cada 1s / 4s que acompañan el avance de las ondas
     const secStart = Math.max(0, Math.ceil(posSec - (playheadX / w) * windowSec));
@@ -949,22 +1030,36 @@ export class FullscreenUI {
         ctx.closePath();
       };
 
-      const pastGrad = ctx.createLinearGradient(0, centerY - maxAmp, 0, centerY + maxAmp);
-      pastGrad.addColorStop(0, style.pastEdge);
-      pastGrad.addColorStop(0.5, style.pastInner);
-      pastGrad.addColorStop(1, style.pastEdge);
+      let pastFill = style.pastEdge;
+      let futureFill = style.futureEdge;
+      let lineStroke = style.stroke;
+      if (!isAndroidDevice) {
+        const pastGrad = ctx.createLinearGradient(0, centerY - maxAmp, 0, centerY + maxAmp);
+        pastGrad.addColorStop(0, style.pastEdge);
+        pastGrad.addColorStop(0.5, style.pastInner);
+        pastGrad.addColorStop(1, style.pastEdge);
+        pastFill = pastGrad;
 
-      const futureGrad = ctx.createLinearGradient(0, centerY - maxAmp, 0, centerY + maxAmp);
-      futureGrad.addColorStop(0, style.futureEdge);
-      futureGrad.addColorStop(0.5, style.futureInner);
-      futureGrad.addColorStop(1, style.futureEdge);
+        const futureGrad = ctx.createLinearGradient(0, centerY - maxAmp, 0, centerY + maxAmp);
+        futureGrad.addColorStop(0, style.futureEdge);
+        futureGrad.addColorStop(0.5, style.futureInner);
+        futureGrad.addColorStop(1, style.futureEdge);
+        futureFill = futureGrad;
+
+        const strokeGrad = ctx.createLinearGradient(0, 0, w, 0);
+        strokeGrad.addColorStop(0, "rgba(186, 224, 255, 0.14)");
+        strokeGrad.addColorStop(Math.max(0.1, Math.min(0.85, (playheadX - 36) / w)), style.stroke);
+        strokeGrad.addColorStop(Math.min(0.98, (playheadX + 48) / w), "#ffffff");
+        strokeGrad.addColorStop(1, style.stroke);
+        lineStroke = strokeGrad;
+      }
 
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, playheadX, h);
       ctx.clip();
       traceEnvelope();
-      ctx.fillStyle = pastGrad;
+      ctx.fillStyle = pastFill;
       ctx.fill();
       ctx.restore();
 
@@ -973,17 +1068,11 @@ export class FullscreenUI {
       ctx.rect(playheadX, 0, w - playheadX, h);
       ctx.clip();
       traceEnvelope();
-      ctx.fillStyle = futureGrad;
+      ctx.fillStyle = futureFill;
       ctx.fill();
       ctx.restore();
 
-      const strokeGrad = ctx.createLinearGradient(0, 0, w, 0);
-      strokeGrad.addColorStop(0, "rgba(186, 224, 255, 0.14)");
-      strokeGrad.addColorStop(Math.max(0.1, Math.min(0.85, (playheadX - 36) / w)), style.stroke);
-      strokeGrad.addColorStop(Math.min(0.98, (playheadX + 48) / w), "#ffffff");
-      strokeGrad.addColorStop(1, style.stroke);
-
-      ctx.strokeStyle = strokeGrad;
+      ctx.strokeStyle = lineStroke;
       ctx.lineWidth = style.lineW || (key === "lead" ? 1.55 : 1.05);
       ctx.beginPath();
       ctx.moveTo(xs[0], centerY - halfHs[0]);
@@ -1179,7 +1268,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=35`);
+          const resp = await fetch(`./${song.lrc}?v=36`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;

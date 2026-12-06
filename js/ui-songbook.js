@@ -1,6 +1,9 @@
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=35";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=35";
-import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=35";
+import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=36";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=36";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=36";
+import { applyCoverAura, escapeHtml } from "./ui-practice.js?v=36";
+
+const STORAGE_SB_TRANSLATE_KEY = "enp1_noel_sb_translate_v1";
 
 export class SongbookUI {
   constructor(app) {
@@ -12,6 +15,8 @@ export class SongbookUI {
     this.selectedTrack = null;
     this.lyrics = [];
     this.activeIdx = -1;
+    this.showTranslation = loadSimpleStorage(STORAGE_SB_TRANSLATE_KEY) === "1";
+    this.showAdaptation = false;
     this._listSig = "";
 
     this.el = {
@@ -29,6 +34,8 @@ export class SongbookUI {
       artist: document.getElementById("sb-artist"),
       role: document.getElementById("sb-role"),
       btnPhonetics: document.getElementById("sb-btn-phonetics"),
+      btnTranslate: document.getElementById("sb-btn-translate"),
+      btnAdaptation: document.getElementById("sb-btn-adaptation"),
       btnPlayHere: document.getElementById("sb-btn-play"),
       btnPractice: document.getElementById("sb-btn-practice"),
       btnFullscreen: document.getElementById("sb-btn-fullscreen"),
@@ -66,6 +73,20 @@ export class SongbookUI {
     this.el.btnPhonetics.addEventListener("click", () => {
       this.app.togglePhonetics();
       this.renderReaderContent();
+    });
+
+    this.el.btnTranslate?.addEventListener("click", () => {
+      this.showTranslation = !this.showTranslation;
+      saveSimpleStorage(STORAGE_SB_TRANSLATE_KEY, this.showTranslation ? "1" : "0");
+      this.renderReaderContent();
+    });
+
+    this.el.btnAdaptation?.addEventListener("click", () => {
+      this.showAdaptation = !this.showAdaptation;
+      this.renderReaderContent();
+      if (this.showAdaptation && this.el.reader) {
+        this.el.reader.scrollTop = 0;
+      }
     });
 
     this.el.btnPlayHere.addEventListener("click", () => {
@@ -217,6 +238,12 @@ export class SongbookUI {
     this.el.btnPhonetics.classList.toggle("hidden", !hasPhon);
     this.el.btnPhonetics.setAttribute("aria-pressed", this.app.showPhonetics ? "true" : "false");
 
+    const hasTrans = Boolean(this.app.translations?.[track.id]);
+    this.el.btnTranslate?.classList.toggle("hidden", !hasTrans);
+    this.el.btnTranslate?.setAttribute("aria-pressed", this.showTranslation ? "true" : "false");
+    this.el.btnAdaptation?.classList.toggle("hidden", !hasTrans);
+    this.el.btnAdaptation?.setAttribute("aria-pressed", this.showAdaptation ? "true" : "false");
+
     this.lyrics = [];
     this.activeIdx = -1;
 
@@ -232,7 +259,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=35`);
+      const resp = await fetch(`./${track.lrc}?v=36`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;
@@ -246,12 +273,21 @@ export class SongbookUI {
   renderReaderContent() {
     if (!this.selectedTrack) return;
     this.el.btnPhonetics.setAttribute("aria-pressed", this.app.showPhonetics ? "true" : "false");
+    const transEntry = this.app.translations?.[this.selectedTrack.id] || null;
+    const hasTrans = Boolean(transEntry);
+    this.el.btnTranslate?.classList.toggle("hidden", !hasTrans);
+    this.el.btnTranslate?.setAttribute("aria-pressed", this.showTranslation ? "true" : "false");
+    this.el.btnAdaptation?.classList.toggle("hidden", !hasTrans);
+    this.el.btnAdaptation?.setAttribute("aria-pressed", this.showAdaptation ? "true" : "false");
     if (!this.lyrics.length) return;
 
     const phonMap =
       this.app.showPhonetics ? this.app.phonetics?.[this.selectedTrack.id] || null : null;
+    const transMap =
+      transEntry && this.showTranslation ? transEntry.lines || null : null;
     const frag = buildLyricsFragment(this.lyrics, {
       phoneticsMap: phonMap,
+      translationsMap: transMap,
       lineClass: "lyric-line",
       onSeekLine: (item) => {
         const target = this.selectedTrack;
@@ -276,6 +312,41 @@ export class SongbookUI {
     this.el.reader.innerHTML = "";
     this.el.reader.classList.add("reading-mode");
     this.el.reader.scrollTop = 0;
+
+    if (transEntry?.adaptation && this.showAdaptation) {
+      const ad = transEntry.adaptation;
+      const card = document.createElement("section");
+      card.className = "sb-adaptation-card";
+      card.setAttribute("aria-label", "Adaptación famosa en español");
+      card.innerHTML = `
+        <div class="sb-adaptation-head">
+          <div>
+            <span class="sb-adaptation-kicker">Adaptación famosa en español</span>
+            <h3>${escapeHtml(ad.title || transEntry.titleEs || this.selectedTrack.title)}</h3>
+            ${ad.subtitle ? `<p class="sb-adaptation-sub">${escapeHtml(ad.subtitle)}</p>` : ""}
+          </div>
+          <button type="button" class="tool-chip sb-adaptation-close">Ocultar</button>
+        </div>
+        ${ad.note ? `<p class="sb-adaptation-note">${escapeHtml(ad.note)}</p>` : ""}
+        <div class="sb-adaptation-body">
+          ${(ad.sections || [])
+            .map(
+              (sec) => `
+                <div class="sb-adaptation-sec">
+                  ${sec.label ? `<span class="sb-adaptation-sec-lbl">${escapeHtml(sec.label)}</span>` : ""}
+                  <p>${(sec.lines || []).map((ln) => escapeHtml(ln)).join("<br>")}</p>
+                </div>`
+            )
+            .join("")}
+        </div>
+      `;
+      card.querySelector(".sb-adaptation-close")?.addEventListener("click", () => {
+        this.showAdaptation = false;
+        this.renderReaderContent();
+      });
+      this.el.reader.appendChild(card);
+    }
+
     this.el.reader.appendChild(frag);
     this.activeIdx = -1;
     const sameTrack = this.app.dj.currentTrack?.id === this.selectedTrack.id;

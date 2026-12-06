@@ -1,5 +1,5 @@
-import { isAndroidDevice } from "./engine.js?v=35";
-import { formatLatinNote } from "./midi-guide.js?v=35";
+import { isAndroidDevice, isIOSDevice } from "./engine.js?v=36";
+import { formatLatinNote } from "./midi-guide.js?v=36";
 
 export const LEAD_WHITE_THEME = {
   isLead: true,
@@ -243,8 +243,10 @@ export class MidiRollVisualizer {
     const w = Math.max(0, Math.round(rect.width));
     const h = Math.max(0, Math.round(rect.height));
     const maxDpr = isAndroidDevice
-      ? (this.compact ? 1 : 1.2)
-      : (this.compact || w <= 460 ? 1.5 : 2);
+      ? 1
+      : isIOSDevice
+        ? 1.5
+        : (this.compact || w <= 460 ? 1.5 : 2);
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     if (w < 80 || h < 24) return false;
     const targetW = Math.round(w * dpr);
@@ -593,7 +595,7 @@ export class MidiRollVisualizer {
     const w = this.cssWidth;
     const h = this.cssHeight;
     if (w <= 0 || h <= 0) return;
-    if (isAndroidDevice && !resized && isPlaying && this.lastRenderMs > 0 && nowMs - this.lastRenderMs < 28) {
+    if (isAndroidDevice && !resized && isPlaying && this.lastRenderMs > 0 && nowMs - this.lastRenderMs < 36) {
       return;
     }
 

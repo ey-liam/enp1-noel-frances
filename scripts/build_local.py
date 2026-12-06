@@ -288,6 +288,7 @@ def copy_static_tree():
             if fn.startswith("b4-dp-") and fn.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
                 os.remove(os.path.join(local_covers_dir, fn))
     shutil.copy2(os.path.join(PROJECT_DIR, "data", "phonetics.json"), os.path.join(LOCAL_DIR, "data", "phonetics.json"))
+    shutil.copy2(os.path.join(PROJECT_DIR, "data", "translations.json"), os.path.join(LOCAL_DIR, "data", "translations.json"))
 
 
 def rewrite_web_entry_to_local(entry, extras_filename_by_id):
