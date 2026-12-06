@@ -7,6 +7,12 @@ export const isIOSDevice =
   (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
+export const isAndroidDevice =
+  typeof navigator !== "undefined" &&
+  (/Android/i.test(navigator.userAgent) ||
+    (typeof window !== "undefined" &&
+      new URLSearchParams(window.location?.search || "").get("android") === "1"));
+
 export const SPEED_STEPS = [0.5, 0.65, 0.75, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.25, 1.5];
 
 export function loadSimpleStorage(key) {
@@ -1551,7 +1557,10 @@ export class AudioEngine {
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       try {
-        this.ctx = new Ctx({ sampleRate: 44100, latencyHint: "playback" });
+        // En Android los DAC nativos suelen operar a 48 kHz; evitar forzar 44.1 kHz evita re-muestreo extra
+        this.ctx = isAndroidDevice
+          ? new Ctx({ latencyHint: "playback" })
+          : new Ctx({ sampleRate: 44100, latencyHint: "playback" });
       } catch {
         this.ctx = new Ctx();
       }
@@ -1641,7 +1650,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=32")
+      .addModule("./js/timestretch-worklet.js?v=33")
       .then(() => {
         this.workletReady = true;
         return true;
@@ -1827,7 +1836,8 @@ export class AudioEngine {
         this.decks.delete(id);
       }
     }
-    while (this.decks.size > 2) {
+    const maxDecks = isAndroidDevice ? Math.max(1, keepSet.size) : 2;
+    while (this.decks.size > maxDecks) {
       let removed = false;
       for (const [id, deck] of this.decks.entries()) {
         if (!keepSet.has(id)) {

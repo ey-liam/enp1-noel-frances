@@ -1,3 +1,5 @@
+import { isAndroidDevice } from "./engine.js?v=33";
+
 export function initSnowCanvas(canvas, getMotionState) {
   if (!canvas) return;
   const ctx2d = canvas.getContext("2d", { alpha: true });
@@ -127,9 +129,9 @@ export function initSnowCanvas(canvas, getMotionState) {
     ctx2d.setTransform(1, 0, 0, 1, 0, 0);
 
     const mobile = width <= 900;
-    const dotTarget = mobile ? 14 : 28;
-    const crystalTarget = mobile ? 5 : 10;
-    const sparkleTarget = mobile ? 7 : 15;
+    const dotTarget = isAndroidDevice ? 8 : mobile ? 14 : 28;
+    const crystalTarget = isAndroidDevice ? 3 : mobile ? 5 : 10;
+    const sparkleTarget = isAndroidDevice ? 4 : mobile ? 7 : 15;
     while (dots.length < dotTarget) dots.push(makeDot(true));
     if (dots.length > dotTarget) dots.length = dotTarget;
     while (crystals.length < crystalTarget) crystals.push(makeCrystal(true));
@@ -166,17 +168,24 @@ export function initSnowCanvas(canvas, getMotionState) {
       return;
     }
 
-    const minStepMs = width <= 900 ? 55 : 42;
+    const minStepMs = isAndroidDevice ? 76 : width <= 900 ? 55 : 42;
     if (ts - lastDrawTs < minStepMs) {
       scheduleNext();
+      return;
+    }
+
+    const ms = getMotionState ? getMotionState() : { bpm: 95, rate: 1, isPlaying: false };
+    if (isAndroidDevice && ms.isPlaying) {
+      ctx2d.clearRect(0, 0, width, height);
+      lastTs = ts;
+      lastDrawTs = ts;
+      setTimeout(scheduleNext, 350);
       return;
     }
     lastDrawTs = ts;
 
     const dt = Math.min(0.08, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
-
-    const ms = getMotionState ? getMotionState() : { bpm: 95, rate: 1, isPlaying: false };
     const bpmNum = (parseFloat(ms.bpm) || 95) * (ms.rate || 1);
     const playBoost = ms.isPlaying ? 1.0 + Math.min(0.85, bpmNum / 180) : 0.78;
 

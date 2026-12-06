@@ -1,12 +1,12 @@
-import { DJController } from "./dj.js?v=32";
-import { AudioEngine, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=32";
-import { MidiGuideController } from "./midi-guide.js?v=32";
-import { initSnowCanvas } from "./snow.js?v=32";
-import { FullscreenUI } from "./ui-fullscreen.js?v=32";
-import { LiveUI } from "./ui-live.js?v=32";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=32";
-import { SongbookUI } from "./ui-songbook.js?v=32";
-import { VoteUI } from "./ui-vote.js?v=32";
+import { DJController } from "./dj.js?v=33";
+import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=33";
+import { MidiGuideController } from "./midi-guide.js?v=33";
+import { initSnowCanvas } from "./snow.js?v=33";
+import { FullscreenUI } from "./ui-fullscreen.js?v=33";
+import { LiveUI } from "./ui-live.js?v=33";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=33";
+import { SongbookUI } from "./ui-songbook.js?v=33";
+import { VoteUI } from "./ui-vote.js?v=33";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -634,10 +634,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v32; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v33; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v32");
+        localStorage.setItem("enp1_app_build", "v33");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -756,8 +756,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v32")) {
-        sessionStorage.setItem("enp1_reloaded_v32", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v33")) {
+        sessionStorage.setItem("enp1_reloaded_v33", "1");
         window.location.reload();
       }
     });
@@ -804,7 +804,8 @@ class NoelApp {
       Boolean(this.practiceUI.midiRoll?.hasActiveParticles()) ||
       Boolean(this.fullscreenUI.midiRoll?.hasActiveParticles());
 
-    if (activeMotion || now - this._lastIdleUiMs >= 120) {
+    const idleStepMs = isAndroidDevice ? 180 : 120;
+    if (activeMotion || now - this._lastIdleUiMs >= idleStepMs) {
       this._lastIdleUiMs = now;
       this.updateModeLiveDot();
       const pos = this.currentPosition();
@@ -862,6 +863,7 @@ class NoelApp {
         this.dj.persistSettings();
         this.voteUI?.render();
       },
+      isAndroid: isAndroidDevice,
       deckCount: () => this.engine.decks.size,
       pitchLockActive: () => Boolean(this.engine.workletReady),
       perfState: () => ({
@@ -914,6 +916,10 @@ class NoelApp {
       },
       waveformState: () => ({
         visible: Boolean(this.fullscreenUI.waveformVisible),
+        scaleMode: this.fullscreenUI.waveformScaleMode || "volume",
+        layers: { ...(this.fullscreenUI.waveformLayerVis || {}) },
+        lastDrawnStems: [...(this.fullscreenUI._lastDrawnStems || [])],
+        lastStemScales: { ...(this.fullscreenUI._lastStemScales || {}) },
         keys: this.fullscreenUI.waveformKeys || [],
         peakCounts: Object.fromEntries(
           Object.entries(this.engine.activeDeck?.waveformPeaks || {}).map(([k, v]) => [k, v?.length || 0])
@@ -946,6 +952,7 @@ class NoelApp {
   }
 
   async init() {
+    document.documentElement.classList.toggle("is-android", isAndroidDevice);
     this.wireGlobal();
     initSnowCanvas(this.el.snowCanvas, () => ({
       bpm: this.dj?.currentTrack?.bpm || 95,
@@ -978,8 +985,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json?v=32", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=32", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=33", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=33", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();

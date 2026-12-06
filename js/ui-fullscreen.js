@@ -1,16 +1,24 @@
-import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=32";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=32";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=32";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=32";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=32";
+import { isAndroidDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=33";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=33";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=33";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=33";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=33";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
+const STORAGE_FS_WAVE_SCALE_KEY = "enp1_noel_fs_wave_scale_v1";
+const STORAGE_FS_WAVE_LAYERS_KEY = "enp1_noel_fs_wave_layers_v1";
 
 const STEM_LABELS = {
   inst: "Instrumental",
   back: "Fondo",
   lead: "Voz",
   mix: "Volumen",
+};
+
+const WAVE_LEGEND_LABELS = {
+  inst: "Instrumental",
+  back: "Voces de fondo",
+  lead: "Voz principal",
 };
 
 export class FullscreenUI {
@@ -30,10 +38,20 @@ export class FullscreenUI {
     this.midiVisVisible = true;
     this.waveformPref = loadSimpleStorage(STORAGE_FS_WAVE_KEY) === "1";
     this.waveformVisible = this.waveformPref;
+    const savedWaveScale = loadSimpleStorage(STORAGE_FS_WAVE_SCALE_KEY);
+    this.waveformScaleMode = savedWaveScale === "fixed" ? "fixed" : "volume";
+    const savedWaveLayers = loadJsonStorage(STORAGE_FS_WAVE_LAYERS_KEY, null);
+    this.waveformLayerVis = {
+      inst: savedWaveLayers?.inst !== false,
+      back: savedWaveLayers?.back !== false,
+      lead: savedWaveLayers?.lead !== false,
+    };
     this.waveformKeys = [];
     this.waveformDeck = null;
     this._lastWaveformDraw = 0;
     this._waveformLegendSig = "";
+    this._lastDrawnStems = [];
+    this._lastStemScales = {};
     this._lastFsMidiSig = "";
     this._tlCache = {};
     this._zoneCache = {};
@@ -49,6 +67,10 @@ export class FullscreenUI {
       optionsMenu: document.getElementById("fs-options-menu"),
       volumeMenu: document.getElementById("fs-volume-menu"),
       btnWaveform: document.getElementById("fs-btn-waveform"),
+      spectrumSubopts: document.getElementById("fs-spectrum-subopts"),
+      btnWaveScaleVol: document.getElementById("fs-wave-scale-vol"),
+      btnWaveScaleFix: document.getElementById("fs-wave-scale-fix"),
+      optWaveLayers: document.getElementById("fs-opt-wave-layers"),
       waveformStage: document.getElementById("fs-waveform-stage"),
       waveformCanvas: document.getElementById("fs-waveform-canvas"),
       legendWrap: document.getElementById("fs-waveform-legend-wrap"),
@@ -135,6 +157,8 @@ export class FullscreenUI {
       this.syncMidiVisualizer(this.displayedSong());
     });
     this.el.btnWaveform?.addEventListener("click", () => this.toggleWaveform());
+    this.el.btnWaveScaleVol?.addEventListener("click", () => this.setWaveformScaleMode("volume"));
+    this.el.btnWaveScaleFix?.addEventListener("click", () => this.setWaveformScaleMode("fixed"));
     this.el.btnPhonetics.addEventListener("click", () => {
       this.bumpIdle();
       this.app.togglePhonetics();
@@ -242,7 +266,7 @@ export class FullscreenUI {
       if (this.el.volumeMenu?.open && !e.target.closest("#fs-volume-menu")) {
         this.closeVolumeMenu();
       }
-      if (this.el.legendWrap?.open && !e.target.closest("#fs-waveform-legend-wrap")) {
+      if (window.innerWidth <= 640 && this.el.legendWrap?.open && !e.target.closest("#fs-waveform-legend-wrap")) {
         this.el.legendWrap.open = false;
       }
       this.bumpIdle();
@@ -250,7 +274,7 @@ export class FullscreenUI {
 
     // Tap empty background to toggle controls
     this.el.modal.addEventListener("click", (e) => {
-      if (e.target.closest(".fs-line, .fs-top, #fs-mix-hud, #fs-practice-block-card, #fs-midi-roll-wrap, #fs-controls, details, summary, .fs-options-panel, .fs-volume-row, button, input")) return;
+      if (e.target.closest(".fs-line, .fs-top, #fs-mix-hud, #fs-practice-block-card, #fs-midi-roll-wrap, #fs-waveform-legend-wrap, #fs-controls, details, summary, .fs-options-panel, .fs-volume-row, button, input")) return;
       if (this.el.modal.classList.contains("is-idle")) {
         this.bumpIdle();
       } else if (!this.hasOpenPopover()) {
@@ -264,6 +288,15 @@ export class FullscreenUI {
 
     const markTouch = () => this.bumpIdle();
     this.el.modal.addEventListener("pointermove", markTouch, { passive: true });
+    window.addEventListener(
+      "resize",
+      () => {
+        if (this.isOpen && this.waveformVisible && this.el.legendWrap && window.innerWidth > 640) {
+          this.el.legendWrap.open = true;
+        }
+      },
+      { passive: true }
+    );
     this.el.lyricsScroll.addEventListener(
       "wheel",
       () => {
@@ -492,12 +525,119 @@ export class FullscreenUI {
     this.app.wakeTickLoop?.();
   }
 
+  setWaveformScaleMode(mode) {
+    this.bumpIdle();
+    this.waveformScaleMode = mode === "fixed" ? "fixed" : "volume";
+    saveSimpleStorage(STORAGE_FS_WAVE_SCALE_KEY, this.waveformScaleMode);
+    this.syncWaveformControlsUI();
+    if (this.waveformVisible) {
+      this.drawWaveform(this.app.currentPosition(), performance.now(), true);
+    }
+  }
+
+  toggleWaveformScaleMode() {
+    this.setWaveformScaleMode(this.waveformScaleMode === "fixed" ? "volume" : "fixed");
+  }
+
+  toggleWaveformLayer(stemKey) {
+    if (!stemKey || !["inst", "back", "lead"].includes(stemKey)) return;
+    this.bumpIdle();
+    this.waveformLayerVis[stemKey] = !(this.waveformLayerVis[stemKey] !== false);
+    saveJsonStorage(STORAGE_FS_WAVE_LAYERS_KEY, this.waveformLayerVis);
+    if (!this.waveformVisible && this.waveformKeys.length >= 2) {
+      this.waveformPref = true;
+      this.waveformVisible = true;
+      saveSimpleStorage(STORAGE_FS_WAVE_KEY, "1");
+      this.applySpectrumState();
+      this.app.wakeTickLoop?.();
+      return;
+    }
+    this.syncWaveformControlsUI();
+    if (this.waveformVisible) {
+      this.drawWaveform(this.app.currentPosition(), performance.now(), true);
+    }
+  }
+
+  renderWaveformControls(keys) {
+    const canShow = keys.length >= 2;
+    const isFixed = this.waveformScaleMode === "fixed";
+
+    if (this.el.waveformLegend) {
+      this.el.waveformLegend.innerHTML = keys
+        .map((key) => {
+          const on = this.waveformLayerVis[key] !== false;
+          return `<button class="fs-waveform-key${on ? "" : " is-off"}" type="button" data-stem="${key}" aria-pressed="${on ? "true" : "false"}" title="Activar o desactivar espectro de ${WAVE_LEGEND_LABELS[key]}">${WAVE_LEGEND_LABELS[key]}</button>`;
+        })
+        .join("") +
+        `<button class="fs-waveform-scale-chip" type="button" aria-pressed="${isFixed ? "true" : "false"}" title="Alternar entre escala según volumen o siempre visible aunque esté muteada">${isFixed ? "Escala: Visible en mute" : "Escala: Según volumen"}</button>`;
+
+      this.el.waveformLegend.querySelectorAll(".fs-waveform-key").forEach((btn) => {
+        btn.addEventListener("click", () => this.toggleWaveformLayer(btn.dataset.stem));
+      });
+      this.el.waveformLegend.querySelector(".fs-waveform-scale-chip")?.addEventListener("click", () => {
+        this.toggleWaveformScaleMode();
+      });
+    }
+
+    if (this.el.optWaveLayers) {
+      if (!canShow) {
+        this.el.optWaveLayers.innerHTML = "";
+      } else {
+        this.el.optWaveLayers.innerHTML = keys
+          .map((key) => {
+            const on = this.waveformLayerVis[key] !== false;
+            return `<button class="fs-opt-layer-chip${on ? "" : " is-off"}" type="button" data-stem="${key}" aria-pressed="${on ? "true" : "false"}"><span class="fs-opt-layer-dot" data-stem="${key}"></span><span>${STEM_LABELS[key] || WAVE_LEGEND_LABELS[key]}</span></button>`;
+          })
+          .join("");
+        this.el.optWaveLayers.querySelectorAll(".fs-opt-layer-chip").forEach((btn) => {
+          btn.addEventListener("click", () => this.toggleWaveformLayer(btn.dataset.stem));
+        });
+      }
+    }
+    this.syncWaveformControlsUI();
+  }
+
+  syncWaveformControlsUI() {
+    const canShow = this.waveformKeys.length >= 2;
+    const isFixed = this.waveformScaleMode === "fixed";
+    this.el.spectrumSubopts?.classList.toggle("hidden", !canShow);
+    this.el.btnWaveScaleVol?.setAttribute("aria-pressed", !isFixed ? "true" : "false");
+    this.el.btnWaveScaleFix?.setAttribute("aria-pressed", isFixed ? "true" : "false");
+
+    const scaleChip = this.el.waveformLegend?.querySelector(".fs-waveform-scale-chip");
+    if (scaleChip) {
+      scaleChip.setAttribute("aria-pressed", isFixed ? "true" : "false");
+      scaleChip.textContent = isFixed ? "Escala: Visible en mute" : "Escala: Según volumen";
+    }
+
+    [this.el.waveformLegend, this.el.optWaveLayers].forEach((wrap) => {
+      wrap?.querySelectorAll("[data-stem]").forEach((btn) => {
+        if (!btn.matches("button")) return;
+        const on = this.waveformLayerVis[btn.dataset.stem] !== false;
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.classList.toggle("is-off", !on);
+      });
+    });
+
+    this.el.legendWrap?.querySelectorAll("[data-dot-stem]").forEach((dot) => {
+      const k = dot.getAttribute("data-dot-stem");
+      const avail = this.waveformKeys.includes(k);
+      const on = avail && this.waveformLayerVis[k] !== false;
+      dot.classList.toggle("hidden", !avail);
+      dot.classList.toggle("is-off", !on);
+    });
+  }
+
   applySpectrumState() {
     const showWave = this.waveformKeys.length >= 2 && this.waveformVisible;
     this.updateWaveformButtons();
     this.el.modal.classList.toggle("has-spectrum-active", showWave);
     this.el.waveformStage?.classList.toggle("hidden", !showWave);
     this.el.legendWrap?.classList.toggle("hidden", !showWave);
+    if (this.el.legendWrap) {
+      this.el.legendWrap.open = Boolean(showWave && window.innerWidth > 640);
+    }
+    this.syncWaveformControlsUI();
     if (showWave) {
       this.syncWaveformDeck();
       this.drawWaveform(this.app.currentPosition(), performance.now(), true);
@@ -514,6 +654,13 @@ export class FullscreenUI {
     this.waveformKeys = keys;
     this.el.btnWaveform?.classList.toggle("hidden", !canShow);
 
+    if (this._waveformLegendSig !== legendSig) {
+      this._waveformLegendSig = legendSig;
+      this.renderWaveformControls(keys);
+    } else {
+      this.syncWaveformControlsUI();
+    }
+
     if (!canShow) {
       this.waveformVisible = false;
       this.waveformDeck = null;
@@ -521,14 +668,6 @@ export class FullscreenUI {
       this.waveformVisible = this.waveformPref;
     }
     this.applySpectrumState();
-
-    if (this.el.waveformLegend && this._waveformLegendSig !== legendSig) {
-      const labels = { inst: "Instrumental", back: "Voces de fondo", lead: "Voz principal" };
-      this.el.waveformLegend.innerHTML = keys
-        .map((key) => `<span class="fs-waveform-key" data-stem="${key}">${labels[key]}</span>`)
-        .join("");
-      this._waveformLegendSig = legendSig;
-    }
   }
 
   syncWaveformDeck() {
@@ -542,12 +681,13 @@ export class FullscreenUI {
   drawWaveform(posSec = 0, nowMs = performance.now(), force = false) {
     const canvas = this.el.waveformCanvas;
     if (!this.waveformVisible || !canvas || this.el.waveformStage?.classList.contains("hidden")) return;
-    if (!force && nowMs - this._lastWaveformDraw < 32) return;
+    const minDeltaMs = isAndroidDevice ? 45 : 32;
+    if (!force && nowMs - this._lastWaveformDraw < minDeltaMs) return;
     this._lastWaveformDraw = nowMs;
 
     const rect = canvas.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) return;
-    const dpr = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+    const dpr = isAndroidDevice ? 1 : Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
     const width = Math.round(rect.width * dpr);
     const height = Math.round(rect.height * dpr);
     if (canvas.width !== width || canvas.height !== height) {
@@ -562,15 +702,20 @@ export class FullscreenUI {
     const deck = this.syncWaveformDeck();
     const song = this.displayedSong();
     const hasPeaks = this.waveformKeys.some((key) => deck?.waveformPeaks?.[key]?.length);
+    const activeKeys = this.waveformKeys.filter((key) => this.waveformLayerVis[key] !== false);
     if (this.el.waveformStatus) {
       const status = !deck
         ? "Reproduce esta canción para cargar el espectro."
         : !hasPeaks
           ? "Preparando espectro de audio…"
-          : "";
+          : activeKeys.length === 0
+            ? "Todas las capas del espectro están ocultas."
+            : "";
       this.el.waveformStatus.textContent = status;
       this.el.waveformStatus.classList.toggle("hidden", !status);
     }
+    this._lastDrawnStems = [];
+    this._lastStemScales = {};
     if (!deck || !hasPeaks) return;
 
     const duration = Math.max(0.1, deck.effectiveDuration?.() || deck.decodedDuration || song?.duration || 1);
@@ -580,7 +725,7 @@ export class FullscreenUI {
     const windowSec = w < 640 ? 13 : 19;
     // Cabezal en el lado derecho (sin pegarlo al borde) porque la letra va a la izquierda
     const playheadX = w * (w < 640 ? 0.76 : 0.72);
-    const stepPx = 2;
+    const stepPx = isAndroidDevice ? 3 : 2;
 
     // Eje horizontal único compartido por todas las ondas encimadas
     ctx.strokeStyle = "rgba(196, 226, 255, 0.16)";
@@ -589,6 +734,8 @@ export class FullscreenUI {
     ctx.moveTo(0, centerY);
     ctx.lineTo(w, centerY);
     ctx.stroke();
+
+    if (activeKeys.length === 0) return;
 
     const layerStyles = {
       inst: {
@@ -637,12 +784,20 @@ export class FullscreenUI {
     const playAnchors = [];
     let liveEnergy = 0;
 
-    for (const key of this.waveformKeys) {
+    for (const key of activeKeys) {
       const peaks = deck.waveformPeaks?.[key];
       if (!peaks?.length) continue;
       const style = layerStyles[key] || layerStyles.inst;
       const effGain = song ? this.app.engine.getEffectiveStemGain(song, key) : 1;
-      const gainScale = effGain <= 0.001 ? 0.06 : Math.min(1.14, 0.35 + 0.65 * Math.min(1.2, effGain));
+      const gainScale =
+        this.waveformScaleMode === "fixed"
+          ? 1.0
+          : effGain <= 0.001
+            ? 0
+            : Math.min(1.2, effGain);
+      this._lastStemScales[key] = gainScale;
+      if (gainScale <= 0.001) continue;
+      this._lastDrawnStems.push(key);
       const maxAmp = h * style.ampRatio * gainScale;
       const curRaw = samplePeakAt(peaks, posSec);
       const curAmp = Math.max(1.5, Math.pow(Math.max(0.012, curRaw), 0.78) * maxAmp);
@@ -723,16 +878,18 @@ export class FullscreenUI {
     }
 
     const energyNorm = Math.min(1.25, liveEnergy * 0.45);
-    const bloomRadius = h * (0.28 + 0.12 * energyNorm);
-    const orbBloom = ctx.createRadialGradient(playheadX, centerY, 4, playheadX, centerY, bloomRadius);
-    orbBloom.addColorStop(0, `rgba(218, 242, 255, ${(0.24 + 0.18 * energyNorm).toFixed(3)})`);
-    orbBloom.addColorStop(0.45, `rgba(92, 184, 255, ${(0.14 + 0.10 * energyNorm).toFixed(3)})`);
-    orbBloom.addColorStop(1, "rgba(56, 132, 214, 0)");
-
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = orbBloom;
-    ctx.fillRect(Math.max(0, playheadX - bloomRadius), 0, bloomRadius * 2, h);
+    if (!isAndroidDevice) {
+      const bloomRadius = h * (0.28 + 0.12 * energyNorm);
+      const orbBloom = ctx.createRadialGradient(playheadX, centerY, 4, playheadX, centerY, bloomRadius);
+      orbBloom.addColorStop(0, `rgba(218, 242, 255, ${(0.24 + 0.18 * energyNorm).toFixed(3)})`);
+      orbBloom.addColorStop(0.45, `rgba(92, 184, 255, ${(0.14 + 0.10 * energyNorm).toFixed(3)})`);
+      orbBloom.addColorStop(1, "rgba(56, 132, 214, 0)");
+
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = orbBloom;
+      ctx.fillRect(Math.max(0, playheadX - bloomRadius), 0, bloomRadius * 2, h);
+    }
 
     const glow = ctx.createLinearGradient(playheadX - 22, 0, playheadX + 22, 0);
     glow.addColorStop(0, "rgba(180, 226, 255, 0)");
@@ -902,7 +1059,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=32`);
+          const resp = await fetch(`./${song.lrc}?v=33`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;

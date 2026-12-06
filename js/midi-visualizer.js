@@ -1,4 +1,5 @@
-import { formatLatinNote } from "./midi-guide.js?v=32";
+import { isAndroidDevice } from "./engine.js?v=33";
+import { formatLatinNote } from "./midi-guide.js?v=33";
 
 export const LEAD_WHITE_THEME = {
   isLead: true,
@@ -241,7 +242,9 @@ export class MidiRollVisualizer {
     const rect = host.getBoundingClientRect();
     const w = Math.max(0, Math.round(rect.width));
     const h = Math.max(0, Math.round(rect.height));
-    const maxDpr = this.compact || w <= 460 ? 1.5 : 2;
+    const maxDpr = isAndroidDevice
+      ? (this.compact ? 1 : 1.2)
+      : (this.compact || w <= 460 ? 1.5 : 2);
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     if (w < 80 || h < 24) return false;
     const targetW = Math.round(w * dpr);
@@ -363,8 +366,8 @@ export class MidiRollVisualizer {
       glow: theme.glow,
     });
     if (this.reducedMotion) return;
-    const maxPts = this.compact || this.cssWidth <= 460 ? 24 : 44;
-    const count = this.compact ? 4 : 6;
+    const maxPts = isAndroidDevice ? 10 : (this.compact || this.cssWidth <= 460 ? 24 : 44);
+    const count = isAndroidDevice ? (this.compact ? 2 : 3) : (this.compact ? 4 : 6);
     for (let i = 0; i < count; i += 1) {
       if (this.particles.length >= maxPts) this.particles.shift();
       const ang = -Math.PI * 0.42 + (i / Math.max(1, count - 1)) * Math.PI * 0.84;
@@ -385,7 +388,7 @@ export class MidiRollVisualizer {
   }
 
   spawnSustainEmber(x, y, theme) {
-    const maxPts = this.compact || this.cssWidth <= 460 ? 24 : 44;
+    const maxPts = isAndroidDevice ? 10 : (this.compact || this.cssWidth <= 460 ? 24 : 44);
     if (this.reducedMotion || this.particles.length >= maxPts) return;
     this.particles.push({
       x: x - 1,
@@ -590,6 +593,9 @@ export class MidiRollVisualizer {
     const w = this.cssWidth;
     const h = this.cssHeight;
     if (w <= 0 || h <= 0) return;
+    if (isAndroidDevice && !resized && isPlaying && this.lastRenderMs > 0 && nowMs - this.lastRenderMs < 28) {
+      return;
+    }
 
     const dtSec = this.lastRenderMs > 0 ? Math.min(0.08, Math.max(0.001, (nowMs - this.lastRenderMs) / 1000)) : 0.016;
     this.lastRenderMs = nowMs;
@@ -873,7 +879,9 @@ export class MidiRollVisualizer {
     // 7. Additive sparkles & attack ripples
     if (this.ripples.length || this.particles.length) {
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
+      if (!isAndroidDevice) {
+        ctx.globalCompositeOperation = "lighter";
+      }
       for (const rp of this.ripples) {
         const alpha = Math.max(0, 1 - rp.life / rp.maxLife) * 0.78;
         ctx.strokeStyle = `rgba(${rp.rgb}, ${alpha.toFixed(3)})`;
