@@ -1,12 +1,12 @@
-import { DJController } from "./dj.js?v=34";
-import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=34";
-import { MidiGuideController } from "./midi-guide.js?v=34";
-import { initSnowCanvas } from "./snow.js?v=34";
-import { FullscreenUI } from "./ui-fullscreen.js?v=34";
-import { LiveUI } from "./ui-live.js?v=34";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=34";
-import { SongbookUI } from "./ui-songbook.js?v=34";
-import { VoteUI } from "./ui-vote.js?v=34";
+import { DJController } from "./dj.js?v=35";
+import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=35";
+import { MidiGuideController } from "./midi-guide.js?v=35";
+import { initSnowCanvas } from "./snow.js?v=35";
+import { FullscreenUI } from "./ui-fullscreen.js?v=35";
+import { LiveUI } from "./ui-live.js?v=35";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=35";
+import { SongbookUI } from "./ui-songbook.js?v=35";
+import { VoteUI } from "./ui-vote.js?v=35";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -634,10 +634,10 @@ class NoelApp {
           document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
           document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         });
-        document.cookie = "enp1_build=v34; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "enp1_build=v35; path=/; max-age=31536000; SameSite=Lax";
         localStorage.removeItem("enp1_noel_lrc_offset_v1");
         localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v34");
+        localStorage.setItem("enp1_app_build", "v35");
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -756,8 +756,8 @@ class NoelApp {
     if (!("serviceWorker" in navigator)) return;
     const hadCtrl = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v34")) {
-        sessionStorage.setItem("enp1_reloaded_v34", "1");
+      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v35")) {
+        sessionStorage.setItem("enp1_reloaded_v35", "1");
         window.location.reload();
       }
     });
@@ -985,8 +985,8 @@ class NoelApp {
 
     try {
       const [catResp, phonResp] = await Promise.all([
-        fetch("./data/catalog.json?v=34", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=34", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=35", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=35", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();

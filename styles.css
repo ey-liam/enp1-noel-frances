@@ -6797,12 +6797,12 @@ body.has-fullscreen .toast {
 .fs-overlay.has-spectrum-active .fs-lyrics-scroll {
   align-items: flex-start;
   padding-left: clamp(24px, 5vw, 72px);
-  padding-right: clamp(20px, 40vw, 520px);
+  padding-right: clamp(20px, 59vw, 900px);
 }
 
 .fs-overlay.has-spectrum-active .fs-line {
   text-align: left;
-  max-width: min(680px, 100%);
+  max-width: min(560px, 94%);
   transform-origin: left center;
 }
 
@@ -6811,18 +6811,18 @@ body.has-fullscreen .toast {
   -webkit-mask-image: linear-gradient(
     90deg,
     rgba(0, 0, 0, 0.06) 0%,
-    rgba(0, 0, 0, 0.15) 34%,
-    rgba(0, 0, 0, 0.74) 48%,
-    rgba(0, 0, 0, 1) 60%,
+    rgba(0, 0, 0, 0.15) 30%,
+    rgba(0, 0, 0, 0.76) 44%,
+    rgba(0, 0, 0, 1) 54%,
     rgba(0, 0, 0, 1) 94%,
     rgba(0, 0, 0, 0.28) 100%
   );
   mask-image: linear-gradient(
     90deg,
     rgba(0, 0, 0, 0.06) 0%,
-    rgba(0, 0, 0, 0.15) 34%,
-    rgba(0, 0, 0, 0.74) 48%,
-    rgba(0, 0, 0, 1) 60%,
+    rgba(0, 0, 0, 0.15) 30%,
+    rgba(0, 0, 0, 0.76) 44%,
+    rgba(0, 0, 0, 1) 54%,
     rgba(0, 0, 0, 1) 94%,
     rgba(0, 0, 0, 0.28) 100%
   );
@@ -6834,7 +6834,7 @@ body.has-fullscreen .toast {
   z-index: 4;
   top: calc(50% - 24px);
   transform: translateY(-50%);
-  left: 46%;
+  left: 42%;
   right: 16px;
   width: auto;
   max-width: none;
@@ -6915,14 +6915,83 @@ body.has-fullscreen .toast {
   }
 
   .fs-overlay.has-spectrum-active .fs-midi-roll-wrap:not(.hidden) {
-    left: 12px;
-    right: 12px;
+    left: 10px;
+    right: 10px;
     top: calc(50% - 16px);
     background: rgba(5, 17, 34, 0.56);
   }
 
   .fs-overlay.has-spectrum-active .fs-midi-roll-wrap:not(.hidden) .fs-midi-roll-stage {
-    height: 62px;
+    height: 64px;
+  }
+
+  /* Celular con espectro + MIDI activos: letras arriba y espectro/MIDI unificados abajo sin empalmes */
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-lyrics-scroll {
+    flex: 0 0 auto;
+    height: 32dvh;
+    max-height: 33dvh;
+    width: 100%;
+    align-items: center;
+    padding: 8px 16px 14px;
+    gap: 8px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 80%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 80%, transparent 100%);
+  }
+
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-pause-countdown:not(.hidden) ~ .fs-lyrics-scroll {
+    height: 26dvh;
+    max-height: 27dvh;
+  }
+
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-lyrics-scroll .fs-line {
+    text-align: center;
+    transform-origin: center center;
+    font-size: clamp(1.1rem, 4.4vw, 1.42rem);
+    padding: 3px 8px;
+  }
+
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-lyrics-scroll .lyric-section-tag {
+    justify-content: center;
+  }
+
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-controls {
+    margin-top: auto;
+  }
+
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-waveform-stage {
+    inset: calc(114px + 32dvh) 0 calc(164px + var(--safe-bottom)) 0;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.22) 0%,
+      rgba(0, 0, 0, 0.94) 10%,
+      rgba(0, 0, 0, 1) 88%,
+      rgba(0, 0, 0, 0.24) 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.22) 0%,
+      rgba(0, 0, 0, 0.94) 10%,
+      rgba(0, 0, 0, 1) 88%,
+      rgba(0, 0, 0, 0.24) 100%
+    );
+  }
+
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-midi-roll-wrap:not(.hidden) {
+    left: 10px;
+    right: 10px;
+    top: calc(114px + 32dvh + (100dvh - 278px - var(--safe-bottom) - 32dvh) / 2);
+    transform: translateY(-50%);
+    padding: 4px 8px 6px;
+    background: rgba(5, 17, 34, 0.50);
+  }
+
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-midi-roll-wrap:not(.hidden) .fs-midi-roll-stage {
+    height: 68px;
+  }
+
+  .fs-overlay.has-spectrum-active.has-centered-midi .fs-wave-legend-wrap {
+    right: 10px;
+    bottom: calc(168px + var(--safe-bottom));
   }
 
   .fs-wave-legend-wrap {
@@ -7581,4 +7650,174 @@ html.is-android .fs-line.active {
 html.is-android .fs-line.active .lw.done,
 html.is-android .fs-line.active .lyric-phonetic {
   filter: none !important;
+}
+
+/* ==================== CUENTA REGRESIVA EN PAUSAS ==================== */
+.pause-countdown {
+  --cd-prog: 0%;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.36);
+  background: rgba(7, 22, 42, 0.78);
+  color: #e6f4ff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(3, 12, 26, 0.36);
+  flex-shrink: 0;
+  max-width: calc(100% - 24px);
+  z-index: 4;
+  transition: transform 0.2s var(--ease-spring), padding 0.2s ease, border-radius 0.2s ease;
+}
+
+.pause-countdown .cd-lead {
+  color: rgba(186, 224, 255, 0.88);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pause-countdown .cd-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.pause-countdown .cd-num {
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.pause-countdown .cd-unit {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #9bd4ff;
+}
+
+.pause-countdown .cd-bar {
+  position: relative;
+  width: 44px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(186, 224, 255, 0.2);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pause-countdown .cd-bar-fill {
+  display: block;
+  width: var(--cd-prog);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #60b8ff, #ffffff);
+}
+
+.pause-countdown.is-long {
+  padding: 8px 18px;
+  border-radius: 16px;
+  border-color: rgba(148, 220, 255, 0.54);
+  background: linear-gradient(135deg, rgba(11, 34, 68, 0.88), rgba(16, 48, 92, 0.84));
+  box-shadow: 0 10px 28px rgba(4, 16, 36, 0.48), 0 0 22px rgba(96, 184, 255, 0.24);
+}
+
+.pause-countdown.is-long .cd-num {
+  font-size: clamp(1.48rem, 3.6vw, 2.05rem);
+  font-weight: 900;
+  text-shadow: 0 0 16px rgba(125, 211, 252, 0.68);
+}
+
+.pause-countdown.is-long .cd-bar {
+  width: 66px;
+  height: 5px;
+}
+
+.fs-pause-countdown {
+  align-self: center;
+  margin: 4px 14px 2px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.fs-overlay.has-spectrum-active .fs-pause-countdown {
+  align-self: flex-start;
+  margin-left: clamp(24px, 5vw, 72px);
+}
+
+.prac-pause-countdown {
+  align-self: flex-start;
+  margin: 2px 0 6px;
+  background: rgba(235, 245, 255, 0.96);
+  border-color: rgba(56, 132, 214, 0.34);
+  color: #0e2444;
+  box-shadow: 0 6px 16px rgba(20, 62, 128, 0.1);
+}
+
+.prac-pause-countdown .cd-lead {
+  color: #285794;
+}
+
+.prac-pause-countdown .cd-num {
+  color: #1147a0;
+  text-shadow: none;
+}
+
+.prac-pause-countdown .cd-unit {
+  color: #2b6ec7;
+}
+
+.prac-pause-countdown .cd-bar {
+  background: rgba(34, 102, 198, 0.16);
+}
+
+.prac-pause-countdown .cd-bar-fill {
+  background: linear-gradient(90deg, #3b93ff, #1453b8);
+}
+
+.prac-pause-countdown.is-long {
+  background: linear-gradient(135deg, rgba(226, 240, 255, 0.98), rgba(242, 248, 255, 0.96));
+  border-color: rgba(43, 132, 255, 0.48);
+  box-shadow: 0 8px 20px rgba(20, 72, 160, 0.16);
+}
+
+.prac-pause-countdown.is-long .cd-num {
+  font-size: 1.48rem;
+  color: #0e3d94;
+  text-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .fs-overlay.has-spectrum-active .fs-pause-countdown {
+    align-self: center;
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  .pause-countdown.is-long {
+    padding: 6px 14px;
+    gap: 8px;
+  }
+
+  .pause-countdown.is-long .cd-num {
+    font-size: 1.42rem;
+  }
+
+  .pause-countdown.is-long .cd-bar {
+    width: 48px;
+  }
+}
+
+html.is-android .fs-pause-countdown {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(7, 22, 42, 0.92);
 }

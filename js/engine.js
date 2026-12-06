@@ -1650,7 +1650,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=34")
+      .addModule("./js/timestretch-worklet.js?v=35")
       .then(() => {
         this.workletReady = true;
         return true;

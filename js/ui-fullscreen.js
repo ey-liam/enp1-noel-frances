@@ -1,8 +1,8 @@
-import { isAndroidDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=34";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=34";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=34";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=34";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=34";
+import { isAndroidDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=35";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=35";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=35";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=35";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=35";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 const STORAGE_FS_WAVE_SCALE_KEY = "enp1_noel_fs_wave_scale_v1";
@@ -53,6 +53,8 @@ export class FullscreenUI {
     this._lastDrawnStems = [];
     this._lastStemScales = {};
     this._lastFsMidiSig = "";
+    this._lastPauseSig = "";
+    this._lastPauseProg = "";
     this._tlCache = {};
     this._zoneCache = {};
 
@@ -96,6 +98,7 @@ export class FullscreenUI {
       mixBeatLed: document.getElementById("fs-mix-beat-led"),
       mixPct: document.getElementById("fs-mix-pct"),
       mixFill: document.getElementById("fs-mix-fill"),
+      pauseCountdown: document.getElementById("fs-pause-countdown"),
       lyricsScroll: document.getElementById("fs-lyrics-scroll"),
       syncFollow: document.getElementById("fs-sync-follow"),
       midiRollWrap: document.getElementById("fs-midi-roll-wrap"),
@@ -494,10 +497,11 @@ export class FullscreenUI {
     }
     this.closeAllPopovers();
     if (this.el.legendWrap) this.el.legendWrap.open = false;
-    this.el.modal.classList.remove("has-spectrum-active", "has-drawer-open");
+    this.el.modal.classList.remove("has-spectrum-active", "has-drawer-open", "has-centered-midi");
     this.el.waveformStage?.classList.add("hidden");
     this.el.legendWrap?.classList.add("hidden");
     this.el.practiceBlockCard?.classList.add("hidden");
+    this.updatePauseCountdown(null);
     this.waveformDeck = null;
   }
 
@@ -628,6 +632,84 @@ export class FullscreenUI {
     });
   }
 
+  waveformWindowSec(w) {
+    return w < 640 ? 7.0 : 9.8;
+  }
+
+  waveformPlayheadFrac(w) {
+    return w < 640 ? 0.58 : 0.62;
+  }
+
+  isCenteredMidiActive() {
+    return Boolean(
+      this.isOpen &&
+      this.waveformKeys.length >= 2 &&
+      this.waveformVisible &&
+      this.midiVisVisible &&
+      this.el.midiRollWrap &&
+      !this.el.midiRollWrap.classList.contains("hidden")
+    );
+  }
+
+  syncCenteredMidiLayout() {
+    this.el.modal?.classList.toggle("has-centered-midi", this.isCenteredMidiActive());
+  }
+
+  getSyncedMidiViewport() {
+    if (
+      !this.waveformVisible ||
+      this.waveformKeys.length < 2 ||
+      !this.el.waveformCanvas ||
+      !this.el.midiRollCanvas ||
+      this.el.waveformStage?.classList.contains("hidden")
+    ) {
+      return null;
+    }
+    const waveRect = this.el.waveformCanvas.getBoundingClientRect();
+    const midiRect = this.el.midiRollCanvas.getBoundingClientRect();
+    if (waveRect.width <= 40 || midiRect.width <= 40) return null;
+    const windowSec = this.waveformWindowSec(waveRect.width);
+    const wavePlayheadX = waveRect.width * this.waveformPlayheadFrac(waveRect.width);
+    return {
+      playheadX: waveRect.left + wavePlayheadX - midiRect.left,
+      pxPerSec: waveRect.width / windowSec,
+    };
+  }
+
+  updatePauseCountdown(info) {
+    const el = this.el.pauseCountdown;
+    if (!el) return;
+    if (!info || !info.active) {
+      if (this._lastPauseSig !== "") {
+        this._lastPauseSig = "";
+        this._lastPauseProg = "";
+        el.classList.add("hidden");
+        el.classList.remove("is-long");
+        el.innerHTML = "";
+      }
+      return;
+    }
+    const sig = `${info.count}|${info.unit}|${info.isLong ? 1 : 0}|${info.nextSection}`;
+    if (sig !== this._lastPauseSig) {
+      this._lastPauseSig = sig;
+      el.classList.remove("hidden");
+      el.classList.toggle("is-long", Boolean(info.isLong));
+      const lead = info.nextSection
+        ? `Entra · ${escapeHtml(info.nextSection)}`
+        : "Siguiente verso en";
+      el.innerHTML = `
+        <span class="cd-lead">${lead}</span>
+        <span class="cd-main"><strong class="cd-num">${info.count}</strong> <span class="cd-unit">${escapeHtml(info.unit)}</span></span>
+        <span class="cd-bar"><span class="cd-bar-fill"></span></span>
+      `;
+    }
+    const progPct = `${Math.round(info.progress * 100)}%`;
+    if (progPct !== this._lastPauseProg) {
+      this._lastPauseProg = progPct;
+      el.style.setProperty("--cd-prog", progPct);
+    }
+  }
+
   applySpectrumState() {
     const showWave = this.waveformKeys.length >= 2 && this.waveformVisible;
     this.updateWaveformButtons();
@@ -637,6 +719,7 @@ export class FullscreenUI {
     if (this.el.legendWrap) {
       this.el.legendWrap.open = Boolean(showWave && window.innerWidth > 640);
     }
+    this.syncCenteredMidiLayout();
     this.syncWaveformControlsUI();
     if (showWave) {
       this.syncWaveformDeck();
@@ -644,10 +727,16 @@ export class FullscreenUI {
     }
     requestAnimationFrame(() => {
       if (!this.isOpen) return;
+      this.syncCenteredMidiLayout();
       if (this.midiVisVisible && this.midiRoll?.data) {
         this.midiRoll.ensureSize();
         this.midiRoll.forceRedraw();
-        this.midiRoll.render(this.app.currentPosition(), performance.now(), Boolean(this.app.engine.activeDeck?.isPlaying));
+        this.midiRoll.render(
+          this.app.currentPosition(),
+          performance.now(),
+          Boolean(this.app.engine.activeDeck?.isPlaying),
+          this.getSyncedMidiViewport()
+        );
       }
       if (this.lyrics.length) {
         this.tick(this.app.currentPosition(), true);
@@ -730,9 +819,9 @@ export class FullscreenUI {
     const w = rect.width;
     const h = rect.height;
     const centerY = h * 0.5;
-    const windowSec = w < 640 ? 7.0 : 9.8;
-    // Cabezal en el lado derecho (sin pegarlo al borde) porque la letra va a la izquierda
-    const playheadX = w * (w < 640 ? 0.76 : 0.72);
+    const windowSec = this.waveformWindowSec(w);
+    // Cabezal unificado con el MIDI, ligeramente recorrido a la izquierda para dar aire adelante
+    const playheadX = w * this.waveformPlayheadFrac(w);
     const stepPx = isAndroidDevice ? 3 : 2;
 
     // Marcas rítmicas verticales discretas cada 1s / 4s que acompañan el avance de las ondas
@@ -1076,6 +1165,7 @@ export class FullscreenUI {
       this.trackId = song.id;
       this.activeIdx = -1;
       this.manualScrollUntil = 0;
+      this.updatePauseCountdown(null);
       this.el.syncFollow?.classList.add("hidden");
       if (Array.isArray(preloadedLyrics) && preloadedLyrics.length > 0) {
         this.lyrics = preloadedLyrics;
@@ -1089,7 +1179,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=34`);
+          const resp = await fetch(`./${song.lrc}?v=35`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -1162,6 +1252,7 @@ export class FullscreenUI {
     });
     this.el.lyricsScroll.innerHTML = "";
     this.el.lyricsScroll.appendChild(frag);
+    this.el.lyricsScroll.scrollTop = 0;
     this.activeIdx = -1;
     this.tick(this.app.currentPosition(), forceScroll);
     if (forceScroll) {
@@ -1245,6 +1336,7 @@ export class FullscreenUI {
     if (!show) {
       this.el.btnMidiVis?.classList.add("hidden");
       this.el.midiRollWrap?.classList.add("hidden");
+      this.syncCenteredMidiLayout();
       this.midiRoll?.setData(null);
       return;
     }
@@ -1254,6 +1346,7 @@ export class FullscreenUI {
     this.el.btnMidiVis?.classList.remove("hidden");
     this.el.btnMidiVis?.setAttribute("aria-pressed", this.midiVisVisible ? "true" : "false");
     this.el.midiRollWrap?.classList.toggle("hidden", !this.midiVisVisible);
+    this.syncCenteredMidiLayout();
 
     const data = mg.currentData?.id === song.id ? mg.currentData : mg.cache.get(song.id) || null;
     if (data) {
@@ -1265,7 +1358,7 @@ export class FullscreenUI {
         try {
           this.midiRoll?.ensureSize();
           this.midiRoll?.forceRedraw();
-          this.midiRoll?.render(pos, performance.now(), playing);
+          this.midiRoll?.render(pos, performance.now(), playing, this.getSyncedMidiViewport());
         } catch (err) {
           console.error("Fullscreen MIDI render error:", err);
         }
@@ -1546,20 +1639,22 @@ export class FullscreenUI {
     ) {
       const showPos = this.isScrubbing ? this.scrubOffset : (sameTrack ? posSec : 0);
       try {
-        this.midiRoll.render(showPos, nowMs, isPlaying);
+        this.midiRoll.render(showPos, nowMs, isPlaying, this.getSyncedMidiViewport());
       } catch {}
     }
 
-    if (!this.lyrics.length) return;
+    if (!this.lyrics.length) {
+      this.updatePauseCountdown(null);
+      return;
+    }
     const activePos = sameTrack ? (this.isScrubbing ? this.scrubOffset : posSec) : 0;
     const adj = activePos + (this.app.offsetBySong[song.id] || 0);
+    const pauseInfo = sameTrack && (isPlaying || activePos > 0)
+      ? computePauseCountdown(this.lyrics, adj, song)
+      : null;
+    this.updatePauseCountdown(pauseInfo);
 
-    const mobileCenteredMidi =
-      window.innerWidth <= 640 &&
-      this.waveformVisible &&
-      this.midiVisVisible &&
-      this.el.midiRollWrap &&
-      !this.el.midiRollWrap.classList.contains("hidden");
+    const mobileCenteredMidi = window.innerWidth <= 640 && this.isCenteredMidiActive();
 
     this.activeIdx = updateLyricsView(
       this.el.lyricsScroll,
@@ -1570,7 +1665,7 @@ export class FullscreenUI {
         forceScroll,
         manualScrollUntil: this.manualScrollUntil,
         prevActiveIdx: this.activeIdx,
-        centerRatio: mobileCenteredMidi ? 0.2 : 0.4,
+        centerRatio: mobileCenteredMidi ? 0.42 : 0.4,
         lineClass: "fs-line",
       }
     );

@@ -1,4 +1,4 @@
-import { createSoftLimiterShaper, loadJsonStorage, saveJsonStorage } from "./engine.js?v=34";
+import { createSoftLimiterShaper, loadJsonStorage, saveJsonStorage } from "./engine.js?v=35";
 
 const STORAGE_MIDI_KEY = "enp1_noel_midi_v1";
 
@@ -29,6 +29,24 @@ function midiToHz(midi) {
   return 440.0 * Math.pow(2.0, (midi - 69.0) / 12.0);
 }
 
+const PIANO_SF_CDN =
+  "https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/acoustic_grand_piano-mp3";
+const PIANO_SF_SAMPLES = [
+  [60, "C4"],
+  [63, "Eb4"],
+  [66, "Gb4"],
+  [69, "A4"],
+  [72, "C5"],
+  [75, "Eb5"],
+  [48, "C3"],
+  [51, "Eb3"],
+  [54, "Gb3"],
+  [57, "A3"],
+  [78, "Gb5"],
+  [81, "A5"],
+  [84, "C6"],
+];
+
 export class MidiGuideController {
   constructor(engine) {
     this.engine = engine;
@@ -55,6 +73,11 @@ export class MidiGuideController {
     this.lastRunSig = "";
     this.lastSchedulePos = 0;
     this.onChange = null;
+
+    this.pianoBuffers = new Map(); // sampleMidi -> AudioBuffer
+    this.pianoLoadStarted = false;
+    this.pianoLoadPromise = null;
+    this._pianoContext = null;
   }
 
   persist() {
@@ -79,7 +102,60 @@ export class MidiGuideController {
         this.masterGainNode.connect(ctx.destination);
       }
     }
+    this.ensurePianoSamples();
     return this.masterGainNode;
+  }
+
+  ensurePianoSamples() {
+    const ctx = this.engine.ctx;
+    if (!ctx) return null;
+    if (this._pianoContext && this._pianoContext !== ctx) {
+      this.pianoBuffers.clear();
+      this.pianoLoadStarted = false;
+      this.pianoLoadPromise = null;
+    }
+    this._pianoContext = ctx;
+    if (this.pianoLoadStarted) return this.pianoLoadPromise;
+
+    this.pianoLoadStarted = true;
+    const targetCtx = ctx;
+    this.pianoLoadPromise = Promise.allSettled(
+      PIANO_SF_SAMPLES.map(async ([sampleMidi, noteName]) => {
+        try {
+          const resp = await fetch(`${PIANO_SF_CDN}/${noteName}.mp3`, {
+            mode: "cors",
+            cache: "force-cache",
+          });
+          if (!resp.ok) return null;
+          const ab = await resp.arrayBuffer();
+          const buf = await targetCtx.decodeAudioData(ab);
+          if (this._pianoContext === targetCtx && buf) {
+            this.pianoBuffers.set(sampleMidi, buf);
+          }
+          return buf;
+        } catch {
+          return null;
+        }
+      })
+    );
+    return this.pianoLoadPromise;
+  }
+
+  findNearestPianoSample(midiPitch) {
+    if (!this.pianoBuffers.size) return null;
+    let bestMidi = -1;
+    let bestBuf = null;
+    let bestDist = Infinity;
+    for (const [sampleMidi, buf] of this.pianoBuffers.entries()) {
+      const dist = Math.abs(midiPitch - sampleMidi);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestMidi = sampleMidi;
+        bestBuf = buf;
+      }
+    }
+    if (!bestBuf || bestDist > 9) return null;
+    return { sampleMidi: bestMidi, buffer: bestBuf };
   }
 
   getVoiceBus(voiceDef) {
@@ -177,7 +253,7 @@ export class MidiGuideController {
       return this.pendingLoads.get(track.id);
     }
 
-    const p = fetch(`./${track.midi.src}?v=34`, { cache: "no-cache" })
+    const p = fetch(`./${track.midi.src}?v=35`, { cache: "no-cache" })
       .then((resp) => {
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         return resp.json();
@@ -208,6 +284,7 @@ export class MidiGuideController {
     this.enabled = next;
     if (next) {
       this.ensureAudioBus();
+      this.ensurePianoSamples();
       if (this.currentTrack?.midi) {
         this.loadForTrack(this.currentTrack);
       }
@@ -371,49 +448,130 @@ export class MidiGuideController {
 
     const now = ctx.currentTime;
     const t0 = Math.max(now, whenCtx);
-    const freq = midiToHz(midiPitch);
     const velGain = Math.max(0.22, Math.min(1.0, (velocity || 90) / 115));
     const isLead = voiceDef.role === "lead" || voiceDef.role === "lead2";
+    const sample = this.findNearestPianoSample(midiPitch);
+
+    if (sample?.buffer) {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = sample.buffer;
+        src.playbackRate.setValueAtTime(
+          Math.pow(2.0, (midiPitch - sample.sampleMidi) / 12.0),
+          t0
+        );
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(isLead ? 4400 : 2800, t0);
+        filter.Q.value = 0.55;
+
+        const env = ctx.createGain();
+        const atk = isResume ? 0.012 : isLead ? 0.004 : 0.008;
+        const rel = Math.min(0.24, Math.max(0.14, durCtx * 0.32));
+        const tPeak = t0 + atk;
+        const tEnd = Math.max(tPeak + 0.015, t0 + durCtx);
+        const tStop = tEnd + rel;
+        const peakAmp = velGain * (isLead ? 0.96 : 0.72);
+        const tailAmp = peakAmp * (durCtx > 0.6 ? 0.74 : 0.88);
+
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peakAmp, tPeak);
+        if (tEnd - tPeak > 0.08) {
+          env.gain.exponentialRampToValueAtTime(Math.max(0.001, tailAmp), tEnd);
+        } else {
+          env.gain.setValueAtTime(Math.max(0.001, peakAmp), tEnd);
+        }
+        env.gain.linearRampToValueAtTime(0.0001, tStop);
+
+        src.connect(filter);
+        filter.connect(env);
+        env.connect(bus.gainNode);
+
+        let stopped = false;
+        const cleanup = () => {
+          this.activeVoices.delete(handle);
+          try { src.disconnect(); } catch {}
+          try { filter.disconnect(); } catch {}
+          try { env.disconnect(); } catch {}
+        };
+        const handle = {
+          voiceKey: voiceDef.key,
+          forceStop: (cutAt) => {
+            if (stopped) return;
+            stopped = true;
+            const c = Math.max(ctx.currentTime, cutAt);
+            try {
+              env.gain.cancelScheduledValues(c);
+              env.gain.setValueAtTime(Math.max(0.0001, env.gain.value || 0.1), c);
+              env.gain.linearRampToValueAtTime(0.0001, c + 0.025);
+              src.stop(c + 0.032);
+            } catch {
+              cleanup();
+            }
+          },
+        };
+        this.activeVoices.add(handle);
+        src.onended = cleanup;
+
+        src.start(t0);
+        src.stop(tStop + 0.02);
+        return;
+      } catch {}
+    }
+
+    const freq = midiToHz(midiPitch);
 
     try {
+      // Síntesis suave estilo piano acústico (offline o mientras cargan las muestras FluidR3)
       const osc1 = ctx.createOscillator();
-      osc1.type = isLead ? "triangle" : "triangle";
+      osc1.type = "sine";
       osc1.frequency.setValueAtTime(freq, t0);
 
       const osc2 = ctx.createOscillator();
-      osc2.type = isLead ? "sine" : "sawtooth";
-      osc2.frequency.setValueAtTime(isLead ? freq * 2.0 : freq, t0);
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(freq * 2.0, t0);
+
+      const osc3 = ctx.createOscillator();
+      osc3.type = "sine";
+      osc3.frequency.setValueAtTime(freq * 3.0, t0);
 
       const g2 = ctx.createGain();
-      g2.gain.value = isLead ? 0.24 : 0.14;
+      g2.gain.value = isLead ? 0.26 : 0.20;
+      const g3 = ctx.createGain();
+      g3.gain.value = isLead ? 0.08 : 0.05;
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(
-        Math.min(isLead ? 4600 : 3200, Math.max(600, freq * (isLead ? 5.2 : 3.8))),
-        t0
-      );
-      filter.Q.value = 0.7;
+      const startCutoff = Math.min(isLead ? 3200 : 2500, Math.max(900, freq * 5.0));
+      const sustainCutoff = Math.min(startCutoff, Math.max(680, 900));
+      filter.frequency.setValueAtTime(startCutoff, t0);
+      filter.frequency.exponentialRampToValueAtTime(sustainCutoff, t0 + 0.36);
+      filter.Q.value = 0.55;
 
       const env = ctx.createGain();
-      const atk = isResume ? 0.014 : isLead ? 0.010 : 0.016;
-      const rel = Math.min(0.04, durCtx * 0.28);
+      const atk = isResume ? 0.012 : isLead ? 0.006 : 0.010;
+      const rel = Math.min(0.12, Math.max(0.06, durCtx * 0.28));
       const tPeak = t0 + atk;
-      const tEnd = Math.max(tPeak + 0.012, t0 + durCtx);
-      const peakAmp = velGain * (isLead ? 0.92 : 0.72);
-      const sustainAmp = peakAmp * 0.78;
+      const tEnd = Math.max(tPeak + 0.014, t0 + durCtx);
+      const tStop = tEnd + rel;
+      const peakAmp = velGain * (isLead ? 0.88 : 0.66);
+      const decayAmp = peakAmp * (durCtx > 0.5 ? 0.42 : 0.68);
 
       env.gain.setValueAtTime(0.0001, t0);
       env.gain.linearRampToValueAtTime(peakAmp, tPeak);
       if (tEnd - tPeak > 0.06) {
-        env.gain.exponentialRampToValueAtTime(Math.max(0.001, sustainAmp), Math.min(tEnd - rel, tPeak + 0.14));
+        env.gain.exponentialRampToValueAtTime(Math.max(0.001, decayAmp), tEnd);
+      } else {
+        env.gain.setValueAtTime(Math.max(0.001, peakAmp), tEnd);
       }
-      env.gain.setValueAtTime(Math.max(0.001, sustainAmp), Math.max(tPeak, tEnd - rel));
-      env.gain.linearRampToValueAtTime(0.0001, tEnd);
+      env.gain.linearRampToValueAtTime(0.0001, tStop);
 
       osc1.connect(filter);
       osc2.connect(g2);
       g2.connect(filter);
+      osc3.connect(g3);
+      g3.connect(filter);
       filter.connect(env);
       env.connect(bus.gainNode);
 
@@ -422,7 +580,9 @@ export class MidiGuideController {
         this.activeVoices.delete(handle);
         try { osc1.disconnect(); } catch {}
         try { osc2.disconnect(); } catch {}
+        try { osc3.disconnect(); } catch {}
         try { g2.disconnect(); } catch {}
+        try { g3.disconnect(); } catch {}
         try { filter.disconnect(); } catch {}
         try { env.disconnect(); } catch {}
       };
@@ -435,9 +595,10 @@ export class MidiGuideController {
           try {
             env.gain.cancelScheduledValues(c);
             env.gain.setValueAtTime(Math.max(0.0001, env.gain.value || 0.1), c);
-            env.gain.linearRampToValueAtTime(0.0001, c + 0.018);
-            osc1.stop(c + 0.024);
-            osc2.stop(c + 0.024);
+            env.gain.linearRampToValueAtTime(0.0001, c + 0.022);
+            osc1.stop(c + 0.028);
+            osc2.stop(c + 0.028);
+            osc3.stop(c + 0.028);
           } catch {
             cleanup();
           }
@@ -448,8 +609,10 @@ export class MidiGuideController {
 
       osc1.start(t0);
       osc2.start(t0);
-      osc1.stop(tEnd + 0.015);
-      osc2.stop(tEnd + 0.015);
+      osc3.start(t0);
+      osc1.stop(tStop + 0.02);
+      osc2.stop(tStop + 0.02);
+      osc3.stop(tStop + 0.02);
     } catch {}
   }
 

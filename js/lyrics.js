@@ -188,7 +188,8 @@ export function parseTtml(raw) {
     if (item.begin === null || !item.text) continue;
     const isMultiWord = /\s/.test(item.text);
     const gap = prevTokenEnd !== null ? item.begin - prevTokenEnd : 0;
-    const startsUpper = /^\p{Lu}/u.test(item.text);
+    const midProperNoun = /^(?:Noël|Dieu|Paris|France|Chanel|Ritz|Eiffel|Neuchâtel)[,?!.;:]?$/i.test(item.text);
+    const startsUpper = /^\p{Lu}/u.test(item.text) && !(midProperNoun && gap < 0.8);
     if (isMultiWord) {
       flushPhrase();
     } else if (phraseWords.length > 0 && (gap >= 2.2 || startsUpper)) {
@@ -314,6 +315,87 @@ export function parseLrc(raw) {
   }
 
   return entries;
+}
+
+/**
+ * Compute countdown info during pauses >= 2.0s before the next sung line.
+ * Uses beat count when the track has a numeric fixed BPM, or seconds otherwise.
+ */
+export function computePauseCountdown(lyrics, adjSec, song = null) {
+  if (!Array.isArray(lyrics) || !lyrics.length || !Number.isFinite(adjSec)) return null;
+
+  let prevLine = null;
+  let nextLine = null;
+  let nextSection = null;
+  for (let i = 0; i < lyrics.length; i++) {
+    const it = lyrics[i];
+    if (it.isSection || !it.text) continue;
+    if (it.time > adjSec + 0.08) {
+      nextLine = it;
+      for (let j = i - 1; j >= 0; j--) {
+        if (lyrics[j].isSection) {
+          nextSection = lyrics[j].section;
+          break;
+        }
+        if (lyrics[j].text) break;
+      }
+      break;
+    }
+    prevLine = it;
+  }
+
+  if (!nextLine) return null;
+
+  let prevEnd = 0;
+  if (prevLine) {
+    if (Number.isFinite(prevLine.endTime)) {
+      prevEnd = prevLine.endTime;
+    } else if (prevLine.words?.length) {
+      prevEnd = prevLine.words[prevLine.words.length - 1].e;
+    } else {
+      prevEnd = prevLine.time + 2.5;
+    }
+  }
+
+  const gapTotal = nextLine.time - prevEnd;
+  const remainingSec = nextLine.time - adjSec;
+  if (gapTotal < 2.0 || remainingSec <= 0.12) return null;
+  if (prevLine && adjSec < prevEnd - 0.12) return null;
+
+  const metroBpm = Number(song?.metronome?.bpm);
+  const rawBpmStr = String(song?.bpm || "").trim();
+  const parsedBpm = /^\d+(?:\.\d+)?$/.test(rawBpmStr) ? parseFloat(rawBpmStr) : 0;
+  const bpm = Number.isFinite(metroBpm) && metroBpm >= 45 && metroBpm <= 220
+    ? metroBpm
+    : parsedBpm >= 45 && parsedBpm <= 220
+      ? parsedBpm
+      : 0;
+
+  let count;
+  let unit;
+  let mode;
+  if (bpm > 0) {
+    const beatSec = 60 / bpm;
+    count = Math.max(1, Math.ceil(remainingSec / beatSec));
+    unit = count === 1 ? "tiempo" : "tiempos";
+    mode = "beats";
+  } else {
+    count = Math.max(1, Math.ceil(remainingSec));
+    unit = "seg";
+    mode = "seconds";
+  }
+
+  return {
+    active: true,
+    count,
+    unit,
+    mode,
+    isLong: gapTotal >= 4.0,
+    remainingSec,
+    gapTotal,
+    progress: Math.max(0, Math.min(1, 1 - remainingSec / Math.max(0.1, gapTotal))),
+    nextSection: nextSection || "",
+  };
 }
 
 export function lookupPhonetic(phoneticsMap, lineText) {
@@ -541,6 +623,9 @@ export function updateLyricsView(container, lyrics, adjSec, options = {}) {
           container.scrollTo({ top: dest, behavior: "smooth" });
         }
       }
+    } else if (idx === -1 && forceScroll && Date.now() > manualScrollUntil && container.scrollTop > 0) {
+      container.scrollTo({ top: 0, behavior: "instant" });
+      container.scrollTop = 0;
     }
   }
 

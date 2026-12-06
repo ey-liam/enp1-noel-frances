@@ -1,5 +1,5 @@
 {
-  "version": 34,
+  "version": 35,
   "eventTitle": "Festival Navideño de Francés · ENP 1",
   "eventDate": "Martes 8 de diciembre",
   "blocks": [
@@ -655,7 +655,7 @@
       "duration": 179.74,
       "accent": "#941616",
       "cover": "assets/covers/02-vive-le-vent.jpg",
-      "lrc": "data/lyrics/02-vive-le-vent.lrc",
+      "lrc": "data/lyrics/02-vive-le-vent.ttml",
       "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
@@ -752,22 +752,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/mp3/04-je-veux/inst.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/04-je-veux/inst.flac?v=34",
+          "src": "assets/audio/mp3/04-je-veux/inst.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/04-je-veux/inst.flac?v=35",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/mp3/04-je-veux/back.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/04-je-veux/back.flac?v=34",
+          "src": "assets/audio/mp3/04-je-veux/back.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/04-je-veux/back.flac?v=35",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/mp3/04-je-veux/lead.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/04-je-veux/lead.flac?v=34",
+          "src": "assets/audio/mp3/04-je-veux/lead.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/04-je-veux/lead.flac?v=35",
           "defaultGain": 15
         }
       ],
@@ -834,22 +834,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/mp3/05-derniere-danse/inst.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/05-derniere-danse/inst.flac?v=34",
+          "src": "assets/audio/mp3/05-derniere-danse/inst.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/05-derniere-danse/inst.flac?v=35",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/mp3/05-derniere-danse/back.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/05-derniere-danse/back.flac?v=34",
+          "src": "assets/audio/mp3/05-derniere-danse/back.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/05-derniere-danse/back.flac?v=35",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/mp3/05-derniere-danse/lead.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/05-derniere-danse/lead.flac?v=34",
+          "src": "assets/audio/mp3/05-derniere-danse/lead.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/05-derniere-danse/lead.flac?v=35",
           "defaultGain": 15
         }
       ],
@@ -897,10 +897,10 @@
       "key": "Fa mayor (F)",
       "metronome": null,
       "sourceFormat": "48 kHz · 24-bit FLAC",
-      "duration": 298.24,
+      "duration": 292.0,
       "accent": "#972417",
       "cover": "assets/covers/05-voila.jpg",
-      "lrc": "data/lyrics/05-voila.lrc",
+      "lrc": "data/lyrics/05-voila.ttml",
       "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
@@ -912,19 +912,19 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/mp3/05-voila/inst.mp3?v=34",
+          "src": "assets/audio/mp3/05-voila/inst.mp3?v=35",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/mp3/05-voila/back.mp3?v=34",
+          "src": "assets/audio/mp3/05-voila/back.mp3?v=35",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/mp3/05-voila/lead.mp3?v=34",
+          "src": "assets/audio/mp3/05-voila/lead.mp3?v=35",
           "defaultGain": 15
         }
       ],
@@ -3312,7 +3312,7 @@
       "duration": 185.25,
       "accent": "#901833",
       "cover": "assets/covers/06-la-vie-en-rose.jpg",
-      "lrc": "data/lyrics/06-la-vie-en-rose.lrc",
+      "lrc": "data/lyrics/06-la-vie-en-rose.ttml",
       "hasPhonetics": true,
       "credits": [],
       "defaultPreset": {
@@ -3324,22 +3324,22 @@
         {
           "key": "inst",
           "label": "Instrumental",
-          "src": "assets/audio/mp3/06-la-vie-en-rose/inst.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/inst.flac?v=34",
+          "src": "assets/audio/mp3/06-la-vie-en-rose/inst.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/inst.flac?v=35",
           "defaultGain": 100
         },
         {
           "key": "back",
           "label": "Voces de Fondo",
-          "src": "assets/audio/mp3/06-la-vie-en-rose/back.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/back.flac?v=34",
+          "src": "assets/audio/mp3/06-la-vie-en-rose/back.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/back.flac?v=35",
           "defaultGain": 75
         },
         {
           "key": "lead",
           "label": "Voz Principal",
-          "src": "assets/audio/mp3/06-la-vie-en-rose/lead.mp3?v=34",
-          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/lead.flac?v=34",
+          "src": "assets/audio/mp3/06-la-vie-en-rose/lead.mp3?v=35",
+          "srcHifi": "assets/audio/hifi/06-la-vie-en-rose/lead.flac?v=35",
           "defaultGain": 35
         }
       ],

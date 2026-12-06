@@ -1,5 +1,5 @@
-import { isAndroidDevice } from "./engine.js?v=34";
-import { formatLatinNote } from "./midi-guide.js?v=34";
+import { isAndroidDevice } from "./engine.js?v=35";
+import { formatLatinNote } from "./midi-guide.js?v=35";
 
 export const LEAD_WHITE_THEME = {
   isLead: true,
@@ -587,7 +587,7 @@ export class MidiRollVisualizer {
     return singing;
   }
 
-  render(posSec, nowMs = performance.now(), isPlaying = false) {
+  render(posSec, nowMs = performance.now(), isPlaying = false, syncViewport = null) {
     if (!this.canvas || !this.ctx || !this.data) return;
     const resized = this.ensureSize();
     const w = this.cssWidth;
@@ -600,8 +600,28 @@ export class MidiRollVisualizer {
     const dtSec = this.lastRenderMs > 0 ? Math.min(0.08, Math.max(0.001, (nowMs - this.lastRenderMs) / 1000)) : 0.016;
     this.lastRenderMs = nowMs;
 
+    const synced =
+      syncViewport &&
+      Number.isFinite(syncViewport.pxPerSec) &&
+      syncViewport.pxPerSec > 0 &&
+      Number.isFinite(syncViewport.playheadX) &&
+      syncViewport.playheadX >= 36 &&
+      syncViewport.playheadX <= w - 36;
+
+    const defaultLookBehind = this.compact ? 0.72 : 0.85;
+    const defaultLookAhead = w < 460 || this.compact ? 2.75 : 3.6;
+    const defaultSpan = defaultLookBehind + defaultLookAhead;
+    const playheadX = synced
+      ? syncViewport.playheadX
+      : Math.max(44, Math.round(w * (defaultLookBehind / defaultSpan)));
+    const pxPerSec = synced
+      ? syncViewport.pxPerSec
+      : (w - 8 - playheadX) / defaultLookAhead;
+    const lookBehind = synced ? playheadX / pxPerSec : defaultLookBehind;
+    const lookAhead = synced ? Math.max(0.6, (w - playheadX) / pxPerSec) : defaultLookAhead;
+
     const voiceGainSig = this.voices.map((v) => `${v.key}:${this.voiceGainFor(v.key) > 0 ? 1 : 0}`).join(",");
-    const drawSig = `${this._dataSig}|${w}x${h}|${posSec.toFixed(3)}|${isPlaying ? 1 : 0}|${voiceGainSig}`;
+    const drawSig = `${this._dataSig}|${w}x${h}|${Math.round(playheadX)}|${pxPerSec.toFixed(2)}|${posSec.toFixed(3)}|${isPlaying ? 1 : 0}|${voiceGainSig}`;
 
     const singing = this.syncCueAndLegend(posSec) || [];
 
@@ -609,12 +629,6 @@ export class MidiRollVisualizer {
       return;
     }
     this.lastDrawSig = drawSig;
-
-    const lookBehind = this.compact ? 0.72 : 0.85;
-    const lookAhead = w < 460 || this.compact ? 2.75 : 3.6;
-    const spanSec = lookBehind + lookAhead;
-    const playheadX = Math.max(44, Math.round(w * (lookBehind / spanSec)));
-    const pxPerSec = (w - 8 - playheadX) / lookAhead;
 
     const wasJump = this.prevPos === null || Math.abs(posSec - this.prevPos) > 0.25;
     this.updateCamera(posSec, lookAhead, dtSec, wasJump);

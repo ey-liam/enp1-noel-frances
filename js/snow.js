@@ -1,4 +1,4 @@
-import { isAndroidDevice } from "./engine.js?v=34";
+import { isAndroidDevice } from "./engine.js?v=35";
 
 export function initSnowCanvas(canvas, getMotionState) {
   if (!canvas) return;

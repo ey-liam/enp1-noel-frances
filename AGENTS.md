@@ -22,9 +22,9 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 ## 2. Estructura del proyecto (`enp1-noel-frances`)
 
 - `index.html` — Shell único de la app (3 vistas: Cancionero `#view-songbook`, Ensayo `#view-practice`, En vivo `#view-live`, más mini-player, pantalla completa y modales `#guide-modal` / `#meta-modal`).
-- `styles.css` — Hoja de estilos completa (`Fraunces` + `Plus Jakarta Sans` locales, paleta azul noche / blanco nieve / azul hielo `V34`, arquitectura responsive PC/tablet/Android/iPhone, espectro lateral ampliado con controles independientes de capas/escala, MIDI centrado sobre el espectro, etiquetas de sección y reglas de rendimiento exclusivas para `html.is-android`).
-- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v34"`). Cache-first para portadas, íconos, QR y fuentes `.woff2`; network-first (`no-cache`) para HTML, CSS, JS, JSON, TTML y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
-- `data/catalog.json` — Fuente de verdad del evento (`version: 34`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
+- `styles.css` — Hoja de estilos completa (`Fraunces` + `Plus Jakarta Sans` locales, paleta azul noche / blanco nieve / azul hielo `V35`, arquitectura responsive PC/tablet/Android/iPhone con split vertical limpio en móvil para espectro+MIDI, espectro ampliado con controles independientes de capas/escala, MIDI centrado y alineado con el espectro, etiquetas de sección, indicadores `.pause-countdown` y reglas de rendimiento exclusivas para `html.is-android`).
+- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v35"`). Cache-first para portadas, íconos, QR y fuentes `.woff2`; network-first (`no-cache`) para HTML, CSS, JS, JSON, TTML y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
+- `data/catalog.json` — Fuente de verdad del evento (`version: 35`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
 - `data/phonetics.json` — Mapa de pronunciación fonética por canción.
 - `data/lyrics/*` — Letras sincronizadas `.lrc` y `.ttml` (con soporte palabra por palabra y secciones como `[Intro]`, `[Verse 1]`, `[Chorus]`).
 - `data/midi/05-voila.json` — Datos del visualizador/guía MIDI activo únicamente para `05-voila` (el resto de canciones principales tienen `midi.maintenance: true`).
@@ -103,9 +103,15 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 
 ---
 
-## 6. Estado actual (`v34`)
+## 6. Estado actual (`v35`)
 
-- **Versión fuente actual:** `v34` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Versión fuente actual:** `v35` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Audio `05-voila` actualizado, 4 letras `.ttml`, cuenta regresiva en pausas y piano SoundFont (`v35`):**
+  - Re-codificados stems MP3/Hi-Fi de `05-voila` (`292.0s` exactos) desde `Voilà (Live) FIX.flac` y pistas separadas, con `data/midi/05-voila.json` recorrido `-4.3616s` (`525` notas, inicio en `0.000s`).
+  - Integrados los 4 archivos `.ttml` sincronizados (`02-vive-le-vent`, `03-enfant-tambour`, `05-voila`, `06-la-vie-en-rose`) con cobertura 100% de fonética y etiquetas de sección (`Intro`, `Verso`, `Estribillo`, etc.).
+  - `computePauseCountdown` en `js/lyrics.js` muestra `#fs-pause-countdown` y `#prac-pause-countdown` durante pausas `>= 2.0s` (destacando pausas largas `>= 4.0s` con número grande), en **tiempos** (si hay BPM fijo) o **segundos**.
+  - `js/midi-guide.js` carga bajo demanda muestras FluidR3 GM (`acoustic_grand_piano-mp3`, 13 notas espaciadas `C3..C6` con caché e interpolación `playbackRate`) y usa síntesis cálida de piano de respaldo si está offline.
+  - Línea temporal unificada entre espectro (`62%` PC / `58%` móvil) y MIDI (`getSyncedMidiViewport()` compartiendo `playheadX` y `pxPerSec` exactos), más layout dividido en móvil (`has-centered-midi`) sin empalmes entre letra y overlay MIDI.
 - **Letras TTML + secciones y audios actualizados (`v34`):** `js/lyrics.js` ahora soporta archivos **TTML** (`parseTtml`, timestamps `HH:MM:SS.xxxs`, agrupación inteligente de palabras en frases karaoke) y etiquetas de sección (`Intro`, `Verso 1`, `Estribillo`, `Puente`, `Final`) con resaltado de sección activa (`.lyric-section-tag.is-current`). `03-enfant-tambour` usa `data/lyrics/03-enfant-tambour.ttml`, y se re-codificaron los stems actualizados de `04-je-veux`, `05-derniere-danse`, `05-voila` (web MP3 + local Hi-Fi) y `06-la-vie-en-rose`.
 - **Espectro ampliado/rápido y MIDI centrado (`v34`):** `Deck.prepareWaveformPeaks` sube a 40 picos/s (`3200–10800`), `drawWaveform` usa ventana rápida (`7.0s` móvil / `9.8s` PC) con ondas más amplias, rejilla rítmica cada 1s/4s y contornos nítidos; cuando el espectro y las notas MIDI están ambos activos, `#fs-midi-roll-wrap` se centra verticalmente sobre la línea central del espectro.
 - **Capas y escala del espectro de audio (`v33`):** el panel inferior derecho `#fs-waveform-legend` (desplegable `Espectro` en móviles) y el submenú en **Opciones** permiten activar/desactivar de forma independiente cada capa visual (`Instrumental`, `Voces de fondo`, `Voz principal`, clave `enp1_noel_fs_wave_layers_v1`) sin alterar la mezcla audible, y elegir el tamaño del espectro (`enp1_noel_fs_wave_scale_v1`): **Según volumen** (escala con el volumen efectivo de la pista y desaparece en `0%`) o **Visible en mute** (`gainScale = 1.0` incluso en `0%`).

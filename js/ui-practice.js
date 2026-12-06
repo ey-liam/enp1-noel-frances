@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=34";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=34";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=34";
-import { renderStructuredProgram } from "./program-view.js?v=34";
+import { SPEED_STEPS } from "./engine.js?v=35";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=35";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=35";
+import { renderStructuredProgram } from "./program-view.js?v=35";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -60,6 +60,8 @@ export class PracticeUI {
     this.midiVisVisible = true;
     this._lastMidiSig = "";
     this._lastMidiNotesSig = "";
+    this._lastPauseSig = "";
+    this._lastPauseProg = "";
     this._lastAutoDrawerSongId = "";
     this._tlCache = {};
 
@@ -137,6 +139,7 @@ export class PracticeUI {
       midiRollCanvas: document.getElementById("midi-roll-canvas"),
       midiVoicesPanel: document.getElementById("midi-voices-panel"),
       lyricsSub: document.getElementById("lyrics-sub"),
+      pauseCountdown: document.getElementById("prac-pause-countdown"),
       lyricsContainer: document.getElementById("lyrics-container"),
       btnPhonetics: document.getElementById("btn-phonetics"),
       btnLrcMinus: document.getElementById("btn-lrc-minus"),
@@ -1223,6 +1226,7 @@ export class PracticeUI {
     this.lyrics = [];
     this.activeLyricIdx = -1;
     this.manualScrollUntil = 0;
+    this.updatePauseCountdown(null);
     this.el.btnSyncFollow.classList.add("hidden");
 
     if (!song.lrc) {
@@ -1241,7 +1245,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=34`);
+      const resp = await fetch(`./${song.lrc}?v=35`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;
@@ -1280,8 +1284,43 @@ export class PracticeUI {
     });
     this.el.lyricsContainer.innerHTML = "";
     this.el.lyricsContainer.appendChild(frag);
+    this.el.lyricsContainer.scrollTop = 0;
     this.activeLyricIdx = -1;
     this.updateLyricHighlight(this.app.currentPosition(), forceScroll);
+  }
+
+  updatePauseCountdown(info) {
+    const el = this.el.pauseCountdown;
+    if (!el) return;
+    if (!info || !info.active) {
+      if (this._lastPauseSig !== "") {
+        this._lastPauseSig = "";
+        this._lastPauseProg = "";
+        el.classList.add("hidden");
+        el.classList.remove("is-long");
+        el.innerHTML = "";
+      }
+      return;
+    }
+    const sig = `${info.count}|${info.unit}|${info.isLong ? 1 : 0}|${info.nextSection}`;
+    if (sig !== this._lastPauseSig) {
+      this._lastPauseSig = sig;
+      el.classList.remove("hidden");
+      el.classList.toggle("is-long", Boolean(info.isLong));
+      const lead = info.nextSection
+        ? `Entra · ${escapeHtml(info.nextSection)}`
+        : "Siguiente verso en";
+      el.innerHTML = `
+        <span class="cd-lead">${lead}</span>
+        <span class="cd-main"><strong class="cd-num">${info.count}</strong> <span class="cd-unit">${escapeHtml(info.unit)}</span></span>
+        <span class="cd-bar"><span class="cd-bar-fill"></span></span>
+      `;
+    }
+    const progPct = `${Math.round(info.progress * 100)}%`;
+    if (progPct !== this._lastPauseProg) {
+      this._lastPauseProg = progPct;
+      el.style.setProperty("--cd-prog", progPct);
+    }
   }
 
   updateLyricHighlight(posSec, forceScroll = false) {
@@ -1315,6 +1354,20 @@ export class PracticeUI {
       this.updateLyricHighlight(posSec);
     }
     const showPos = this.isScrubbing ? this.scrubOffset : posSec;
+    const song = this.app.dj.currentTrack;
+    const isPlaying = Boolean(this.app.engine.activeDeck?.isPlaying);
+    if (
+      song &&
+      song.lrc &&
+      this.lyricsTrackId === song.id &&
+      this.lyrics.length &&
+      (isPlaying || showPos > 0)
+    ) {
+      const adj = showPos + (this.app.offsetBySong[song.id] || 0);
+      this.updatePauseCountdown(computePauseCountdown(this.lyrics, adj, song));
+    } else {
+      this.updatePauseCountdown(null);
+    }
     this.updateMidiLiveNotes(showPos);
     if (
       this.midiVisVisible &&
