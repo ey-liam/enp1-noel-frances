@@ -1,8 +1,8 @@
-import { isAndroidDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=33";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=33";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=33";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=33";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=33";
+import { isAndroidDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=34";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=34";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=34";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=34";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=34";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 const STORAGE_FS_WAVE_SCALE_KEY = "enp1_noel_fs_wave_scale_v1";
@@ -642,9 +642,17 @@ export class FullscreenUI {
       this.syncWaveformDeck();
       this.drawWaveform(this.app.currentPosition(), performance.now(), true);
     }
-    if (this.lyrics.length) {
-      requestAnimationFrame(() => this.tick(this.app.currentPosition(), true));
-    }
+    requestAnimationFrame(() => {
+      if (!this.isOpen) return;
+      if (this.midiVisVisible && this.midiRoll?.data) {
+        this.midiRoll.ensureSize();
+        this.midiRoll.forceRedraw();
+        this.midiRoll.render(this.app.currentPosition(), performance.now(), Boolean(this.app.engine.activeDeck?.isPlaying));
+      }
+      if (this.lyrics.length) {
+        this.tick(this.app.currentPosition(), true);
+      }
+    });
   }
 
   syncWaveformUI(song) {
@@ -722,14 +730,33 @@ export class FullscreenUI {
     const w = rect.width;
     const h = rect.height;
     const centerY = h * 0.5;
-    const windowSec = w < 640 ? 13 : 19;
+    const windowSec = w < 640 ? 7.0 : 9.8;
     // Cabezal en el lado derecho (sin pegarlo al borde) porque la letra va a la izquierda
     const playheadX = w * (w < 640 ? 0.76 : 0.72);
     const stepPx = isAndroidDevice ? 3 : 2;
 
-    // Eje horizontal único compartido por todas las ondas encimadas
-    ctx.strokeStyle = "rgba(196, 226, 255, 0.16)";
-    ctx.lineWidth = 1;
+    // Marcas rítmicas verticales discretas cada 1s / 4s que acompañan el avance de las ondas
+    const secStart = Math.max(0, Math.ceil(posSec - (playheadX / w) * windowSec));
+    const secEnd = Math.min(Math.floor(duration), Math.floor(posSec + ((w - playheadX) / w) * windowSec));
+    for (let s = secStart; s <= secEnd; s++) {
+      const gx = playheadX + ((s - posSec) / windowSec) * w;
+      if (gx < 18 || gx > w - 12) continue;
+      const major = s % 4 === 0;
+      ctx.strokeStyle = major ? "rgba(186, 224, 255, 0.14)" : "rgba(154, 204, 250, 0.055)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gx, h * (major ? 0.14 : 0.24));
+      ctx.lineTo(gx, h * (major ? 0.86 : 0.76));
+      ctx.stroke();
+    }
+
+    // Eje horizontal único luminoso compartido por todas las ondas encimadas
+    const axisGrad = ctx.createLinearGradient(0, 0, w, 0);
+    axisGrad.addColorStop(0, "rgba(180, 218, 255, 0.06)");
+    axisGrad.addColorStop(Math.max(0.1, Math.min(0.88, playheadX / w)), "rgba(218, 240, 255, 0.34)");
+    axisGrad.addColorStop(1, "rgba(180, 218, 255, 0.12)");
+    ctx.strokeStyle = axisGrad;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(0, centerY);
     ctx.lineTo(w, centerY);
@@ -739,30 +766,33 @@ export class FullscreenUI {
 
     const layerStyles = {
       inst: {
-        ampRatio: 0.44,
-        futureInner: "rgba(38, 122, 232, 0.14)",
-        futureEdge: "rgba(64, 152, 255, 0.36)",
-        pastInner: "rgba(38, 122, 232, 0.08)",
-        pastEdge: "rgba(56, 132, 218, 0.22)",
-        stroke: "rgba(116, 186, 255, 0.56)",
+        ampRatio: 0.48,
+        futureInner: "rgba(38, 122, 232, 0.18)",
+        futureEdge: "rgba(74, 162, 255, 0.44)",
+        pastInner: "rgba(38, 122, 232, 0.10)",
+        pastEdge: "rgba(56, 132, 218, 0.25)",
+        stroke: "rgba(126, 194, 255, 0.66)",
+        lineW: 1.05,
         glowRgb: "64, 152, 255",
       },
       back: {
-        ampRatio: 0.36,
-        futureInner: "rgba(72, 186, 255, 0.16)",
-        futureEdge: "rgba(104, 206, 255, 0.40)",
-        pastInner: "rgba(72, 186, 255, 0.09)",
-        pastEdge: "rgba(96, 188, 248, 0.24)",
-        stroke: "rgba(164, 226, 255, 0.66)",
+        ampRatio: 0.40,
+        futureInner: "rgba(72, 186, 255, 0.20)",
+        futureEdge: "rgba(118, 214, 255, 0.48)",
+        pastInner: "rgba(72, 186, 255, 0.11)",
+        pastEdge: "rgba(96, 188, 248, 0.27)",
+        stroke: "rgba(176, 232, 255, 0.76)",
+        lineW: 1.15,
         glowRgb: "110, 204, 255",
       },
       lead: {
-        ampRatio: 0.29,
-        futureInner: "rgba(232, 246, 255, 0.20)",
-        futureEdge: "rgba(255, 255, 255, 0.44)",
-        pastInner: "rgba(232, 246, 255, 0.11)",
-        pastEdge: "rgba(244, 250, 255, 0.26)",
-        stroke: "rgba(255, 255, 255, 0.82)",
+        ampRatio: 0.34,
+        futureInner: "rgba(232, 246, 255, 0.24)",
+        futureEdge: "rgba(255, 255, 255, 0.52)",
+        pastInner: "rgba(232, 246, 255, 0.13)",
+        pastEdge: "rgba(244, 250, 255, 0.30)",
+        stroke: "rgba(255, 255, 255, 0.90)",
+        lineW: 1.55,
         glowRgb: "238, 247, 255",
       },
     };
@@ -865,7 +895,7 @@ export class FullscreenUI {
       strokeGrad.addColorStop(1, style.stroke);
 
       ctx.strokeStyle = strokeGrad;
-      ctx.lineWidth = key === "lead" ? 1.35 : 0.95;
+      ctx.lineWidth = style.lineW || (key === "lead" ? 1.55 : 1.05);
       ctx.beginPath();
       ctx.moveTo(xs[0], centerY - halfHs[0]);
       for (let i = 1; i < cols; i++) ctx.lineTo(xs[i], centerY - halfHs[i]);
@@ -1059,7 +1089,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=33`);
+          const resp = await fetch(`./${song.lrc}?v=34`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.displayedSong()?.id !== song.id) return;
@@ -1524,6 +1554,13 @@ export class FullscreenUI {
     const activePos = sameTrack ? (this.isScrubbing ? this.scrubOffset : posSec) : 0;
     const adj = activePos + (this.app.offsetBySong[song.id] || 0);
 
+    const mobileCenteredMidi =
+      window.innerWidth <= 640 &&
+      this.waveformVisible &&
+      this.midiVisVisible &&
+      this.el.midiRollWrap &&
+      !this.el.midiRollWrap.classList.contains("hidden");
+
     this.activeIdx = updateLyricsView(
       this.el.lyricsScroll,
       this.lyrics,
@@ -1533,7 +1570,7 @@ export class FullscreenUI {
         forceScroll,
         manualScrollUntil: this.manualScrollUntil,
         prevActiveIdx: this.activeIdx,
-        centerRatio: 0.4,
+        centerRatio: mobileCenteredMidi ? 0.2 : 0.4,
         lineClass: "fs-line",
       }
     );

@@ -1,18 +1,236 @@
 const LINE_TAG_RE = /\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g;
 const WORD_TAG_RE = /<(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?>([^<]*)/g;
+const SECTION_ONLY_RE = /^\[([^\]]+)\]$/;
 
 function parseTimeParts(mins, secs, fracStr) {
   const f = fracStr || "0";
   return parseInt(mins, 10) * 60 + parseInt(secs, 10) + parseInt(f, 10) / Math.pow(10, f.length);
 }
 
+function decodeXmlEntities(str) {
+  return String(str || "")
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+export function formatSectionLabel(rawLabel) {
+  const clean = String(rawLabel || "").trim().replace(/\s+/g, " ");
+  if (!clean) return "";
+  const low = clean.toLowerCase();
+  let m;
+  if (low === "intro" || low === "introduction") return "Intro";
+  if ((m = low.match(/^(?:verse|verso|estrofa|couplet)\s*(\d*)$/))) {
+    return m[1] ? `Verso ${m[1]}` : "Verso";
+  }
+  if ((m = low.match(/^(?:pre[- ]?chorus|pre[- ]?estribillo)\s*(\d*)$/))) {
+    return m[1] ? `Pre-estribillo ${m[1]}` : "Pre-estribillo";
+  }
+  if ((m = low.match(/^(?:chorus|refrain|estribillo|coro)\s*(\d*)$/))) {
+    return m[1] ? `Estribillo ${m[1]}` : "Estribillo";
+  }
+  if ((m = low.match(/^(?:bridge|puente|pont)\s*(\d*)$/))) {
+    return m[1] ? `Puente ${m[1]}` : "Puente";
+  }
+  if (low === "outro" || low === "coda" || low === "final") return "Final";
+  if (low === "interlude" || low === "intermedio" || low === "instrumental") return "Instrumental";
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+export function parseTtmlTimestamp(rawStr) {
+  const s = String(rawStr || "").trim();
+  if (!s) return null;
+  if (s.endsWith("ms")) {
+    const ms = parseFloat(s.slice(0, -2));
+    return Number.isFinite(ms) ? ms / 1000 : null;
+  }
+  const clean = s.endsWith("s") ? s.slice(0, -1) : s;
+  const parts = clean.split(":");
+  if (parts.length === 3) {
+    const h = parseFloat(parts[0]);
+    const m = parseFloat(parts[1]);
+    const sec = parseFloat(parts[2]);
+    return Number.isFinite(h) && Number.isFinite(m) && Number.isFinite(sec) ? h * 3600 + m * 60 + sec : null;
+  }
+  if (parts.length === 2) {
+    const m = parseFloat(parts[0]);
+    const sec = parseFloat(parts[1]);
+    return Number.isFinite(m) && Number.isFinite(sec) ? m * 60 + sec : null;
+  }
+  const secOnly = parseFloat(clean);
+  return Number.isFinite(secOnly) ? secOnly : null;
+}
+
+function extractTtmlParagraphs(raw) {
+  if (typeof DOMParser === "function") {
+    try {
+      const doc = new DOMParser().parseFromString(raw, "application/xml");
+      if (doc && !doc.querySelector("parsererror")) {
+        const ps = Array.from(doc.getElementsByTagName("p"));
+        return ps.map((p) => {
+          const spans = Array.from(p.getElementsByTagName("span"))
+            .map((sp) => ({
+              begin: parseTtmlTimestamp(sp.getAttribute("begin")),
+              end: parseTtmlTimestamp(sp.getAttribute("end")),
+              text: sp.textContent?.trim() || "",
+            }))
+            .filter((sp) => sp.text && sp.begin !== null);
+          return {
+            begin: parseTtmlTimestamp(p.getAttribute("begin")),
+            end: parseTtmlTimestamp(p.getAttribute("end")),
+            text: (p.textContent || "").replace(/\s+/g, " ").trim(),
+            spans,
+          };
+        });
+      }
+    } catch {}
+  }
+
+  // Fallback regex parser (used in Node/unit tests without DOMParser)
+  const out = [];
+  const pRe = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
+  let pm;
+  while ((pm = pRe.exec(raw)) !== null) {
+    const attrs = pm[1] || "";
+    const inner = pm[2] || "";
+    const bMatch = attrs.match(/\bbegin="([^"]+)"/i);
+    const eMatch = attrs.match(/\bend="([^"]+)"/i);
+    const spans = [];
+    const spanRe = /<span\b([^>]*)>([\s\S]*?)<\/span>/gi;
+    let sm;
+    while ((sm = spanRe.exec(inner)) !== null) {
+      const sa = sm[1] || "";
+      const sb = sa.match(/\bbegin="([^"]+)"/i);
+      const se = sa.match(/\bend="([^"]+)"/i);
+      const stxt = decodeXmlEntities(sm[2].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+      const bt = parseTtmlTimestamp(sb?.[1]);
+      if (stxt && bt !== null) {
+        spans.push({ begin: bt, end: parseTtmlTimestamp(se?.[1]), text: stxt });
+      }
+    }
+    const plain = decodeXmlEntities(inner.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+    out.push({
+      begin: parseTtmlTimestamp(bMatch?.[1]),
+      end: parseTtmlTimestamp(eMatch?.[1]),
+      text: plain,
+      spans,
+    });
+  }
+  return out;
+}
+
+export function parseTtml(raw) {
+  const items = extractTtmlParagraphs(String(raw || ""));
+  const entries = [];
+  let phraseWords = [];
+  let prevTokenEnd = null;
+
+  const flushPhrase = () => {
+    if (!phraseWords.length) return;
+    const startT = phraseWords[0].s;
+    const endT = phraseWords[phraseWords.length - 1].e;
+    entries.push({
+      time: startT,
+      endTime: Math.max(startT + 0.4, endT),
+      text: phraseWords.map((w) => w.text).join(" "),
+      words: phraseWords,
+      explicitWords: true,
+    });
+    phraseWords = [];
+  };
+
+  for (const item of items) {
+    if (!item.text && !item.spans.length) continue;
+
+    const secMatch = item.text.match(SECTION_ONLY_RE);
+    if (secMatch) {
+      flushPhrase();
+      const secLabel = formatSectionLabel(secMatch[1]);
+      const secTime = item.begin !== null ? item.begin : 0;
+      if (secLabel) {
+        entries.push({
+          time: secTime,
+          text: "",
+          words: [],
+          isSection: true,
+          section: secLabel,
+        });
+      }
+      prevTokenEnd = null;
+      continue;
+    }
+
+    // Dialect 1: Apple Music / W3C line <p> containing word-level <span>s
+    if (item.spans.length > 0 && item.begin !== null) {
+      flushPhrase();
+      const words = item.spans.map((sp) => {
+        const s = sp.begin;
+        const rawE = sp.end !== null && sp.end > s ? sp.end : s + 0.45;
+        return { text: sp.text, s, e: Math.min(rawE, s + 6.0) };
+      });
+      const endT = item.end !== null && item.end > item.begin ? item.end : words[words.length - 1].e;
+      entries.push({
+        time: item.begin,
+        endTime: Math.max(item.begin + 0.4, Math.min(endT, item.begin + 12.0)),
+        text: words.map((w) => w.text).join(" "),
+        words,
+        explicitWords: true,
+      });
+      prevTokenEnd = endT;
+      continue;
+    }
+
+    // Dialect 2: word-per-<p> token stream (grouped into musical lines)
+    if (item.begin === null || !item.text) continue;
+    const isMultiWord = /\s/.test(item.text);
+    const gap = prevTokenEnd !== null ? item.begin - prevTokenEnd : 0;
+    const startsUpper = /^\p{Lu}/u.test(item.text);
+    if (isMultiWord) {
+      flushPhrase();
+    } else if (phraseWords.length > 0 && (gap >= 2.2 || startsUpper)) {
+      flushPhrase();
+    }
+
+    const s = item.begin;
+    const rawE = item.end !== null && item.end > s ? item.end : s + 0.45;
+    const clampedE = Math.min(rawE, s + 5.5);
+    const wordTokens = item.text.split(/\s+/).filter(Boolean);
+    if (wordTokens.length === 1) {
+      phraseWords.push({ text: wordTokens[0], s, e: Math.max(s + 0.08, clampedE) });
+    } else {
+      const span = Math.max(0.35, clampedE - s);
+      wordTokens.forEach((wt, wi) => {
+        const f0 = wi / wordTokens.length;
+        const f1 = (wi + 1) / wordTokens.length;
+        phraseWords.push({ text: wt, s: s + f0 * span, e: s + f1 * span });
+      });
+    }
+    prevTokenEnd = rawE;
+
+    if (isMultiWord) {
+      flushPhrase();
+    }
+  }
+  flushPhrase();
+
+  return entries;
+}
+
 /**
- * Parse standard LRC and optional <mm:ss.xx> enhanced word-timed LRC.
- * Computes estimated word timings proportional to word length (+1 space) when explicit tags are absent.
+ * Parse LRC (standard / <mm:ss.xx> word-timed) or TTML XML lyrics.
+ * Supports [Intro], [Verse 1], [Chorus], etc. as section markers.
  */
 export function parseLrc(raw) {
+  const src = String(raw || "");
+  if (/<tt[\s>]/i.test(src)) {
+    return parseTtml(src);
+  }
   const entries = [];
-  for (const rawLine of String(raw || "").split(/\r?\n/)) {
+  for (const rawLine of src.split(/\r?\n/)) {
     const matches = [...rawLine.matchAll(LINE_TAG_RE)];
     if (!matches.length) continue;
     const body = rawLine.replace(LINE_TAG_RE, "").trim();
@@ -21,6 +239,15 @@ export function parseLrc(raw) {
       const lineTime = parseTimeParts(m[1], m[2], m[3]);
       if (!body) {
         entries.push({ time: lineTime, text: "", words: [] });
+        continue;
+      }
+
+      const secMatch = body.match(SECTION_ONLY_RE);
+      if (secMatch) {
+        const secLabel = formatSectionLabel(secMatch[1]);
+        if (secLabel) {
+          entries.push({ time: lineTime, text: "", words: [], isSection: true, section: secLabel });
+        }
         continue;
       }
 
@@ -89,10 +316,17 @@ export function parseLrc(raw) {
   return entries;
 }
 
-function lookupPhonetic(phoneticsMap, lineText) {
+export function lookupPhonetic(phoneticsMap, lineText) {
   if (!phoneticsMap || !lineText) return null;
   if (phoneticsMap[lineText]) return phoneticsMap[lineText];
-  const norm = (s) => s.trim().replace(/\s+/g, " ").toLowerCase();
+  const norm = (s) =>
+    s
+      .trim()
+      .toLowerCase()
+      .replace(/œ/g, "oe")
+      .replace(/[,?!.;:]+/g, "")
+      .replace(/[-–—]/g, " ")
+      .replace(/\s+/g, " ");
   const target = norm(lineText);
   for (const [k, v] of Object.entries(phoneticsMap)) {
     if (norm(k) === target) return v;
@@ -105,11 +339,23 @@ export function buildLyricsFragment(lyrics, options = {}) {
     phoneticsMap = null,
     lineClass = "lyric-line",
     pauseClass = "lyric-pause",
+    sectionClass = "lyric-section-tag",
     onSeekLine = null,
   } = options;
 
   const frag = document.createDocumentFragment();
   lyrics.forEach((item, idx) => {
+    if (item.isSection) {
+      const secDiv = document.createElement("div");
+      secDiv.className = sectionClass;
+      secDiv.dataset.idx = String(idx);
+      const pill = document.createElement("span");
+      pill.textContent = item.section || "";
+      secDiv.appendChild(pill);
+      frag.appendChild(secDiv);
+      return;
+    }
+
     if (!item.text) {
       const div = document.createElement("div");
       div.className = pauseClass;
@@ -197,6 +443,7 @@ export function updateLyricsView(container, lyrics, adjSec, options = {}) {
 
   let idx = -1;
   for (let i = 0; i < lyrics.length; i++) {
+    if (lyrics[i].isSection) continue;
     if (lyrics[i].time <= adjSec + 0.20) idx = i;
     else break;
   }
@@ -256,6 +503,29 @@ export function updateLyricsView(container, lyrics, adjSec, options = {}) {
       }
     }
     container._prevNextIdx = nextLineIdx;
+
+    let activeSecIdx = -1;
+    if (idx >= 0) {
+      for (let i = idx; i >= 0; i--) {
+        if (lyrics[i]?.isSection) {
+          activeSecIdx = i;
+          break;
+        }
+      }
+    }
+    if (container._prevSectionIdx !== activeSecIdx || forceScroll) {
+      if (
+        container._prevSectionIdx >= 0 &&
+        container._prevSectionIdx !== activeSecIdx &&
+        nodes[container._prevSectionIdx]
+      ) {
+        nodes[container._prevSectionIdx].classList.remove("is-current");
+      }
+      if (activeSecIdx >= 0 && nodes[activeSecIdx]) {
+        nodes[activeSecIdx].classList.add("is-current");
+      }
+      container._prevSectionIdx = activeSecIdx;
+    }
 
     if (idx >= 0 && nodes[idx] && (forceScroll || Date.now() > manualScrollUntil)) {
       const targetNode = nodes[idx];

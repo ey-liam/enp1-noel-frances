@@ -253,7 +253,7 @@ export class Deck {
       const dur = Math.max(1, this.decodedDuration || this.rawDuration || 180);
       const resolvedBuckets = bucketCount > 0
         ? bucketCount
-        : Math.min(7200, Math.max(2400, Math.round(dur * 24)));
+        : Math.min(10800, Math.max(3200, Math.round(dur * 40)));
       const visualStems = new Set(["lead", "back", "inst"]);
       for (const stem of this.track?.stems || []) {
         if (!visualStems.has(stem.key)) continue;
@@ -1650,7 +1650,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=33")
+      .addModule("./js/timestretch-worklet.js?v=34")
       .then(() => {
         this.workletReady = true;
         return true;

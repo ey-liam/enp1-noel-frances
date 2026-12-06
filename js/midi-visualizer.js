@@ -1,5 +1,5 @@
-import { isAndroidDevice } from "./engine.js?v=33";
-import { formatLatinNote } from "./midi-guide.js?v=33";
+import { isAndroidDevice } from "./engine.js?v=34";
+import { formatLatinNote } from "./midi-guide.js?v=34";
 
 export const LEAD_WHITE_THEME = {
   isLead: true,

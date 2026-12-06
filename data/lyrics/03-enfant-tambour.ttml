@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling" xml:lang="en">
+  <head>
+    <metadata xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+      <ttm:title>L&#39;Enfant Au Tambour</ttm:title>
+      <ttm:agent role="author" type="person">Nana Mouskouri</ttm:agent>
+      <ttm:desc>Les Plus Beaux Noels Du Monde</ttm:desc>
+      <ttm:copyright>Length: 02:51</ttm:copyright>
+    </metadata>
+    <styling>
+      <style xml:id="defaultStyle" tts:fontFamily="Arial" tts:fontSize="16px" tts:color="white"/>
+    </styling>
+  </head>
+  <body>
+    <div>
+      <p begin="00:00:05.139s" end="00:00:05.139s" style="defaultStyle">[Intro]</p>
+      <p begin="00:00:05.139s" end="00:00:08.250s" style="defaultStyle">Tarampapampam</p>
+      <p begin="00:00:08.259s" end="00:00:12.689s" style="defaultStyle">rapapampam</p>
+      <p begin="00:00:12.699s" end="00:00:12.699s" style="defaultStyle">[Verse 1]</p>
+      <p begin="00:00:12.699s" end="00:00:14.029s" style="defaultStyle">Sur</p>
+      <p begin="00:00:14.039s" end="00:00:14.450s" style="defaultStyle">la</p>
+      <p begin="00:00:14.460s" end="00:00:15.890s" style="defaultStyle">route</p>
+      <p begin="00:00:15.900s" end="00:00:20.269s" style="defaultStyle">parapapampam</p>
+      <p begin="00:00:20.280s" end="00:00:21.189s" style="defaultStyle">Petit</p>
+      <p begin="00:00:21.199s" end="00:00:22.129s" style="defaultStyle">tambour</p>
+      <p begin="00:00:22.140s" end="00:00:22.569s" style="defaultStyle">s&#39;en</p>
+      <p begin="00:00:22.579s" end="00:00:23.049s" style="defaultStyle">va</p>
+      <p begin="00:00:23.059s" end="00:00:27.489s" style="defaultStyle">parapapampam</p>
+      <p begin="00:00:27.500s" end="00:00:27.869s" style="defaultStyle">Il</p>
+      <p begin="00:00:27.879s" end="00:00:28.349s" style="defaultStyle">sent</p>
+      <p begin="00:00:28.359s" end="00:00:28.769s" style="defaultStyle">son</p>
+      <p begin="00:00:28.780s" end="00:00:29.250s" style="defaultStyle">coeur</p>
+      <p begin="00:00:29.260s" end="00:00:29.709s" style="defaultStyle">qui</p>
+      <p begin="00:00:29.719s" end="00:00:30.149s" style="defaultStyle">bat</p>
+      <p begin="00:00:30.160s" end="00:00:34.609s" style="defaultStyle">parapapampam</p>
+      <p begin="00:00:34.619s" end="00:00:34.969s" style="defaultStyle">Au</p>
+      <p begin="00:00:34.979s" end="00:00:35.830s" style="defaultStyle">rythme</p>
+      <p begin="00:00:35.840s" end="00:00:36.270s" style="defaultStyle">de</p>
+      <p begin="00:00:36.280s" end="00:00:36.789s" style="defaultStyle">ses</p>
+      <p begin="00:00:36.799s" end="00:00:37.230s" style="defaultStyle">pas</p>
+      <p begin="00:00:37.240s" end="00:00:38.670s" style="defaultStyle">parapapampam</p>
+      <p begin="00:00:38.680s" end="00:00:39.370s" style="defaultStyle">Rapapampam</p>
+      <p begin="00:00:39.380s" end="00:00:44.750s" style="defaultStyle">rapapampam</p>
+      <p begin="00:00:44.759s" end="00:00:46.010s" style="defaultStyle">Ô</p>
+      <p begin="00:00:46.020s" end="00:00:46.929s" style="defaultStyle">petit</p>
+      <p begin="00:00:46.939s" end="00:00:47.810s" style="defaultStyle">enfant</p>
+      <p begin="00:00:47.820s" end="00:00:51.730s" style="defaultStyle">parapapampam</p>
+      <p begin="00:00:51.740s" end="00:00:52.250s" style="defaultStyle">Où</p>
+      <p begin="00:00:52.259s" end="00:00:54.890s" style="defaultStyle">vas-tu</p>
+      <p begin="00:00:54.899s" end="00:00:57.910s" style="defaultStyle">tarampapampam</p>
+      <p begin="00:00:57.920s" end="00:01:02.370s" style="defaultStyle">Rapapampam</p>
+      <p begin="00:01:02.380s" end="00:01:02.380s" style="defaultStyle">[Verse 2]</p>
+      <p begin="00:01:02.380s" end="00:01:03.750s" style="defaultStyle">Hier</p>
+      <p begin="00:01:03.759s" end="00:01:04.189s" style="defaultStyle">mon</p>
+      <p begin="00:01:04.200s" end="00:01:05.448s" style="defaultStyle">père</p>
+      <p begin="00:01:05.459s" end="00:01:09.929s" style="defaultStyle">parapapampam</p>
+      <p begin="00:01:09.939s" end="00:01:10.269s" style="defaultStyle">A</p>
+      <p begin="00:01:10.280s" end="00:01:11.089s" style="defaultStyle">suivi</p>
+      <p begin="00:01:11.099s" end="00:01:11.589s" style="defaultStyle">le</p>
+      <p begin="00:01:11.599s" end="00:01:12.509s" style="defaultStyle">tambour</p>
+      <p begin="00:01:12.519s" end="00:01:16.890s" style="defaultStyle">parapapampam</p>
+      <p begin="00:01:16.900s" end="00:01:17.309s" style="defaultStyle">Le</p>
+      <p begin="00:01:17.319s" end="00:01:18.149s" style="defaultStyle">tambour</p>
+      <p begin="00:01:18.159s" end="00:01:18.629s" style="defaultStyle">des</p>
+      <p begin="00:01:18.640s" end="00:01:19.489s" style="defaultStyle">soldats</p>
+      <p begin="00:01:19.500s" end="00:01:23.849s" style="defaultStyle">parapapampam</p>
+      <p begin="00:01:23.859s" end="00:01:24.629s" style="defaultStyle">Alors</p>
+      <p begin="00:01:24.640s" end="00:01:25.049s" style="defaultStyle">je</p>
+      <p begin="00:01:25.060s" end="00:01:25.589s" style="defaultStyle">vais</p>
+      <p begin="00:01:25.599s" end="00:01:25.869s" style="defaultStyle">au</p>
+      <p begin="00:01:25.879s" end="00:01:26.469s" style="defaultStyle">ciel</p>
+      <p begin="00:01:26.480s" end="00:01:28.529s" style="defaultStyle">parapapampam</p>
+      <p begin="00:01:28.539s" end="00:01:30.329s" style="defaultStyle">Rapapampam</p>
+      <p begin="00:01:30.340s" end="00:01:33.929s" style="defaultStyle">rapapampam</p>
+      <p begin="00:01:33.939s" end="00:01:35.289s" style="defaultStyle">Là</p>
+      <p begin="00:01:35.299s" end="00:01:35.709s" style="defaultStyle">je</p>
+      <p begin="00:01:35.719s" end="00:01:36.189s" style="defaultStyle">veux</p>
+      <p begin="00:01:36.200s" end="00:01:37.069s" style="defaultStyle">donner</p>
+      <p begin="00:01:37.079s" end="00:01:37.469s" style="defaultStyle">pour</p>
+      <p begin="00:01:37.479s" end="00:01:37.989s" style="defaultStyle">son</p>
+      <p begin="00:01:38.000s" end="00:01:40.950s" style="defaultStyle">retour</p>
+      <p begin="00:01:40.960s" end="00:01:41.569s" style="defaultStyle">Mon</p>
+      <p begin="00:01:41.579s" end="00:01:44.170s" style="defaultStyle">tambour</p>
+      <p begin="00:01:44.180s" end="00:01:47.149s" style="defaultStyle">tarampapampam</p>
+      <p begin="00:01:47.159s" end="00:01:51.769s" style="defaultStyle">Rapapampam</p>
+      <p begin="00:01:51.780s" end="00:01:51.780s" style="defaultStyle">[Verse 3]</p>
+      <p begin="00:01:51.780s" end="00:01:53.069s" style="defaultStyle">Tous</p>
+      <p begin="00:01:53.079s" end="00:01:53.510s" style="defaultStyle">les</p>
+      <p begin="00:01:53.520s" end="00:01:54.829s" style="defaultStyle">anges</p>
+      <p begin="00:01:54.840s" end="00:01:59.309s" style="defaultStyle">parapapampam</p>
+      <p begin="00:01:59.319s" end="00:01:59.670s" style="defaultStyle">Ont</p>
+      <p begin="00:01:59.680s" end="00:02:00.149s" style="defaultStyle">pris</p>
+      <p begin="00:02:00.159s" end="00:02:00.569s" style="defaultStyle">leur</p>
+      <p begin="00:02:00.579s" end="00:02:01.049s" style="defaultStyle">beau</p>
+      <p begin="00:02:01.060s" end="00:02:01.929s" style="defaultStyle">tambour</p>
+      <p begin="00:02:01.939s" end="00:02:06.369s" style="defaultStyle">parapapampam</p>
+      <p begin="00:02:06.379s" end="00:02:06.750s" style="defaultStyle">Et</p>
+      <p begin="00:02:06.760s" end="00:02:07.170s" style="defaultStyle">ont</p>
+      <p begin="00:02:07.180s" end="00:02:07.489s" style="defaultStyle">dit</p>
+      <p begin="00:02:07.500s" end="00:02:07.989s" style="defaultStyle">à</p>
+      <p begin="00:02:08.000s" end="00:02:08.850s" style="defaultStyle">l&#39;enfant</p>
+      <p begin="00:02:08.860s" end="00:02:13.330s" style="defaultStyle">parapapampam</p>
+      <p begin="00:02:13.340s" end="00:02:13.770s" style="defaultStyle">Ton</p>
+      <p begin="00:02:13.780s" end="00:02:14.310s" style="defaultStyle">père</p>
+      <p begin="00:02:14.319s" end="00:02:14.650s" style="defaultStyle">est</p>
+      <p begin="00:02:14.659s" end="00:02:15.110s" style="defaultStyle">de</p>
+      <p begin="00:02:15.120s" end="00:02:15.969s" style="defaultStyle">retour</p>
+      <p begin="00:02:15.979s" end="00:02:18.110s" style="defaultStyle">parapapampam</p>
+      <p begin="00:02:18.120s" end="00:02:19.870s" style="defaultStyle">Rapapampam</p>
+      <p begin="00:02:19.879s" end="00:02:27.030s" style="defaultStyle">rapapampam</p>
+      <p begin="00:02:27.039s" end="00:02:27.039s" style="defaultStyle">[Outro]</p>
+      <p begin="00:02:27.039s" end="00:02:28.370s" style="defaultStyle">Et</p>
+      <p begin="00:02:28.379s" end="00:02:29.330s" style="defaultStyle">l&#39;enfant</p>
+      <p begin="00:02:29.340s" end="00:02:30.310s" style="defaultStyle">s&#39;éveille</p>
+      <p begin="00:02:30.319s" end="00:02:34.230s" style="defaultStyle">parapapampam</p>
+      <p begin="00:02:34.240s" end="00:02:34.569s" style="defaultStyle">Sur</p>
+      <p begin="00:02:34.579s" end="00:02:34.870s" style="defaultStyle">son</p>
+      <p begin="00:02:34.879s" end="00:02:51.000s" style="defaultStyle">tambour</p>
+    </div>
+  </body>
+</tt>

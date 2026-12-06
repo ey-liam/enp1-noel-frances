@@ -22,11 +22,11 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 ## 2. Estructura del proyecto (`enp1-noel-frances`)
 
 - `index.html` — Shell único de la app (3 vistas: Cancionero `#view-songbook`, Ensayo `#view-practice`, En vivo `#view-live`, más mini-player, pantalla completa y modales `#guide-modal` / `#meta-modal`).
-- `styles.css` — Hoja de estilos completa (`Fraunces` + `Plus Jakarta Sans` locales, paleta azul noche / blanco nieve / azul hielo `V33`, arquitectura responsive PC/tablet/Android/iPhone, espectro lateral con controles independientes de capas/escala, y reglas de rendimiento exclusivas para `html.is-android`).
-- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v33"`). Cache-first para portadas, íconos, QR y fuentes `.woff2`; network-first (`no-cache`) para HTML, CSS, JS, JSON y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
-- `data/catalog.json` — Fuente de verdad del evento (`version: 33`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
+- `styles.css` — Hoja de estilos completa (`Fraunces` + `Plus Jakarta Sans` locales, paleta azul noche / blanco nieve / azul hielo `V34`, arquitectura responsive PC/tablet/Android/iPhone, espectro lateral ampliado con controles independientes de capas/escala, MIDI centrado sobre el espectro, etiquetas de sección y reglas de rendimiento exclusivas para `html.is-android`).
+- `sw.js` — Service Worker PWA (`CACHE_NAME = "noel-enp1-v34"`). Cache-first para portadas, íconos, QR y fuentes `.woff2`; network-first (`no-cache`) para HTML, CSS, JS, JSON, TTML y LRC; los flujos de audio (`/assets/audio/`, `/local-audio/`) nunca se guardan en `CacheStorage`.
+- `data/catalog.json` — Fuente de verdad del evento (`version: 34`, 7 bloques, 45 canciones, 5 intermedios web, análisis de BPM/Beat0/Camelot/LUFS y configuración `allowMix` por bloque).
 - `data/phonetics.json` — Mapa de pronunciación fonética por canción.
-- `data/lyrics/*.lrc` — Letras sincronizadas (con soporte palabra por palabra).
+- `data/lyrics/*` — Letras sincronizadas `.lrc` y `.ttml` (con soporte palabra por palabra y secciones como `[Intro]`, `[Verse 1]`, `[Chorus]`).
 - `data/midi/05-voila.json` — Datos del visualizador/guía MIDI activo únicamente para `05-voila` (el resto de canciones principales tienen `midi.maintenance: true`).
 - `js/engine.js` — Motor WebAudio (`AudioEngine`, `Deck`, `computeTransitionPlan`, `computeBackNormCurveAsync`, `createSoftLimiterShaper`).
 - `js/timestretch-worklet.js` — `AudioWorkletProcessor` (`noel-wsola-deck`) para cambio de velocidad sin alterar tono, con **bypass bit-perfect** automático cuando `rate` es `1.0` (`Math.abs(rate - 1.0) < 0.0005`).
@@ -103,9 +103,11 @@ Documento de referencia rápida para agentes de IA y mantenimiento técnico del 
 
 ---
 
-## 6. Estado actual (`v33`)
+## 6. Estado actual (`v34`)
 
-- **Versión fuente actual:** `v33` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Versión fuente actual:** `v34` en HTML, módulos, catálogo, manifiesto y service worker.
+- **Letras TTML + secciones y audios actualizados (`v34`):** `js/lyrics.js` ahora soporta archivos **TTML** (`parseTtml`, timestamps `HH:MM:SS.xxxs`, agrupación inteligente de palabras en frases karaoke) y etiquetas de sección (`Intro`, `Verso 1`, `Estribillo`, `Puente`, `Final`) con resaltado de sección activa (`.lyric-section-tag.is-current`). `03-enfant-tambour` usa `data/lyrics/03-enfant-tambour.ttml`, y se re-codificaron los stems actualizados de `04-je-veux`, `05-derniere-danse`, `05-voila` (web MP3 + local Hi-Fi) y `06-la-vie-en-rose`.
+- **Espectro ampliado/rápido y MIDI centrado (`v34`):** `Deck.prepareWaveformPeaks` sube a 40 picos/s (`3200–10800`), `drawWaveform` usa ventana rápida (`7.0s` móvil / `9.8s` PC) con ondas más amplias, rejilla rítmica cada 1s/4s y contornos nítidos; cuando el espectro y las notas MIDI están ambos activos, `#fs-midi-roll-wrap` se centra verticalmente sobre la línea central del espectro.
 - **Capas y escala del espectro de audio (`v33`):** el panel inferior derecho `#fs-waveform-legend` (desplegable `Espectro` en móviles) y el submenú en **Opciones** permiten activar/desactivar de forma independiente cada capa visual (`Instrumental`, `Voces de fondo`, `Voz principal`, clave `enp1_noel_fs_wave_layers_v1`) sin alterar la mezcla audible, y elegir el tamaño del espectro (`enp1_noel_fs_wave_scale_v1`): **Según volumen** (escala con el volumen efectivo de la pista y desaparece en `0%`) o **Visible en mute** (`gainScale = 1.0` incluso en `0%`).
 - **Optimización exclusiva para Android (`v33`):** `isAndroidDevice` (`js/engine.js`) y `html.is-android` (`js/main.js`, `styles.css`) aplican optimizaciones solo en dispositivos Android (sin afectar PC ni iOS): `AudioContext` sin forzar `44100 Hz`, caché de máximo 1 deck inactivo, nieve reducida que se pausa durante reproducción (`js/snow.js`), límite de DPR/partículas y paso ligero en canvas de espectro y MIDI (`js/ui-fullscreen.js`, `js/midi-visualizer.js`), y desactivación de `auroraDrift`, blur de fondo en pantalla completa, `backdrop-filter` y filtros múltiples en letras activas.
 - **Fix Voilà móvil/PC, Letras y MIDI (`v32`):** corregido `ReferenceError: auroraRgb` en `js/midi-visualizer.js`, reproducción/carga de `customSong` en Cancionero → Pantalla completa (`js/ui-fullscreen.js`, `js/ui-songbook.js`, `js/main.js`), salto instantáneo al centrar letra (`js/lyrics.js`), autoapertura de `#practice-tools-drawer` para canciones con MIDI activo (`js/ui-practice.js`), eliminado `overflow: visible` conflictivo en `#panel-lyrics` móvil (`styles.css`), notas MIDI en **blanco** (voz principal) y **azules** (segundas voces), más leyenda móvil sin traslapes y pulso/bloom en espectro, portadas, letras y fonéticas.
