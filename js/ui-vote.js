@@ -1,4 +1,4 @@
-import { escapeHtml } from "./ui-practice.js?v=40";
+import { escapeHtml } from "./ui-practice.js?v=41";
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 22;
 
@@ -56,6 +56,7 @@ export class VoteUI {
         track: candidate.track,
         label: candidate.label,
         votes: candidate.votes,
+        recommended: Boolean(candidate.recommended),
       })),
       {
         lockedTrackId: "",
@@ -93,6 +94,7 @@ export class VoteUI {
           track,
           label: candidate.label || "Opción del público",
           votes: Math.max(0, Number(voteCounts?.[candidate.trackId]) || 0),
+          recommended: Boolean(candidate.recommended),
         };
       })
       .filter(Boolean);
@@ -123,6 +125,7 @@ export class VoteUI {
         }
         button.disabled = disabled;
         button.classList.toggle("is-selected", button.dataset.tid === lockedTrackId);
+        button.classList.toggle("is-recommended", Boolean(entry.recommended));
         button.setAttribute("aria-pressed", button.dataset.tid === lockedTrackId ? "true" : "false");
       });
       return;
@@ -133,12 +136,13 @@ export class VoteUI {
       const track = entry.track;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `vote-card${track.id === lockedTrackId ? " is-selected" : ""}`;
+      btn.className = `vote-card${entry.recommended ? " is-recommended" : ""}${track.id === lockedTrackId ? " is-selected" : ""}`;
       btn.dataset.tid = track.id;
       btn.disabled = disabled;
       btn.setAttribute("aria-pressed", track.id === lockedTrackId ? "true" : "false");
       btn.innerHTML = `
-        <img src="./${escapeHtml(track.cover || "assets/icons/icon-512.png?v=40")}" alt="" loading="lazy" />
+        ${entry.recommended ? '<span class="vote-rec-badge">★ Recomendada</span>' : ""}
+        <img src="./${escapeHtml(track.cover || "assets/icons/icon-512.png?v=41")}" alt="" loading="lazy" />
         <div class="vote-card-info">
           <span class="vote-compat">${escapeHtml(entry.label || "")}</span>
           <strong>${escapeHtml(track.title || "Canción")}</strong>

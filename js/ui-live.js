@@ -1,6 +1,6 @@
-import { compatLabel, compatibilityScore } from "./dj.js?v=40";
-import { parseLrc } from "./lyrics.js?v=40";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=40";
+import { compatLabel, compatibilityScore } from "./dj.js?v=41";
+import { parseLrc } from "./lyrics.js?v=41";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=41";
 
 export const FX_MODE_ORDER = ["auto", "club", "echo", "smooth"];
 export const FX_SHORT_LABELS = {
@@ -585,7 +585,7 @@ export class LiveUI {
     if (this.el.lyricNext) this.el.lyricNext.textContent = "";
     this.el.lyricsPreview.classList.remove("hidden");
     try {
-      const resp = await fetch(`./${track.lrc}?v=40`);
+      const resp = await fetch(`./${track.lrc}?v=41`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.liveLyricsTrackId !== track.id) return;

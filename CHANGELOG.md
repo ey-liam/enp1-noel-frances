@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## v41 · FEST REWORK (Bloques 4 y 6), votación recomendada y control remoto completo · 2026-12-07
+
+- Se importaron 123 pistas curadas desde `FEST REWORK (FLAC comprimido)` a **Bloque 4 (116 temas)** y **Bloque 6 · Gran Cierre (10 himnos)** en formato AAC 320 kbps (`.m4a`) repartido entre los repositorios auxiliares `enp1-noel-frances-hifi` y `enp1-noel-frances-party` para respetar el límite de tamaño de GitHub Pages, conservando en la cabina local el montaje directo de los FLAC originales sin pérdida.
+- Se actualizó la votación del Bloque 4 en `js/dj.js` y `js/ui-vote.js`: ya no repite canciones reproducidas hasta completar el bloque (persistido en `sessionStorage`) y destaca 1 de las 6 opciones con el distintivo `★ Recomendada`.
+- Se amplió la consola remota protegida con PIN (`#remote-admin-panel`) para controlar desde celular o tablet la velocidad de reproducción (`playbackRate`), calidad (`320k`/`Hi-Fi`), interruptores de cabina (`Continuo`, `Mezclas`, `Intermedios`, `Nivelar vol.`), `FX`, apertura/cierre/sorteo de votación, fonética, desfase LRC, tamaño de letra, pantalla completa de la PC, cambio de modo, bloques, intermedios y búsqueda en cola.
+
 ## v40 · auditoría de referencias y limpieza · 2026-12-06
 
 - Se quitó de `js/sync.js` una referencia obsoleta a un elemento de PIN que ya no existe en el HTML.

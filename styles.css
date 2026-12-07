@@ -8787,7 +8787,12 @@ html.is-android .fs-vinyl-showcase {
 
 /* Remote Admin Sheet */
 .remote-sheet {
-  max-width: 540px;
+  max-width: min(720px, 100%);
+}
+
+.remote-header {
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .remote-hdr-meta {
@@ -8795,6 +8800,211 @@ html.is-android .fs-vinyl-showcase {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.remote-mode-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(219, 236, 255, 0.72);
+  border: 1px solid rgba(102, 166, 228, 0.34);
+  margin-left: auto;
+}
+
+.remote-seg-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(226, 240, 255, 0.7);
+  border: 1px solid rgba(102, 166, 228, 0.32);
+}
+
+.remote-seg-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 6px 10px;
+  background: transparent;
+  color: #173f73;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.remote-seg-btn.active {
+  background: #1d6fe8;
+  color: #ffffff;
+  box-shadow: 0 3px 10px -4px rgba(29, 111, 232, 0.65);
+}
+
+.remote-seg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.remote-now-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.remote-now-actions .tool-chip.active {
+  background: #1d6fe8;
+  border-color: #1d6fe8;
+  color: #ffffff;
+}
+
+.remote-lyric-banner {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(16, 42, 77, 0.94), rgba(10, 28, 56, 0.96));
+  color: #eef6ff;
+  border: 1px solid rgba(123, 196, 255, 0.34);
+}
+
+.remote-lyric-banner strong {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.28;
+}
+
+.remote-lyric-banner span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: rgba(203, 228, 255, 0.78);
+}
+
+.remote-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 13px;
+  background: rgba(226, 240, 255, 0.72);
+  border: 1px solid rgba(102, 166, 228, 0.3);
+}
+
+.remote-tab-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: transparent;
+  color: #1b4376;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.remote-tab-btn.active {
+  background: #ffffff;
+  color: #0b2d5c;
+  box-shadow: 0 3px 10px rgba(17, 66, 134, 0.14);
+}
+
+.remote-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.remote-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.remote-ctrl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(242, 248, 255, 0.88);
+  border: 1px solid rgba(114, 174, 232, 0.3);
+}
+
+.remote-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.remote-chip-row .tool-chip.active {
+  background: #1d6fe8;
+  border-color: #1d6fe8;
+  color: #ffffff;
+}
+
+.remote-stepper {
+  width: fit-content;
+}
+
+.remote-stepper .speed-reset-btn.is-modified {
+  color: #12489b;
+  font-weight: 850;
+}
+
+.remote-b4-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.remote-lyric-stage {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, #102a4d 0%, #091a33 100%);
+  border: 1px solid rgba(123, 196, 255, 0.32);
+  color: #eef6ff;
+}
+
+.remote-lyric-stage .remote-section-lbl {
+  color: #9ed0ff;
+}
+
+.remote-lp-line {
+  margin: 4px 0;
+  line-height: 1.35;
+}
+
+.remote-lp-line.prev {
+  font-size: 0.82rem;
+  color: rgba(206, 228, 255, 0.56);
+}
+
+.remote-lp-line.cur {
+  font-size: 1.06rem;
+  font-weight: 850;
+  color: #ffffff;
+}
+
+.remote-lp-line.phon {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #a9dbff;
+}
+
+.remote-lp-line.next {
+  font-size: 0.86rem;
+  color: rgba(226, 240, 255, 0.82);
+}
+
+.remote-queue-search {
+  margin-bottom: 8px;
 }
 
 #remote-state-badge.is-live {
@@ -9057,8 +9267,22 @@ html.is-android .fs-vinyl-showcase {
 @media (max-width: 560px) {
   .sync-qr-grid,
   .sync-creds-grid,
-  .sync-two-inputs {
+  .sync-two-inputs,
+  .remote-controls-grid {
     grid-template-columns: 1fr;
+  }
+
+  .remote-mode-seg {
+    margin-left: 0;
+  }
+
+  .remote-tabs {
+    gap: 4px;
+  }
+
+  .remote-tab-btn {
+    padding: 7px 6px;
+    font-size: 0.72rem;
   }
 
   .remote-master-row,
@@ -9459,6 +9683,29 @@ body.audience-follow-mode .fs-controls { padding-bottom: max(10px, env(safe-area
 }
 
 .vote-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vote-card { position: relative; }
+.vote-card.is-recommended {
+  border-color: #d99b26;
+  background: linear-gradient(160deg, rgba(255, 250, 232, 0.96), rgba(235, 245, 255, 0.96));
+  box-shadow: 0 0 0 2px rgba(217, 155, 38, 0.34), 0 12px 24px -12px rgba(178, 121, 14, 0.42);
+}
+.vote-rec-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #b87409 0%, #e09a1e 100%);
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 10px rgba(130, 82, 4, 0.38);
+}
 .vote-card.is-selected {
   border-color: #1b66b1;
   box-shadow: inset 0 0 0 2px rgba(27, 102, 177, 0.22), 0 8px 20px rgba(22, 73, 125, 0.14);

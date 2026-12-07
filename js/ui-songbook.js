@@ -1,7 +1,7 @@
-import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=40";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=40";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=40";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=40";
+import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=41";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=41";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=41";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=41";
 
 const STORAGE_SB_TRANSLATE_KEY = "enp1_noel_sb_translate_v1";
 
@@ -282,7 +282,7 @@ export class SongbookUI {
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
     try {
-      const resp = await fetch(`./${track.lrc}?v=40`);
+      const resp = await fetch(`./${track.lrc}?v=41`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;

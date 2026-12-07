@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=40";
-import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=40";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=40";
-import { renderStructuredProgram } from "./program-view.js?v=40";
+import { SPEED_STEPS } from "./engine.js?v=41";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=41";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=41";
+import { renderStructuredProgram } from "./program-view.js?v=41";
 
 export function applyCoverAura(wrapEl, song, isPlaying = false) {
   if (!wrapEl) return;
@@ -463,10 +463,11 @@ export class PracticeUI {
     if (Math.abs(clamped - this.app.engine.playbackRate) < 0.001) return;
     this.app.engine.playbackRate = clamped;
     const deck = this.app.engine.activeDeck;
-    if (deck?.isPlaying && this.app.dj.mode === "practice") {
+    if (deck?.isPlaying && !this.app.engine.transition) {
       deck.setImmediateRate(clamped);
     }
     this.renderTransport();
+    this.app.sync?.notifyHostChange?.();
     this.app.showToast(clamped === 1.0 ? "Velocidad 1.0x" : `Velocidad ${formatSpeed(clamped)}`);
   }
 
@@ -1245,7 +1246,7 @@ export class PracticeUI {
     this.el.lyricsContainer.innerHTML = `<div class="lyrics-empty">...</div>`;
 
     try {
-      const resp = await fetch(`./${song.lrc}?v=40`);
+      const resp = await fetch(`./${song.lrc}?v=41`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const text = await resp.text();
       if (this.app.dj.currentTrack?.id !== song.id) return;

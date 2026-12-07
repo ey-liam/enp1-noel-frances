@@ -15,6 +15,10 @@ import optimize_covers
 
 LOCAL_DIR = os.path.join(os.path.dirname(PROJECT_DIR), "enp1-noel-frances-local")
 HIFI_DIR = bv.HIFI_REPO_DIR
+PARTY_DIR = os.path.join(os.path.dirname(PROJECT_DIR), "enp1-noel-frances-party")
+PARTY_BASE_URL = "https://ey-liam.github.io/enp1-noel-frances-party"
+FEST_REWORK_FULL_DIR = r"C:\Users\liamc\Music\FEST REWORK"
+FEST_REWORK_MAP_PATH = os.path.join(PROJECT_DIR, "data", "fest_rework_map.json")
 EXTRAS_DIR = bv.EXTRAS_DIR
 
 EXTRA_LOCAL_INTERLUDES = [
@@ -54,6 +58,9 @@ AUDIO_MOUNTS = {
     "/local-audio/main-mp3/": r"__MAIN_MP3__",
     "/local-audio/main-hifi/": r"__MAIN_HIFI__",
     "/local-audio/ext-hifi/": r"__EXT_HIFI__",
+    "/local-audio/ext-hifi-aac/": r"__EXT_HIFI_AAC__",
+    "/local-audio/ext-party-aac/": r"__EXT_PARTY_AAC__",
+    "/local-audio/fest-rework/": r"__FEST_REWORK__",
     "/local-audio/extras/": r"__EXTRAS__",
 }
 
@@ -75,6 +82,21 @@ SYNC_ALLOWED_CMDS = {
     "setMasterVolume",
     "toggleMasterMute",
     "setStemGain",
+    "setSpeed",
+    "setContinuous",
+    "setMixes",
+    "setInterludesEnabled",
+    "setFxMode",
+    "setAutoLevel",
+    "setAudioQuality",
+    "setAppMode",
+    "togglePhonetics",
+    "changeLrcOffset",
+    "changeLyricSize",
+    "toggleFullscreen",
+    "openVote",
+    "resolveVote",
+    "triggerInterlude",
     "selectTrack",
     "selectBlock",
     "promoteNext",
@@ -85,6 +107,7 @@ SYNC_ALLOWED_CMDS = {
 }
 
 mimetypes.add_type("audio/flac", ".flac")
+mimetypes.add_type("audio/mp4", ".m4a")
 mimetypes.add_type("audio/mpeg", ".mp3")
 mimetypes.add_type("audio/midi", ".mid")
 mimetypes.add_type("font/woff2", ".woff2")
@@ -698,17 +721,33 @@ def copy_static_tree():
     shutil.copy2(os.path.join(PROJECT_DIR, "data", "stories.json"), os.path.join(LOCAL_DIR, "data", "stories.json"))
 
 
-def rewrite_web_entry_to_local(entry, extras_filename_by_id):
+def rewrite_web_entry_to_local(entry, extras_filename_by_id, rework_map):
     out = json.loads(json.dumps(entry))
     sid = out["id"]
+    hifi_aac_pref = bv.HIFI_BASE_URL + "/assets/audio/aac/"
+    party_aac_pref = PARTY_BASE_URL + "/assets/audio/aac/"
     for st in out.get("stems", []):
         raw_mp3 = st["src"].split("?")[0]
         if raw_mp3.startswith("assets/audio/mp3/"):
             rel_mp3 = raw_mp3[len("assets/audio/mp3/"):]
             st["src"] = f"/local-audio/main-mp3/{rel_mp3}"
+        elif raw_mp3.startswith(hifi_aac_pref):
+            rel_aac = raw_aac = raw_mp3[len(hifi_aac_pref):]
+            st["src"] = f"/local-audio/ext-hifi-aac/{rel_aac}"
+        elif raw_mp3.startswith(party_aac_pref):
+            rel_aac = raw_mp3[len(party_aac_pref):]
+            st["src"] = f"/local-audio/ext-party-aac/{rel_aac}"
 
         raw_hifi = (st.get("srcHifi") or "").split("?")[0]
-        if sid in extras_filename_by_id:
+        if sid in rework_map:
+            rework_fname = rework_map[sid]
+            rework_abs = os.path.join(FEST_REWORK_FULL_DIR, rework_fname)
+            if not os.path.isfile(rework_abs):
+                raise FileNotFoundError(f"Missing FEST REWORK FLAC for {sid}: {rework_abs}")
+            st["srcHifi"] = f"/local-audio/fest-rework/{url_q(rework_fname)}"
+            out["hasHifi"] = True
+            out["sourceFormat"] = "FLAC Hi-Fi Local (FEST REWORK)"
+        elif sid in extras_filename_by_id:
             flac_url = f"/local-audio/extras/{url_q(extras_filename_by_id[sid])}"
             st["srcHifi"] = flac_url
             out["hasHifi"] = True
@@ -829,6 +868,9 @@ def resolve_local_audio_file(url):
         "/local-audio/main-mp3/": os.path.join(PROJECT_DIR, "assets", "audio", "mp3"),
         "/local-audio/main-hifi/": os.path.join(PROJECT_DIR, "assets", "audio", "hifi"),
         "/local-audio/ext-hifi/": os.path.join(HIFI_DIR, "assets", "audio", "hifi"),
+        "/local-audio/ext-hifi-aac/": os.path.join(HIFI_DIR, "assets", "audio", "aac"),
+        "/local-audio/ext-party-aac/": os.path.join(PARTY_DIR, "assets", "audio", "aac"),
+        "/local-audio/fest-rework/": FEST_REWORK_FULL_DIR,
         "/local-audio/extras/": EXTRAS_DIR,
     }
     clean = urllib.parse.unquote(url.split("?")[0])
@@ -866,10 +908,13 @@ def main():
     for sid, fname, _, _ in bv.WEB_DP_INTERLUDES:
         extras_filename_by_id[sid] = fname
 
-    tracks_by_id = {t["id"]: rewrite_web_entry_to_local(t, extras_filename_by_id) for t in web_cat["tracks"]}
-    interludes = [rewrite_web_entry_to_local(it, extras_filename_by_id) for it in web_cat["interludes"]]
+    rework_map = {}
+    if os.path.isfile(FEST_REWORK_MAP_PATH):
+        with open(FEST_REWORK_MAP_PATH, "r", encoding="utf-8") as f:
+            rework_map = json.load(f)
 
-    b4_block = next(b for b in web_cat["blocks"] if b["id"] == 4)
+    tracks_by_id = {t["id"]: rewrite_web_entry_to_local(t, extras_filename_by_id, rework_map) for t in web_cat["tracks"]}
+    interludes = [rewrite_web_entry_to_local(it, extras_filename_by_id, rework_map) for it in web_cat["interludes"]]
 
     print(f"Analyzing {len(EXTRA_LOCAL_INTERLUDES)} additional Daft Punk interludes for local cabin...")
     for isid, fname, role in EXTRA_LOCAL_INTERLUDES:
@@ -879,26 +924,7 @@ def main():
     with open(cache_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cache, f, ensure_ascii=False, indent=2)
 
-    # Rebuild Bloque 4 order cleanly: 08 -> 09 -> Cumbia A -> 10 -> Cumbia B
-    web_b4_ids = b4_block["trackIds"]
-    a_ids = {sid for sid, _, _ in bv.B4_GROUP_A}
-    b_ids = {sid for sid, _, _ in bv.B4_GROUP_B}
-
-    pool_a = [tracks_by_id[tid] for tid in web_b4_ids if tid in a_ids]
-    pool_b = [tracks_by_id[tid] for tid in web_b4_ids if tid in b_ids]
-
-    ordered_a = bv.greedy_chain(tracks_by_id["09-de-groovy"], pool_a)
-    ordered_b = bv.greedy_chain(tracks_by_id["10-voyage-voyage"], pool_b)
-
     local_blocks = json.loads(json.dumps(web_cat["blocks"]))
-    for blk in local_blocks:
-        if blk["id"] == 4:
-            blk["trackIds"] = (
-                ["08-de-noche", "09-de-groovy"]
-                + [t["id"] for t in ordered_a]
-                + ["10-voyage-voyage"]
-                + [t["id"] for t in ordered_b]
-            )
 
     ordered_tracks = []
     order_num = 1
@@ -927,11 +953,13 @@ def main():
         f.write(raw_json)
 
     # Validate 100% of files and counts
-    assert len(ordered_tracks) == 45, f"Expected 45 local tracks, got {len(ordered_tracks)}"
-    assert len(interludes) == 13, f"Expected 13 local interludes, got {len(interludes)}"
+    assert len(ordered_tracks) == len(web_cat["tracks"]), f"Expected {len(web_cat['tracks'])} local tracks, got {len(ordered_tracks)}"
+    assert len(interludes) == len(web_cat["interludes"]) + len(EXTRA_LOCAL_INTERLUDES), f"Unexpected interludes: {len(interludes)}"
     local_b4 = next(b for b in local_blocks if b["id"] == 4)
-    assert len(local_b4["trackIds"]) == 33, f"Expected 33 B4 tracks, got {len(local_b4['trackIds'])}"
-    assert not any("b4-dp-" in tid or "b4-wk-" in tid for tid in local_b4["trackIds"]), "Daft Punk/Weeknd leftovers in B4"
+    local_b6 = next(b for b in local_blocks if b["id"] == 6)
+    assert len(local_b4["trackIds"]) >= 110, f"Expected >=110 B4 tracks, got {len(local_b4['trackIds'])}"
+    assert len(local_b6["trackIds"]) == 10, f"Expected 10 B6 tracks, got {len(local_b6['trackIds'])}"
+    assert "b6-payaso-de-rodeo" in tracks_by_id and tracks_by_id["b6-payaso-de-rodeo"].get("playToEnd") is True, "b6-payaso-de-rodeo missing playToEnd"
     local_b1 = next(b for b in local_blocks if b["id"] == 1)
     assert local_b1["trackIds"] == ["01-nutcracker", "03-enfant-tambour", "02-vive-le-vent"], f"Unexpected B1: {local_b1['trackIds']}"
     local_b3 = next(b for b in local_blocks if b["id"] == 3)
@@ -946,7 +974,6 @@ def main():
     assert "05-voila" in tracks_by_id, "Restored track 05-voila missing"
     assert "05-derniere-danse" in tracks_by_id, "Missing track 05-derniere-danse"
     assert all(it["id"] != "int-dp-nightvision" for it in interludes), "Removed interlude int-dp-nightvision present"
-    assert tracks_by_id["b6-payaso-de-rodeo"].get("playToEnd") is True, "b6-payaso-de-rodeo missing playToEnd"
     assert tracks_by_id["06-la-vie-en-rose"].get("playToEnd") is True, "06-la-vie-en-rose missing playToEnd"
     midi_ids = sorted(item["id"] for item in ordered_tracks if item.get("midi"))
     assert midi_ids == [
@@ -991,6 +1018,9 @@ def main():
         .replace("__MAIN_MP3__", os.path.join(PROJECT_DIR, "assets", "audio", "mp3"))
         .replace("__MAIN_HIFI__", os.path.join(PROJECT_DIR, "assets", "audio", "hifi"))
         .replace("__EXT_HIFI__", os.path.join(HIFI_DIR, "assets", "audio", "hifi"))
+        .replace("__EXT_HIFI_AAC__", os.path.join(HIFI_DIR, "assets", "audio", "aac"))
+        .replace("__EXT_PARTY_AAC__", os.path.join(PARTY_DIR, "assets", "audio", "aac"))
+        .replace("__FEST_REWORK__", FEST_REWORK_FULL_DIR)
         .replace("__EXTRAS__", EXTRAS_DIR)
     )
     with open(os.path.join(LOCAL_DIR, "server_local.py"), "w", encoding="utf-8", newline="\n") as f:

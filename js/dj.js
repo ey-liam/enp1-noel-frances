@@ -1,6 +1,15 @@
-import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=40";
+import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=41";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
+const STORAGE_PLAYED_B4_KEY = "enp1_played_b4_v1";
+
+function primaryArtistKey(track) {
+  return String(track?.artist || "")
+    .split(/[;,]/)
+    [0]
+    .trim()
+    .toLowerCase();
+}
 
 export function camelotScore(camA, camB) {
   if (!camA || !camB) return 0.5;
@@ -61,7 +70,7 @@ export class DJController {
     this.currentBlockId = catalog.blocks[0].id;
     this.currentTrack = catalog.tracks[0];
     this.queue = this.buildInitialQueue(this.currentBlockId, this.currentTrack.id);
-    this.playedB4 = new Set();
+    this.playedB4 = this.loadPlayedB4();
 
     this.interludeReady = null; // { interlude, nextBlockId } when waiting for play
     this.activeInterludeTargetBlockId = null; // non-null while an interlude is actively playing
@@ -109,6 +118,32 @@ export class DJController {
       b4Length: this.b4Length,
       voteSeconds: this.voteSeconds,
     });
+  }
+
+  loadPlayedB4() {
+    const valid = new Set(this.blockById.get(4)?.trackIds || []);
+    try {
+      const raw = sessionStorage.getItem(STORAGE_PLAYED_B4_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        return new Set(parsed.filter((id) => valid.has(id)));
+      }
+    } catch {}
+    return new Set();
+  }
+
+  savePlayedB4() {
+    try {
+      sessionStorage.setItem(STORAGE_PLAYED_B4_KEY, JSON.stringify([...this.playedB4]));
+    } catch {}
+  }
+
+  markPlayedB4(track) {
+    if (!track || track.block !== 4 || track.kind === "interlude") return;
+    if (!this.playedB4.has(track.id)) {
+      this.playedB4.add(track.id);
+      this.savePlayedB4();
+    }
   }
 
   emitState() {
@@ -353,16 +388,17 @@ export class DJController {
   }
 
   pickRandomNextForB4() {
-    if (!this.queue.length) return;
     const blk = this.getBlock(4);
     const cur = this.currentTrack;
+    if (!blk || !cur) return;
     let pool = blk.trackIds
       .filter((id) => id !== cur.id && !this.playedB4.has(id))
       .map((id) => this.trackById.get(id))
       .filter(Boolean);
     if (!pool.length) {
       this.playedB4.clear();
-      this.playedB4.add(cur.id);
+      this.markPlayedB4(cur);
+      this.savePlayedB4();
       pool = blk.trackIds
         .filter((id) => id !== cur.id)
         .map((id) => this.trackById.get(id))
@@ -460,11 +496,15 @@ export class DJController {
         this.currentBlockId = track.block;
       }
       if (track.block === 4) {
-        this.playedB4.add(track.id);
+        this.markPlayedB4(track);
       }
       if (resetQueue) {
         this.queue = this.buildInitialQueue(track.block, track.id);
-        if (this.mode === "live" && track.block === 4 && this.b4Mode === "random" && this.queue.length) {
+        if (
+          this.mode === "live" &&
+          track.block === 4 &&
+          (this.b4Mode === "random" || (this.b4Mode === "vote" && !this.queue.length))
+        ) {
           this.pickRandomNextForB4();
         }
       }
@@ -531,7 +571,7 @@ export class DJController {
     const shouldPlay = Boolean(autoPlay || this.pendingAutoPlay);
     this.pendingAutoPlay = false;
     if (shouldPlay) {
-      const rate = this.mode === "practice" ? this.engine.playbackRate : 1.0;
+      const rate = !this.engine.transition ? this.engine.playbackRate : 1.0;
       this.engine.playDeck(deck, deck.pausedOffset, rate, 0, this.mode === "live" ? cfg : null);
       this.startMonitor();
     }
@@ -543,7 +583,6 @@ export class DJController {
     const blk = this.getBlock(blockId);
     const first = this.trackById.get(blk.trackIds[0]);
     if (!first) return null;
-    if (blockId === 4) this.playedB4.clear();
     return this.selectTrack(first, { autoPlay, fromGesture: autoPlay, resetQueue: true });
   }
 
@@ -582,7 +621,7 @@ export class DJController {
       return;
     }
     const cfg = this.getActiveTransitionConfig();
-    const rate = this.mode === "practice" ? this.engine.playbackRate : 1.0;
+    const rate = !this.engine.transition ? this.engine.playbackRate : 1.0;
     this.engine.playDeck(deck, deck.pausedOffset, rate, 0, this.mode === "live" ? cfg : null);
     this.startMonitor();
     this.emitState();
@@ -601,7 +640,7 @@ export class DJController {
 
     if (wasPlaying && deck.isLoaded()) {
       const cfg = this.getActiveTransitionConfig();
-      const rate = this.mode === "practice" ? this.engine.playbackRate : deck.currentRate();
+      const rate = !this.engine.transition ? this.engine.playbackRate : deck.currentRate();
       this.engine.playDeck(deck, target, rate, 0, this.mode === "live" ? cfg : null);
       this.startMonitor();
       this.monitorTick();
@@ -620,11 +659,10 @@ export class DJController {
       const targetBlock = this.activeInterludeTargetBlockId;
       this.activeInterludeTargetBlockId = null;
       this.currentBlockId = targetBlock;
-      if (targetBlock === 4) this.playedB4.clear();
       this.queue = this.buildInitialQueue(targetBlock, newTrack.id);
       if (targetBlock === 4) {
-        this.playedB4.add(newTrack.id);
-        if (this.b4Mode === "random" && this.queue.length) {
+        this.markPlayedB4(newTrack);
+        if (this.b4Mode === "random" || (this.b4Mode === "vote" && !this.queue.length)) {
           this.pickRandomNextForB4();
         }
       }
@@ -632,8 +670,8 @@ export class DJController {
       this.currentBlockId = newTrack.block;
       this.queue = this.queue.filter((id) => id !== newTrack.id);
       if (newTrack.block === 4) {
-        this.playedB4.add(newTrack.id);
-        if (this.b4Mode === "random" && this.queue.length) {
+        this.markPlayedB4(newTrack);
+        if (this.b4Mode === "random" || (this.b4Mode === "vote" && !this.queue.length)) {
           this.pickRandomNextForB4();
         }
       }
@@ -1054,11 +1092,16 @@ export class DJController {
     if (this.voteOpen || this.currentBlockId !== 4 || this.currentTrack?.kind === "interlude") return;
     const blk = this.getBlock(4);
     const cur = this.currentTrack;
+    this.markPlayedB4(cur);
+
     let pool = blk.trackIds
       .filter((id) => id !== cur.id && !this.playedB4.has(id))
       .map((id) => this.trackById.get(id))
       .filter(Boolean);
     if (pool.length < 2) {
+      this.playedB4.clear();
+      this.markPlayedB4(cur);
+      this.savePlayedB4();
       pool = blk.trackIds
         .filter((id) => id !== cur.id)
         .map((id) => this.trackById.get(id))
@@ -1066,24 +1109,65 @@ export class DJController {
     }
     if (!pool.length) return;
 
-    pool.sort((a, b) => compatibilityScore(cur, b) - compatibilityScore(cur, a));
-    const top6 = pool.slice(0, Math.min(6, pool.length));
-    // Shuffle top6
-    for (let i = top6.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [top6[i], top6[j]] = [top6[j], top6[i]];
-    }
-    const picks = top6.slice(0, Math.min(6, top6.length));
+    const scored = pool
+      .map((t) => ({ track: t, score: compatibilityScore(cur, t), artist: primaryArtistKey(t) }))
+      .sort((a, b) => b.score - a.score);
 
-    this.voteCandidates = picks.map((t) => {
-      const score = compatibilityScore(cur, t);
-      return {
-        track: t,
-        score,
-        label: compatLabel(score),
-        votes: 0,
-      };
-    });
+    const curArtist = primaryArtistKey(cur);
+    const topScore = scored[0].score;
+    const altRec = scored.find((item) => item.artist && item.artist !== curArtist && topScore - item.score <= 0.03);
+    const recItem = altRec || scored[0];
+
+    const picked = [recItem];
+    const pickedIds = new Set([recItem.track.id]);
+    const usedArtists = new Set(recItem.artist ? [recItem.artist] : []);
+
+    // Hasta 2 opciones muy compatibles adicionales de artistas distintos
+    for (const item of scored) {
+      if (picked.length >= 3) break;
+      if (pickedIds.has(item.track.id)) continue;
+      if (item.artist && usedArtists.has(item.artist)) continue;
+      picked.push(item);
+      pickedIds.add(item.track.id);
+      if (item.artist) usedArtists.add(item.artist);
+    }
+
+    // Completar hasta 6 con variedad aleatoria del resto del pool no reproducido
+    const rest = scored.filter((item) => !pickedIds.has(item.track.id));
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    for (const item of rest) {
+      if (picked.length >= 6) break;
+      if (item.artist && usedArtists.has(item.artist)) continue;
+      picked.push(item);
+      pickedIds.add(item.track.id);
+      if (item.artist) usedArtists.add(item.artist);
+    }
+    if (picked.length < 6) {
+      for (const item of rest) {
+        if (picked.length >= 6) break;
+        if (pickedIds.has(item.track.id)) continue;
+        picked.push(item);
+        pickedIds.add(item.track.id);
+      }
+    }
+
+    const others = picked.slice(1);
+    for (let i = others.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [others[i], others[j]] = [others[j], others[i]];
+    }
+    const orderedPicks = [picked[0], ...others];
+
+    this.voteCandidates = orderedPicks.map((item, idx) => ({
+      track: item.track,
+      score: item.score,
+      label: compatLabel(item.score),
+      votes: 0,
+      recommended: idx === 0,
+    }));
     this.voteRoundId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     this.voteOpen = true;
     this.voteRemaining = Math.max(1, this.voteSeconds);
@@ -1134,6 +1218,7 @@ export class DJController {
 
     this.voteOpen = false;
     this.voteResolvedTrackId = winner.id;
+    this.markPlayedB4(winner);
     this.promoteToNext(winner.id, true);
     this.emitVote();
     this.emitState();

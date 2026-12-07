@@ -17,12 +17,12 @@
   <title>Noël ENP 1 · Festival Navideño de Francés</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=40" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=40" />
-  <link rel="stylesheet" href="./styles.css?v=40" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=41" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=41" />
+  <link rel="stylesheet" href="./styles.css?v=41" />
   <script>
   (function () {
-    var APP_BUILD = "v40";
+    var APP_BUILD = "v41";
     var LS_KEY = "enp1_app_build";
     var getCookie = function (name) {
       var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -65,13 +65,13 @@
     if (isUpgrade) {
       if ("caches" in window) {
         caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v40"; }).map(function (k) { return caches.delete(k); }));
+          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v41"; }).map(function (k) { return caches.delete(k); }));
         }).catch(function () {});
       }
       var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v40") === "1"; } catch (e) {}
+      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v41") === "1"; } catch (e) {}
       if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v40", "1"); } catch (e) {}
+        try { sessionStorage.setItem("enp1_hard_refresh_v41", "1"); } catch (e) {}
         if ("serviceWorker" in navigator) {
           navigator.serviceWorker.getRegistrations().then(function (regs) {
             return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
@@ -93,7 +93,7 @@
     <span class="vinyl-particle vinyl-particle-c"></span><span class="vinyl-particle vinyl-particle-d"></span>
     <div class="vinyl-disc app-vinyl-disc">
       <div class="vinyl-grooves"></div><div class="vinyl-sheen"></div>
-      <div class="vinyl-label-ring"><img id="app-vinyl-cover" class="vinyl-label-cover" src="./assets/icons/icon-512.png?v=40" alt="" /></div>
+      <div class="vinyl-label-ring"><img id="app-vinyl-cover" class="vinyl-label-cover" src="./assets/icons/icon-512.png?v=41" alt="" /></div>
       <span class="vinyl-spindle"></span>
     </div>
   </div>
@@ -102,7 +102,7 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png?v=40" alt="Noël ENP 1" width="38" height="38" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=41" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-shimmer">Noël ENP 1</h1>
@@ -241,7 +241,7 @@
             <div class="sb-reader-lead">
               <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
               <div id="sb-cover-wrap" class="cover-aura sb-cover-wrap">
-                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=40" alt="Portada" width="56" height="56" />
+                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=41" alt="Portada" width="56" height="56" />
               </div>
               <div class="sb-reader-title">
                 <span id="sb-block-badge" class="pill-accent">Programa</span>
@@ -334,7 +334,7 @@
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
             <button id="btn-cover-info" class="cover-wrap cover-aura" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-              <img id="np-cover" src="./assets/icons/icon-512.png?v=40" alt="Portada del álbum" />
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=41" alt="Portada del álbum" />
               <span id="np-order-badge" class="order-badge">#1</span>
             </button>
 
@@ -612,7 +612,7 @@
                   <div class="vinyl-grooves" aria-hidden="true"></div>
                   <div class="vinyl-sheen" aria-hidden="true"></div>
                   <div class="vinyl-label-ring">
-                    <img id="live-cover" class="live-cover vinyl-label-cover" src="./assets/icons/icon-512.png?v=40" alt="Portada actual" />
+                    <img id="live-cover" class="live-cover vinyl-label-cover" src="./assets/icons/icon-512.png?v=41" alt="Portada actual" />
                   </div>
                   <span class="vinyl-spindle" aria-hidden="true"></span>
                 </div>
@@ -624,9 +624,9 @@
           <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
             <div class="mix-hud-top">
               <div class="mix-hud-decks">
-                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
                 <span class="mix-hud-arrow" aria-hidden="true">→</span>
-                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
               </div>
               <div class="mix-hud-text">
                 <strong id="live-mix-pair">Preparando mezcla...</strong>
@@ -741,7 +741,7 @@
             <span class="next-kicker">Siguiente en cabina</span>
             <div class="next-body">
               <div id="live-next-cover-wrap" class="cover-aura next-cover-wrap">
-                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=40" alt="Siguiente tema" />
+                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=41" alt="Siguiente tema" />
               </div>
               <div class="next-info">
                 <strong id="live-next-title">—</strong>
@@ -781,7 +781,7 @@
       <div class="mini-inner">
         <button id="mini-open-player" class="mini-info" type="button">
           <span id="mini-cover-wrap" class="cover-aura mini-cover-wrap">
-            <img id="mini-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
+            <img id="mini-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
           </span>
           <div class="mini-text">
             <strong id="mini-title">—</strong>
@@ -812,7 +812,7 @@
   <!-- Fullscreen Lyrics & Mixer Overlay -->
   <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
     <div class="fs-backdrop">
-      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=40" alt="" />
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=41" alt="" />
       <div class="fs-scrim"></div>
     </div>
     <canvas id="fs-snow-canvas" class="fs-snow-canvas hidden" aria-hidden="true"></canvas>
@@ -820,7 +820,7 @@
     <header class="fs-top">
       <div class="fs-track">
         <div id="fs-cover-wrap" class="cover-aura fs-cover-wrap">
-          <img id="fs-cover" src="./assets/icons/icon-512.png?v=40" alt="" />
+          <img id="fs-cover" src="./assets/icons/icon-512.png?v=41" alt="" />
         </div>
         <div class="fs-track-meta">
           <h2 id="fs-title">—</h2>
@@ -839,9 +839,9 @@
         <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
           <div class="mix-hud-top">
             <div class="mix-hud-decks">
-              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
+              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
               <span class="mix-hud-arrow" aria-hidden="true">→</span>
-              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=40" alt="" />
+              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
             </div>
             <div class="mix-hud-text">
               <strong id="fs-mix-pair">Preparando mezcla...</strong>
@@ -1032,7 +1032,7 @@
       <div class="modal-body">
         <div class="modal-hero">
           <div id="modal-cover-wrap" class="cover-aura modal-cover-wrap">
-            <img id="modal-cover" src="./assets/icons/icon-512.png?v=40" alt="Portada del álbum" />
+            <img id="modal-cover" src="./assets/icons/icon-512.png?v=41" alt="Portada del álbum" />
           </div>
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
@@ -1078,7 +1078,7 @@
       </div>
       <div class="modal-body story-body">
         <div class="story-meta-banner">
-          <img id="story-cover" class="story-cover" src="./assets/icons/icon-512.png?v=40" alt="" width="64" height="64" />
+          <img id="story-cover" class="story-cover" src="./assets/icons/icon-512.png?v=41" alt="" width="64" height="64" />
           <div class="story-meta-copy">
             <p id="story-author-year" class="story-author-year">—</p>
             <p id="story-origin" class="story-origin">—</p>
@@ -1127,7 +1127,7 @@
         <!-- Page 0: Welcome -->
         <section class="guide-page is-active" data-guide-page="0" aria-label="Bienvenida">
           <div class="guide-visual-hero">
-            <img src="./assets/icons/icon-192.png?v=40" alt="" width="64" height="64" class="guide-hero-icon" />
+            <img src="./assets/icons/icon-192.png?v=41" alt="" width="64" height="64" class="guide-hero-icon" />
             <div>
               <span class="guide-kicker">Festival Navideño de Francés · 8 de diciembre</span>
               <h4>Todo el repertorio, letras y cabinas en un solo lugar</h4>
@@ -1225,7 +1225,7 @@
         <section class="guide-page hidden" data-guide-page="4" aria-label="Código QR del Cancionero">
           <div class="guide-qr-stage">
             <div class="guide-qr-frame">
-              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=40" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
+              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=41" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
             </div>
             <div class="guide-qr-copy">
               <span class="pill-accent">Para el público · 8 de diciembre</span>
@@ -1233,7 +1233,7 @@
               <p>Comparte este código QR el día del festival para que estudiantes y asistentes abran directo el <strong>Cancionero</strong> en su teléfono y cantemos todos al mismo tiempo.</p>
               <div class="guide-qr-actions">
                 <button id="btn-copy-qr-link" class="tool-chip" type="button">Copiar enlace</button>
-                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=40" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
+                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=41" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
               </div>
               <p class="guide-qr-url">https://ey-liam.github.io/enp1-noel-frances/?mode=songbook&amp;noguide=1</p>
             </div>
@@ -1359,14 +1359,19 @@
     </div>
   </div>
 
-  <!-- Exclusive Admin Phone Remote Panel -->
+  <!-- Exclusive Admin Phone / Tablet Remote Panel -->
   <div id="remote-admin-panel" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Control remoto exclusivo de cabina">
     <div class="modal-sheet remote-sheet">
       <div class="modal-handle" aria-hidden="true"></div>
-      <div class="modal-header">
+      <div class="modal-header remote-header">
         <div class="remote-hdr-meta">
           <span id="remote-room-pill" class="pill-accent">Sala —</span>
           <span id="remote-state-badge" class="pill-muted">Conectado</span>
+        </div>
+        <div id="remote-mode-row" class="remote-mode-seg" role="group" aria-label="Modo de la computadora">
+          <button class="remote-seg-btn" data-rmode="songbook" type="button" aria-pressed="false">Cancionero</button>
+          <button class="remote-seg-btn" data-rmode="practice" type="button" aria-pressed="false">Ensayo</button>
+          <button class="remote-seg-btn" data-rmode="live" type="button" aria-pressed="false">En vivo</button>
         </div>
         <button id="btn-close-remote-panel" class="modal-close" type="button" aria-label="Minimizar control remoto">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -1377,13 +1382,21 @@
 
       <div class="modal-body remote-body">
         <div class="remote-now-card">
-          <img id="remote-cover" src="./assets/icons/icon-512.png?v=40" alt="" width="62" height="62" />
+          <img id="remote-cover" src="./assets/icons/icon-512.png?v=41" alt="" width="62" height="62" />
           <div class="remote-now-text">
             <span id="remote-block" class="remote-block-lbl">Bloque 1</span>
             <h4 id="remote-title">—</h4>
             <p id="remote-artist">—</p>
           </div>
-          <button id="btn-remote-lyrics" class="tool-chip" type="button">Ver letra</button>
+          <div class="remote-now-actions">
+            <button id="btn-remote-lyrics" class="tool-chip" type="button">Ver letra</button>
+            <button id="btn-remote-fs-pc" class="tool-chip" type="button" aria-pressed="false">Pantalla PC</button>
+          </div>
+        </div>
+
+        <div id="remote-lyric-banner" class="remote-lyric-banner hidden" aria-live="off">
+          <strong id="remote-lyric-cur-mini">—</strong>
+          <span id="remote-lyric-next-mini">—</span>
         </div>
 
         <div id="remote-interlude-box" class="remote-interlude-box hidden">
@@ -1418,33 +1431,152 @@
           </button>
         </div>
 
-        <div class="remote-mix-section">
-          <div class="remote-master-row">
-            <button id="btn-remote-mute" class="vol-mute-btn" type="button" aria-label="Silenciar PC">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-            </button>
-            <span class="remote-stem-lbl">Volumen PC</span>
-            <input id="remote-master-vol" class="vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volumen general de PC" />
-            <span id="remote-master-pct" class="remote-stem-pct">100%</span>
+        <div class="remote-tabs" role="tablist" aria-label="Secciones del control remoto">
+          <button class="remote-tab-btn active" data-rtab="mix" type="button" aria-pressed="true">Mezcla y Cabina</button>
+          <button class="remote-tab-btn" data-rtab="lyrics" type="button" aria-pressed="false">Letra y Fonética</button>
+          <button class="remote-tab-btn" data-rtab="queue" type="button" aria-pressed="false">Bloques y Cola</button>
+        </div>
+
+        <!-- Remote Tab 1: Mix, Speed, Cabina & Bloque 4 -->
+        <section class="remote-panel" data-rpanel="mix" aria-label="Controles de mezcla y cabina">
+          <div class="remote-mix-section">
+            <div class="remote-master-row">
+              <button id="btn-remote-mute" class="vol-mute-btn" type="button" aria-label="Silenciar PC">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+              </button>
+              <span class="remote-stem-lbl">Volumen PC</span>
+              <input id="remote-master-vol" class="vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volumen general de PC" />
+              <span id="remote-master-pct" class="remote-stem-pct">100%</span>
+            </div>
+            <div id="remote-stems-wrap" class="remote-stems-wrap"></div>
           </div>
-          <div id="remote-stems-wrap" class="remote-stems-wrap"></div>
-        </div>
 
-        <div class="remote-blocks-box">
-          <span class="remote-section-lbl">Saltar a bloque</span>
-          <div id="remote-blocks-row" class="remote-blocks-row"></div>
-        </div>
+          <div class="remote-controls-grid">
+            <div class="remote-ctrl-card">
+              <span class="remote-section-lbl">Velocidad PC</span>
+              <div class="compact-stepper remote-stepper">
+                <button id="btn-remote-speed-down" type="button" aria-label="Reducir velocidad">−</button>
+                <button id="btn-remote-speed-reset" class="speed-reset-btn" type="button" title="Restablecer velocidad 1.0x">1.0x</button>
+                <button id="btn-remote-speed-up" type="button" aria-label="Aumentar velocidad">+</button>
+              </div>
+            </div>
+            <div class="remote-ctrl-card">
+              <span class="remote-section-lbl">Calidad Audio</span>
+              <div id="remote-quality-row" class="remote-seg-row" role="group" aria-label="Calidad de audio en PC">
+                <button class="remote-seg-btn active" data-rq="mp3" type="button" aria-pressed="true">320k / AAC</button>
+                <button class="remote-seg-btn" data-rq="hifi" type="button" aria-pressed="false">Hi-Fi FLAC</button>
+              </div>
+            </div>
+          </div>
 
-        <div class="remote-queue-box">
-          <span class="remote-section-lbl">Cola en cabina</span>
-          <div id="remote-queue-list" class="remote-queue-list"></div>
-        </div>
+          <div class="remote-ctrl-card">
+            <span class="remote-section-lbl">Cabina y Efectos de Mezcla</span>
+            <div class="remote-chip-row">
+              <button id="btn-remote-cont" class="tool-chip active" type="button" aria-pressed="true">Continuo</button>
+              <button id="btn-remote-mixes" class="tool-chip active" type="button" aria-pressed="true">Mezclas B4/B6</button>
+              <button id="btn-remote-interludes" class="tool-chip active" type="button" aria-pressed="true">Intermedios</button>
+              <button id="btn-remote-level" class="tool-chip active" type="button" aria-pressed="true">Nivelar vol.</button>
+            </div>
+            <div id="remote-fx-row" class="remote-seg-row remote-fx-row" role="group" aria-label="Efecto de transición">
+              <button class="remote-seg-btn active" data-rfx="auto" type="button" aria-pressed="true">FX: Auto</button>
+              <button class="remote-seg-btn" data-rfx="club" type="button" aria-pressed="false">Club</button>
+              <button class="remote-seg-btn" data-rfx="echo" type="button" aria-pressed="false">Eco</button>
+              <button class="remote-seg-btn" data-rfx="smooth" type="button" aria-pressed="false">Suave</button>
+            </div>
+          </div>
+
+          <div id="remote-b4-box" class="remote-ctrl-card">
+            <div class="remote-b4-head">
+              <span class="remote-section-lbl">Bloque 4 · Flujo y Votación</span>
+              <span id="remote-vote-badge" class="pill-muted hidden">Votación abierta</span>
+            </div>
+            <div class="remote-chip-row">
+              <div class="remote-seg-row" role="group" aria-label="Modo Bloque 4">
+                <button class="remote-seg-btn active" data-rb4mode="order" type="button" aria-pressed="true">Orden</button>
+                <button class="remote-seg-btn" data-rb4mode="random" type="button" aria-pressed="false">Aleatorio</button>
+                <button class="remote-seg-btn" data-rb4mode="vote" type="button" aria-pressed="false">Votación</button>
+              </div>
+              <div class="remote-seg-row" role="group" aria-label="Duración Bloque 4">
+                <button class="remote-seg-btn active" data-rb4len="extended" type="button" aria-pressed="true">Larga</button>
+                <button class="remote-seg-btn" data-rb4len="full" type="button" aria-pressed="false">Completa</button>
+                <button class="remote-seg-btn" data-rb4len="quick" type="button" aria-pressed="false">Rápida</button>
+              </div>
+            </div>
+            <div class="remote-chip-row">
+              <button id="btn-remote-open-vote" class="btn-primary-pill" type="button">Abrir votación (6)</button>
+              <button id="btn-remote-resolve-vote" class="tool-chip hidden" type="button">Elegir ganadora ahora</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Remote Tab 2: Lyrics, Phonetics, Offset, Size & PC Fullscreen -->
+        <section class="remote-panel hidden" data-rpanel="lyrics" aria-label="Controles de letra y fonética">
+          <div class="remote-controls-grid">
+            <div class="remote-ctrl-card">
+              <span class="remote-section-lbl">Pronunciación y Pantalla PC</span>
+              <div class="remote-chip-row">
+                <button id="btn-remote-phonetics" class="tool-chip" type="button" aria-pressed="false">Fonética</button>
+                <button id="btn-remote-fs-toggle" class="tool-chip" type="button" aria-pressed="false">Pantalla completa PC</button>
+              </div>
+            </div>
+            <div class="remote-ctrl-card">
+              <span class="remote-section-lbl">Tamaño letra PC</span>
+              <div class="compact-stepper remote-stepper">
+                <button id="btn-remote-font-down" type="button" aria-label="Reducir letra PC">A−</button>
+                <span id="remote-font-val">18px</span>
+                <button id="btn-remote-font-up" type="button" aria-label="Aumentar letra PC">A+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="remote-ctrl-card">
+            <div class="remote-b4-head">
+              <span class="remote-section-lbl">Sincronía de letra PC</span>
+              <button id="btn-remote-open-local-lyrics" class="tool-chip" type="button">Abrir letra en este dispositivo</button>
+            </div>
+            <div class="compact-stepper remote-stepper">
+              <button id="btn-remote-lrc-minus" type="button" aria-label="Adelantar letra 0.5 segundos">−0.5s</button>
+              <span id="remote-lrc-val">0.0s</span>
+              <button id="btn-remote-lrc-plus" type="button" aria-label="Atrasar letra 0.5 segundos">+0.5s</button>
+            </div>
+          </div>
+
+          <div id="remote-lyric-stage" class="remote-lyric-stage">
+            <span class="remote-section-lbl">Monitor en vivo</span>
+            <p id="remote-lyric-prev" class="remote-lp-line prev"></p>
+            <p id="remote-lyric-cur" class="remote-lp-line cur">—</p>
+            <p id="remote-lyric-phon" class="remote-lp-line phon hidden"></p>
+            <p id="remote-lyric-next" class="remote-lp-line next"></p>
+            <p id="remote-lyric-empty" class="remote-q-empty hidden">Este tema no tiene letra sincronizada.</p>
+          </div>
+        </section>
+
+        <!-- Remote Tab 3: Blocks, Interludes & Queue -->
+        <section class="remote-panel hidden" data-rpanel="queue" aria-label="Bloques, intermedios y cola">
+          <div class="remote-blocks-box">
+            <span class="remote-section-lbl">Saltar a bloque</span>
+            <div id="remote-blocks-row" class="remote-blocks-row"></div>
+          </div>
+
+          <div id="remote-interludes-wrap" class="remote-blocks-box">
+            <span class="remote-section-lbl">Intermedios opcionales</span>
+            <div id="remote-interludes-row" class="remote-blocks-row"></div>
+          </div>
+
+          <div class="remote-queue-box">
+            <div class="remote-b4-head">
+              <span class="remote-section-lbl">Cola en cabina</span>
+            </div>
+            <input id="remote-queue-search" class="sb-search remote-queue-search" type="search" placeholder="Filtrar canción o artista en la cola..." aria-label="Filtrar cola en cabina" />
+            <div id="remote-queue-list" class="remote-queue-list"></div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=40"></script>
+  <script type="module" src="./js/main.js?v=41"></script>
 </body>
 </html>

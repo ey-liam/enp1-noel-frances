@@ -1,5 +1,7 @@
-import { drawQrToCanvas } from "./qr.js?v=40";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=40";
+import { SPEED_STEPS } from "./engine.js?v=41";
+import { lookupPhonetic } from "./lyrics.js?v=41";
+import { drawQrToCanvas } from "./qr.js?v=41";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=41";
 
 export const CLOUD_SYNC_BASE = "https://noel-enp1-sync.liamchuchundra1.workers.dev";
 const CANONICAL_PUBLIC_WEB = "https://ey-liam.github.io/enp1-noel-frances/";
@@ -49,6 +51,8 @@ export class SyncController {
     this._lastAutoTrackId = null;
 
     this.modalTab = "audience"; // "host" | "audience" | "admin"
+    this.remoteTab = "mix"; // "mix" | "lyrics" | "queue"
+    this.remoteQueueSearch = "";
     this.selectedHostTransport = "cloud";
     this._hostPushTimer = null;
     this._hostCmdTimer = null;
@@ -108,6 +112,8 @@ export class SyncController {
       remoteModal: document.getElementById("remote-admin-panel"),
       btnCloseRemote: document.getElementById("btn-close-remote-panel"),
       remoteRoomPill: document.getElementById("remote-room-pill"),
+      remoteModeRow: document.getElementById("remote-mode-row"),
+      remoteModeBtns: Array.from(document.querySelectorAll("[data-rmode]")),
       remoteCover: document.getElementById("remote-cover"),
       remoteBlock: document.getElementById("remote-block"),
       remoteTitle: document.getElementById("remote-title"),
@@ -125,15 +131,56 @@ export class SyncController {
       btnRemoteMix: document.getElementById("btn-remote-mix"),
       btnRemoteNext: document.getElementById("btn-remote-next"),
       btnRemoteFollowLyrics: document.getElementById("btn-remote-lyrics"),
+      btnRemoteFsPc: document.getElementById("btn-remote-fs-pc"),
+      remoteLyricBanner: document.getElementById("remote-lyric-banner"),
+      remoteLyricCurMini: document.getElementById("remote-lyric-cur-mini"),
+      remoteLyricNextMini: document.getElementById("remote-lyric-next-mini"),
+      remoteTabBtns: Array.from(document.querySelectorAll("[data-rtab]")),
+      remotePanels: Array.from(document.querySelectorAll("[data-rpanel]")),
       remoteMasterMute: document.getElementById("btn-remote-mute"),
       remoteMasterVol: document.getElementById("remote-master-vol"),
       remoteMasterPct: document.getElementById("remote-master-pct"),
       remoteStemsWrap: document.getElementById("remote-stems-wrap"),
+      btnRemoteSpeedDown: document.getElementById("btn-remote-speed-down"),
+      btnRemoteSpeedReset: document.getElementById("btn-remote-speed-reset"),
+      btnRemoteSpeedUp: document.getElementById("btn-remote-speed-up"),
+      remoteQualityRow: document.getElementById("remote-quality-row"),
+      remoteQualityBtns: Array.from(document.querySelectorAll("[data-rq]")),
+      btnRemoteCont: document.getElementById("btn-remote-cont"),
+      btnRemoteMixes: document.getElementById("btn-remote-mixes"),
+      btnRemoteInterludes: document.getElementById("btn-remote-interludes"),
+      btnRemoteLevel: document.getElementById("btn-remote-level"),
+      remoteFxRow: document.getElementById("remote-fx-row"),
+      remoteFxBtns: Array.from(document.querySelectorAll("[data-rfx]")),
+      remoteB4Box: document.getElementById("remote-b4-box"),
+      remoteVoteBadge: document.getElementById("remote-vote-badge"),
+      remoteB4ModeBtns: Array.from(document.querySelectorAll("[data-rb4mode]")),
+      remoteB4LenBtns: Array.from(document.querySelectorAll("[data-rb4len]")),
+      btnRemoteOpenVote: document.getElementById("btn-remote-open-vote"),
+      btnRemoteResolveVote: document.getElementById("btn-remote-resolve-vote"),
+      btnRemotePhonetics: document.getElementById("btn-remote-phonetics"),
+      btnRemoteFsToggle: document.getElementById("btn-remote-fs-toggle"),
+      btnRemoteFontDown: document.getElementById("btn-remote-font-down"),
+      remoteFontVal: document.getElementById("remote-font-val"),
+      btnRemoteFontUp: document.getElementById("btn-remote-font-up"),
+      btnRemoteOpenLocalLyrics: document.getElementById("btn-remote-open-local-lyrics"),
+      btnRemoteLrcMinus: document.getElementById("btn-remote-lrc-minus"),
+      remoteLrcVal: document.getElementById("remote-lrc-val"),
+      btnRemoteLrcPlus: document.getElementById("btn-remote-lrc-plus"),
+      remoteLyricStage: document.getElementById("remote-lyric-stage"),
+      remoteLyricPrev: document.getElementById("remote-lyric-prev"),
+      remoteLyricCur: document.getElementById("remote-lyric-cur"),
+      remoteLyricPhon: document.getElementById("remote-lyric-phon"),
+      remoteLyricNext: document.getElementById("remote-lyric-next"),
+      remoteLyricEmpty: document.getElementById("remote-lyric-empty"),
       remoteInterludeBox: document.getElementById("remote-interlude-box"),
       remoteInterludeTitle: document.getElementById("remote-interlude-title"),
       btnRemotePlayInt: document.getElementById("btn-remote-play-int"),
       btnRemoteSkipInt: document.getElementById("btn-remote-skip-int"),
       remoteBlocksRow: document.getElementById("remote-blocks-row"),
+      remoteInterludesWrap: document.getElementById("remote-interludes-wrap"),
+      remoteInterludesRow: document.getElementById("remote-interludes-row"),
+      remoteQueueSearch: document.getElementById("remote-queue-search"),
       remoteQueueList: document.getElementById("remote-queue-list"),
     };
 
@@ -230,7 +277,7 @@ export class SyncController {
     this.el.btnRemoteNext?.addEventListener("click", () => this.sendCommand("next"));
     this.el.btnRemotePlayInt?.addEventListener("click", () => this.sendCommand("playInterlude"));
     this.el.btnRemoteSkipInt?.addEventListener("click", () => this.sendCommand("skipInterlude"));
-    this.el.btnRemoteFollowLyrics?.addEventListener("click", () => {
+    const openLocalSyncedLyrics = () => {
       this.closeRemotePanel();
       const tid = this.remoteState?.trackId;
       const track = tid ? this.app.dj?.trackById?.get(tid) : this.app.songbookUI?.selectedTrack;
@@ -241,6 +288,55 @@ export class SyncController {
       } else {
         this.app.setAppMode("songbook");
       }
+    };
+    this.el.btnRemoteFollowLyrics?.addEventListener("click", openLocalSyncedLyrics);
+    this.el.btnRemoteOpenLocalLyrics?.addEventListener("click", openLocalSyncedLyrics);
+    this.el.btnRemoteFsPc?.addEventListener("click", () => this.sendCommand("toggleFullscreen"));
+    this.el.btnRemoteFsToggle?.addEventListener("click", () => this.sendCommand("toggleFullscreen"));
+
+    this.el.remoteTabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this.setRemoteTab(btn.dataset.rtab));
+    });
+    this.el.remoteModeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this.sendCommand("setAppMode", { mode: btn.dataset.rmode }));
+    });
+    this.el.btnRemoteSpeedDown?.addEventListener("click", () => this.sendCommand("setSpeed", { delta: -1 }));
+    this.el.btnRemoteSpeedReset?.addEventListener("click", () => this.sendCommand("setSpeed", { rate: 1.0 }));
+    this.el.btnRemoteSpeedUp?.addEventListener("click", () => this.sendCommand("setSpeed", { delta: 1 }));
+    this.el.remoteQualityBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this.sendCommand("setAudioQuality", { quality: btn.dataset.rq }));
+    });
+    this.el.btnRemoteCont?.addEventListener("click", () => {
+      this.sendCommand("setContinuous", { val: !this.remoteState?.continuous });
+    });
+    this.el.btnRemoteMixes?.addEventListener("click", () => {
+      this.sendCommand("setMixes", { val: !this.remoteState?.mixes });
+    });
+    this.el.btnRemoteInterludes?.addEventListener("click", () => {
+      this.sendCommand("setInterludesEnabled", { val: !this.remoteState?.interludesEnabled });
+    });
+    this.el.btnRemoteLevel?.addEventListener("click", () => {
+      this.sendCommand("setAutoLevel", { val: !this.remoteState?.autoLevel });
+    });
+    this.el.remoteFxBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this.sendCommand("setFxMode", { mode: btn.dataset.rfx }));
+    });
+    this.el.remoteB4ModeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this.sendCommand("setB4Mode", { mode: btn.dataset.rb4mode }));
+    });
+    this.el.remoteB4LenBtns.forEach((btn) => {
+      btn.addEventListener("click", () => this.sendCommand("setB4Length", { length: btn.dataset.rb4len }));
+    });
+    this.el.btnRemoteOpenVote?.addEventListener("click", () => this.sendCommand("openVote"));
+    this.el.btnRemoteResolveVote?.addEventListener("click", () => this.sendCommand("resolveVote"));
+    this.el.btnRemotePhonetics?.addEventListener("click", () => this.sendCommand("togglePhonetics"));
+    this.el.btnRemoteFontDown?.addEventListener("click", () => this.sendCommand("changeLyricSize", { delta: -1 }));
+    this.el.btnRemoteFontUp?.addEventListener("click", () => this.sendCommand("changeLyricSize", { delta: 1 }));
+    this.el.btnRemoteLrcMinus?.addEventListener("click", () => this.sendCommand("changeLrcOffset", { delta: -0.5 }));
+    this.el.btnRemoteLrcPlus?.addEventListener("click", () => this.sendCommand("changeLrcOffset", { delta: 0.5 }));
+    this.el.remoteQueueSearch?.addEventListener("input", (e) => {
+      this.remoteQueueSearch = e.target.value.trim().toLowerCase();
+      this.renderRemotePanel(true);
     });
 
     this.el.remoteMasterMute?.addEventListener("click", () => this.sendCommand("toggleMasterMute"));
@@ -398,6 +494,18 @@ export class SyncController {
     }
   }
 
+  setRemoteTab(tab) {
+    this.remoteTab = ["mix", "lyrics", "queue"].includes(tab) ? tab : "mix";
+    this.el.remoteTabBtns.forEach((b) => {
+      const act = b.dataset.rtab === this.remoteTab;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+    });
+    this.el.remotePanels.forEach((p) => {
+      p.classList.toggle("hidden", p.dataset.rpanel !== this.remoteTab);
+    });
+  }
+
   setModalTab(tab) {
     this.modalTab = ["host", "audience", "admin"].includes(tab) ? tab : "audience";
     this.el.tabBtns.forEach((b) => {
@@ -492,6 +600,39 @@ export class SyncController {
     }
   }
 
+  buildHostLyricPreview(track, posSec) {
+    if (!track?.lrc) return { hasLrc: false, prev: "", cur: "", phon: "", next: "" };
+    const fs = this.app.fullscreenUI;
+    const live = this.app.liveUI;
+    const prac = this.app.practiceUI;
+    const rawList =
+      fs?.trackId === track.id && fs.lyrics?.length
+        ? fs.lyrics
+        : live?.liveLyricsTrackId === track.id && live.liveLyrics?.length
+          ? live.liveLyrics
+          : prac?.lyricsTrackId === track.id && prac.lyrics?.length
+            ? prac.lyrics
+            : [];
+    const lines = rawList.filter((it) => !it.isSection && Boolean(it.text));
+    if (!lines.length) return { hasLrc: true, prev: "", cur: "", phon: "", next: "" };
+
+    const offset = this.app.offsetBySong?.[track.id] || 0;
+    const adj = (posSec || 0) + offset;
+    let idx = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].time <= adj + 0.2) idx = i;
+      else break;
+    }
+    const prev = idx > 0 ? lines[idx - 1].text : "";
+    const cur = idx < 0 ? (lines[0]?.text || "") : (lines[idx]?.text || "");
+    const next = idx < 0 ? (lines[1]?.text || "") : (lines[idx + 1]?.text || "");
+    const phon =
+      cur && this.app.showPhonetics
+        ? lookupPhonetic(this.app.phonetics?.[track.id], cur) || ""
+        : "";
+    return { hasLrc: true, prev, cur, phon, next };
+  }
+
   buildHostState() {
     const dj = this.app.dj;
     const eng = this.app.engine;
@@ -500,23 +641,26 @@ export class SyncController {
     const vol = eng ? eng.getMasterVolumeState() : { volume: 100, muted: false };
     const stemMix = track ? eng.getSongMix(track) : eng?.globalStemMix || {};
     const nextTrack = dj?.getUpNextTrack?.() || null;
+    const posSec = Number((this.app.currentPosition?.() || 0).toFixed(3));
 
     return {
       trackId: track?.id || null,
       trackTitle: track?.title || "",
       trackArtist: track?.artist || "",
       trackCover: track?.cover || "",
+      trackHasHifi: Boolean(track?.hasHifi),
       blockId: dj?.currentBlockId || track?.block || 1,
-      positionSec: Number((this.app.currentPosition?.() || 0).toFixed(3)),
+      positionSec: posSec,
       duration: Number((deck?.effectiveDuration?.() || track?.duration || 0).toFixed(3)),
       rate: Number((deck?.currentRate?.() || eng?.playbackRate || 1).toFixed(3)),
+      playbackRate: Number((eng?.playbackRate || 1).toFixed(2)),
       isPlaying: Boolean(deck?.isPlaying),
       updatedAtMs: Date.now(),
       mode: dj?.mode || "songbook",
       masterVol: vol.volume,
       masterMuted: vol.muted,
       stemMix,
-      queue: (dj?.queue || []).slice(0, 12),
+      queue: (dj?.queue || []).slice(0, 30),
       nextTrackId: nextTrack?.id || null,
       b4Mode: dj?.b4Mode || "order",
       b4Length: dj?.b4Length || "extended",
@@ -528,10 +672,19 @@ export class SyncController {
         trackId: candidate.track?.id,
         label: candidate.label || "",
         votes: Math.max(0, Number(candidate.votes) || 0),
+        recommended: Boolean(candidate.recommended),
       })).filter((candidate) => candidate.trackId),
       fxMode: dj?.fxMode || "auto",
       continuous: Boolean(dj?.continuous),
       mixes: Boolean(dj?.mixes),
+      interludesEnabled: Boolean(dj?.interludesEnabled),
+      autoLevel: Boolean(eng?.levelVolume),
+      audioQuality: eng?.audioQuality || "mp3",
+      showPhonetics: Boolean(this.app.showPhonetics),
+      lrcOffset: track ? Number((this.app.offsetBySong?.[track.id] || 0).toFixed(1)) : 0,
+      lyricFontPx: Number(this.app.lyricFontPx || 18),
+      fullscreenOpen: Boolean(this.app.fullscreenUI?.isOpen),
+      lyricPreview: this.buildHostLyricPreview(track, posSec),
       interludeReady: dj?.interludeReady
         ? {
             id: dj.interludeReady.interlude?.id || "",
@@ -771,6 +924,100 @@ export class SyncController {
       }
       case "skipInterlude": {
         await dj.skipReadyInterlude();
+        break;
+      }
+      case "triggerInterlude": {
+        const afterBlk = parseInt(payload.afterBlock, 10);
+        if (afterBlk >= 1) {
+          eng.ensureContext(true);
+          app.markAudioSession("live");
+          await dj.prepareInterludeOrNextBlock(afterBlk, { forcePrompt: true });
+        }
+        break;
+      }
+      case "setSpeed": {
+        if (Number.isFinite(Number(payload.delta))) {
+          app.practiceUI?.stepSpeed?.(Number(payload.delta) >= 0 ? 1 : -1);
+        } else if (Number.isFinite(Number(payload.rate))) {
+          app.practiceUI?.setSpeed?.(Number(payload.rate));
+        }
+        break;
+      }
+      case "setContinuous": {
+        dj.setContinuous(typeof payload.val === "boolean" ? payload.val : !dj.continuous);
+        break;
+      }
+      case "setMixes": {
+        dj.setMixes(typeof payload.val === "boolean" ? payload.val : !dj.mixes);
+        break;
+      }
+      case "setInterludesEnabled": {
+        await dj.setInterludesEnabled(typeof payload.val === "boolean" ? payload.val : !dj.interludesEnabled);
+        break;
+      }
+      case "setFxMode": {
+        if (payload.mode) dj.setFxMode(payload.mode);
+        break;
+      }
+      case "setAutoLevel": {
+        eng.setLevelVolume(typeof payload.val === "boolean" ? payload.val : !eng.levelVolume);
+        app.liveUI?.render?.();
+        app.practiceUI?.renderTransport?.();
+        break;
+      }
+      case "setAudioQuality": {
+        if (payload.quality === "hifi" || payload.quality === "mp3") {
+          await app.setAudioQuality(payload.quality);
+        }
+        break;
+      }
+      case "setAppMode": {
+        if (["songbook", "practice", "live"].includes(payload.mode)) {
+          app.setAppMode(payload.mode);
+        }
+        break;
+      }
+      case "togglePhonetics": {
+        app.togglePhonetics();
+        app.practiceUI?.renderLyricsList?.(true);
+        app.songbookUI?.renderReaderContent?.();
+        if (app.fullscreenUI?.isOpen) {
+          app.fullscreenUI.renderLyrics?.(true);
+        }
+        break;
+      }
+      case "changeLrcOffset": {
+        const delta = Number(payload.delta) || 0;
+        if (delta) app.changeLrcOffset(delta);
+        break;
+      }
+      case "changeLyricSize": {
+        const delta = Number(payload.delta) || 0;
+        if (delta) app.changeLyricSize(delta);
+        break;
+      }
+      case "toggleFullscreen": {
+        if (app.fullscreenUI?.isOpen) {
+          app.fullscreenUI.close();
+        } else {
+          app.fullscreenUI?.open(null);
+        }
+        break;
+      }
+      case "openVote": {
+        if (dj.currentBlockId !== 4) {
+          eng.ensureContext(true);
+          app.markAudioSession("live");
+          await dj.selectBlockStart(4, false);
+        }
+        if (dj.b4Mode !== "vote") {
+          dj.setB4Mode("vote");
+        }
+        dj.openVote();
+        break;
+      }
+      case "resolveVote": {
+        dj.resolveVote(true);
         break;
       }
     }
@@ -1082,6 +1329,99 @@ export class SyncController {
     this.el.remoteIconPause?.classList.toggle("hidden", !st.isPlaying);
     this.tickRemoteClock();
 
+    // Sync PC Mode selector, Fullscreen PC toggle, Speed, Switches, FX, Quality, B4 & Lyrics controls
+    this.el.remoteModeBtns.forEach((b) => {
+      const act = b.dataset.rmode === (st.mode || "songbook");
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+    });
+    const fsOpen = Boolean(st.fullscreenOpen);
+    [this.el.btnRemoteFsPc, this.el.btnRemoteFsToggle].forEach((b) => {
+      if (!b) return;
+      b.classList.toggle("active", fsOpen);
+      b.setAttribute("aria-pressed", fsOpen ? "true" : "false");
+      b.textContent = fsOpen ? "Cerrar pantalla PC" : "Pantalla PC";
+    });
+    if (this.el.btnRemoteFsToggle) {
+      this.el.btnRemoteFsToggle.textContent = fsOpen ? "Cerrar pantalla completa PC" : "Abrir pantalla completa PC";
+    }
+
+    const rate = Number(st.playbackRate || st.rate || 1);
+    if (this.el.btnRemoteSpeedReset) {
+      this.el.btnRemoteSpeedReset.textContent = `${rate.toFixed(2).replace(/\.?0+$/, "")}x`;
+      this.el.btnRemoteSpeedReset.classList.toggle("is-modified", Math.abs(rate - 1.0) > 0.01);
+    }
+
+    const toggleChip = (btn, active) => {
+      if (!btn) return;
+      btn.classList.toggle("active", Boolean(active));
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    };
+    toggleChip(this.el.btnRemoteCont, st.continuous);
+    toggleChip(this.el.btnRemoteMixes, st.mixes);
+    toggleChip(this.el.btnRemoteInterludes, st.interludesEnabled);
+    toggleChip(this.el.btnRemoteLevel, st.autoLevel);
+    toggleChip(this.el.btnRemotePhonetics, st.showPhonetics);
+
+    const q = st.audioQuality === "hifi" ? "hifi" : "mp3";
+    const canHifi = Boolean(track?.hasHifi ?? st.trackHasHifi);
+    this.el.remoteQualityBtns.forEach((b) => {
+      const act = b.dataset.rq === q;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+      if (b.dataset.rq === "hifi") b.disabled = !canHifi;
+    });
+
+    const fx = st.fxMode || "auto";
+    this.el.remoteFxBtns.forEach((b) => {
+      const act = b.dataset.rfx === fx;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+    });
+
+    if (this.el.remoteB4Box) {
+      const isB4 = Number(st.blockId) === 4;
+      this.el.remoteB4Box.classList.toggle("hidden", !isB4 && !st.voteOpen);
+      this.el.remoteB4ModeBtns.forEach((b) => {
+        const act = b.dataset.rb4mode === (st.b4Mode || "order");
+        b.classList.toggle("active", act);
+        b.setAttribute("aria-pressed", act ? "true" : "false");
+      });
+      this.el.remoteB4LenBtns.forEach((b) => {
+        const act = b.dataset.rb4len === (st.b4Length || "extended");
+        b.classList.toggle("active", act);
+        b.setAttribute("aria-pressed", act ? "true" : "false");
+      });
+      const vOpen = Boolean(st.voteOpen);
+      this.el.btnRemoteOpenVote?.classList.toggle("hidden", vOpen);
+      this.el.btnRemoteResolveVote?.classList.toggle("hidden", !vOpen);
+      if (this.el.remoteVoteBadge) {
+        this.el.remoteVoteBadge.classList.toggle("hidden", !vOpen);
+        this.el.remoteVoteBadge.textContent = vOpen ? `Votación · ${Math.ceil(st.voteRemaining || 0)}s` : "";
+      }
+    }
+
+    const off = Number(st.lrcOffset) || 0;
+    if (this.el.remoteLrcVal) {
+      this.el.remoteLrcVal.textContent = `${off >= 0 ? "+" : ""}${off.toFixed(1)}s`;
+    }
+    if (this.el.remoteFontVal) {
+      this.el.remoteFontVal.textContent = `${Math.round(Number(st.lyricFontPx) || 18)}px`;
+    }
+    const lp = st.lyricPreview || {};
+    const hasLrc = Boolean(lp.hasLrc && (lp.cur || lp.next));
+    this.el.remoteLyricBanner?.classList.toggle("hidden", !hasLrc);
+    if (this.el.remoteLyricCurMini) this.el.remoteLyricCurMini.textContent = lp.cur || "—";
+    if (this.el.remoteLyricNextMini) this.el.remoteLyricNextMini.textContent = lp.next || "";
+    this.el.remoteLyricEmpty?.classList.toggle("hidden", Boolean(lp.hasLrc));
+    if (this.el.remoteLyricPrev) this.el.remoteLyricPrev.textContent = lp.prev || "";
+    if (this.el.remoteLyricCur) this.el.remoteLyricCur.textContent = lp.cur || (lp.hasLrc ? "…" : "—");
+    if (this.el.remoteLyricNext) this.el.remoteLyricNext.textContent = lp.next || "";
+    if (this.el.remoteLyricPhon) {
+      this.el.remoteLyricPhon.textContent = lp.phon || "";
+      this.el.remoteLyricPhon.classList.toggle("hidden", !lp.phon);
+    }
+
     // Master Volume
     const mv = Number.isFinite(st.masterVol) ? st.masterVol : 100;
     const mm = Boolean(st.masterMuted);
@@ -1102,7 +1442,7 @@ export class SyncController {
     }
 
     const stems = Array.isArray(track?.stems) && track.stems.length > 1 ? track.stems : [];
-    const sig = `${st.trackId || ""}|${stems.map((s) => s.key).join(",")}|${st.blockId}|${(st.queue || []).slice(0, 6).join(",")}`;
+    const sig = `${st.trackId || ""}|${stems.map((s) => s.key).join(",")}|${st.blockId}|${st.activeInterludeTargetBlockId ?? ""}|${st.interludeReady?.nextBlockId ?? ""}|${this.remoteQueueSearch}|${(st.queue || []).slice(0, 15).join(",")}`;
     if (!force && sig === this._lastAdminSig) {
       // Only refresh non-focused stem values smoothly
       stems.forEach((s) => {
@@ -1166,23 +1506,55 @@ export class SyncController {
       });
     }
 
+    if (this.el.remoteInterludesRow) {
+      const plans = this.app.catalog?.interludePlan || [];
+      if (this.el.remoteInterludesWrap) {
+        this.el.remoteInterludesWrap.classList.toggle("hidden", !plans.length);
+      }
+      this.el.remoteInterludesRow.innerHTML = plans
+        .map((p) => {
+          const activeInt =
+            st.interludeReady?.nextBlockId === p.afterBlock + 1 ||
+            st.activeInterludeTargetBlockId === p.afterBlock + 1;
+          return `<button type="button" class="remote-blk-btn${activeInt ? " active" : ""}" data-r-intafter="${p.afterBlock}">Int. B${p.afterBlock}→${p.afterBlock + 1}</button>`;
+        })
+        .join("");
+      this.el.remoteInterludesRow.querySelectorAll("[data-r-intafter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.sendCommand("triggerInterlude", { afterBlock: parseInt(btn.dataset.rIntafter, 10) });
+        });
+      });
+    }
+
     if (this.el.remoteQueueList) {
-      const qIds = (st.queue || []).slice(0, 6);
+      const qTerm = this.remoteQueueSearch;
+      let qIds = Array.isArray(st.queue) ? [...st.queue] : [];
+      if (qTerm) {
+        const curBlk = this.app.catalog?.blocks?.find((b) => b.id === Number(st.blockId));
+        const extraIds = (curBlk?.trackIds || []).filter((id) => id !== st.trackId && !qIds.includes(id));
+        qIds = [...qIds, ...extraIds].filter((id) => {
+          const t = dj?.trackById?.get(id);
+          return t && `${t.title} ${t.artist} ${t.role || ""}`.toLowerCase().includes(qTerm);
+        });
+      }
+      qIds = qIds.slice(0, 15);
       if (!qIds.length) {
-        this.el.remoteQueueList.innerHTML = `<p class="remote-q-empty">Último tema del bloque en curso.</p>`;
+        this.el.remoteQueueList.innerHTML = `<p class="remote-q-empty">${qTerm ? "Sin coincidencias en este bloque." : "Último tema del bloque en curso."}</p>`;
       } else {
+        const origQueue = Array.isArray(st.queue) ? st.queue : [];
         this.el.remoteQueueList.innerHTML = qIds
-          .map((id, i) => {
+          .map((id) => {
             const qt = dj?.trackById?.get(id);
             if (!qt) return "";
+            const isNext = origQueue[0] === id;
             return `
               <div class="remote-q-row">
                 <div class="remote-q-meta">
-                  <strong>${i === 0 ? "Sigue · " : ""}${escapeHtml(qt.title)}</strong>
+                  <strong>${isNext ? "Sigue · " : ""}${escapeHtml(qt.title)}</strong>
                   <span>${escapeHtml(qt.artist || "—")}</span>
                 </div>
                 <div class="remote-q-acts">
-                  ${i > 0 ? `<button type="button" class="tool-chip" data-r-promote="${escapeHtml(qt.id)}">Siguiente</button>` : ""}
+                  ${!isNext ? `<button type="button" class="tool-chip" data-r-promote="${escapeHtml(qt.id)}">Siguiente</button>` : ""}
                   <button type="button" class="tool-chip is-play" data-r-play="${escapeHtml(qt.id)}">Sonar</button>
                 </div>
               </div>`;
