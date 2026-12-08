@@ -1,4 +1,4 @@
-import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=41";
+import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=44";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 const STORAGE_PLAYED_B4_KEY = "enp1_played_b4_v1";
@@ -929,7 +929,7 @@ export class DJController {
     }
   }
 
-  async mixNow() {
+  async mixNow({ phraseAligned = false } = {}) {
     if (this.isMixingNow) return;
 
     if (this.interludeReady) {
@@ -942,6 +942,7 @@ export class DJController {
       return;
     }
     if (curProg && curProg.phase === "pending") {
+      if (phraseAligned && this.engine.transition?.manualPhraseAligned) return;
       this.engine.cancelTransitionTimers();
       this.transitionScheduledKey = null;
     }
@@ -1016,9 +1017,13 @@ export class DJController {
       this.transitionScheduledKey = nextTrack.id;
       const tr = this.engine.scheduleTransition(outDeck, inDeck, trCfg, this.fxMode, {
         immediate: true,
+        phraseAligned,
         outEndOverride: this.getSegmentEnd(outDeck.track, trCfg),
         inSegment: inSeg,
       });
+      if (tr && this.engine.transition) {
+        this.engine.transition.manualPhraseAligned = phraseAligned;
+      }
       if (!tr) {
         await this.selectTrack(nextTrack, { autoPlay: true, fromGesture: true, resetQueue: false });
       }
@@ -1414,7 +1419,7 @@ export class DJController {
       } else {
         this.preloadNext(nextTrack);
         if (timeToTs <= 1.2) {
-          this.mixNow();
+          this.mixNow({ phraseAligned: true });
         }
       }
     }

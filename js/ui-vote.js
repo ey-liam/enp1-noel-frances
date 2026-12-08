@@ -1,4 +1,4 @@
-import { escapeHtml } from "./ui-practice.js?v=41";
+import { escapeHtml } from "./ui-practice.js?v=44";
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 22;
 
@@ -12,12 +12,52 @@ export class VoteUI {
       grid: document.getElementById("vote-grid"),
       status: document.getElementById("vote-audience-status"),
       btnChooseNow: document.getElementById("btn-vote-now"),
+      btnClose: document.getElementById("btn-vote-close"),
+      btnSongbook: document.getElementById("sb-btn-vote"),
+      btnFullscreen: document.getElementById("fs-btn-vote"),
     };
+
+    this._dismissedRound = "";
+    this._launcherSig = "";
 
     this.el.btnChooseNow?.addEventListener("click", () => {
       if (this.app.sync?.role === "audience") return;
       this.app.dj.resolveVote(true);
     });
+
+    this.el.btnClose?.addEventListener("click", () => {
+      const dj = this.app.dj;
+      this._dismissedRound = dj?.voteRoundId || "current";
+      this.el.modal?.classList.add("hidden");
+      this.syncLaunchers();
+    });
+
+    [this.el.btnSongbook, this.el.btnFullscreen].forEach((btn) => {
+      btn?.addEventListener("click", () => this.show());
+    });
+  }
+
+  show() {
+    const isAudience = this.app.sync?.role === "audience";
+    const on = isAudience
+      ? Boolean(this.app.sync?.remoteState?.voteOpen)
+      : Boolean(this.app.dj?.voteOpen);
+    if (!on) return;
+    this._dismissedRound = "";
+    this.render();
+    this.el.modal?.classList.remove("hidden");
+  }
+
+  syncLaunchers() {
+    const on = Boolean(
+      this.app.dj?.voteOpen ||
+        (this.app.sync?.role === "audience" && this.app.sync?.remoteState?.voteOpen)
+    );
+    const sig = on ? "1" : "0";
+    if (sig === this._launcherSig) return;
+    this._launcherSig = sig;
+    this.el.btnSongbook?.classList.toggle("hidden", !on);
+    this.el.btnFullscreen?.classList.toggle("hidden", !on);
   }
 
   setTimer(remaining, total) {
@@ -38,7 +78,10 @@ export class VoteUI {
 
     const dj = this.app.dj;
     const isOpen = Boolean(dj.voteOpen && dj.voteCandidates.length);
-    this.el.modal?.classList.toggle("hidden", !isOpen);
+    if (!dj.voteOpen) this._dismissedRound = "";
+    const dismissed = Boolean(isOpen && this._dismissedRound && this._dismissedRound === dj.voteRoundId);
+    this.syncLaunchers();
+    this.el.modal?.classList.toggle("hidden", !isOpen || dismissed);
     this.el.modal?.classList.remove("is-audience");
     this.el.btnChooseNow?.classList.toggle("hidden", !isOpen);
     this.el.status?.classList.toggle("hidden", !isOpen);
@@ -70,7 +113,10 @@ export class VoteUI {
     const roundId = state?.voteRoundId || "";
     const candidates = Array.isArray(state?.voteCandidates) ? state.voteCandidates : [];
     const isOpen = this.app.sync?.role === "audience" && Boolean(state?.voteOpen && roundId && candidates.length);
-    this.el.modal?.classList.toggle("hidden", !isOpen);
+    if (!state?.voteOpen) this._dismissedRound = "";
+    const dismissed = Boolean(isOpen && this._dismissedRound && this._dismissedRound === roundId);
+    this.syncLaunchers();
+    this.el.modal?.classList.toggle("hidden", !isOpen || dismissed);
     this.el.modal?.classList.toggle("is-audience", isOpen);
     this.el.btnChooseNow?.classList.add("hidden");
     this.el.status?.classList.toggle("hidden", !isOpen);
@@ -142,7 +188,7 @@ export class VoteUI {
       btn.setAttribute("aria-pressed", track.id === lockedTrackId ? "true" : "false");
       btn.innerHTML = `
         ${entry.recommended ? '<span class="vote-rec-badge">★ Recomendada</span>' : ""}
-        <img src="./${escapeHtml(track.cover || "assets/icons/icon-512.png?v=41")}" alt="" loading="lazy" />
+        <img src="./${escapeHtml(track.cover || "assets/icons/icon-512.png?v=44")}" alt="" loading="lazy" />
         <div class="vote-card-info">
           <span class="vote-compat">${escapeHtml(entry.label || "")}</span>
           <strong>${escapeHtml(track.title || "Canción")}</strong>

@@ -1,6 +1,6 @@
 # Noël ENP 1 · Festival Navideño
 
-Reproductor web/PWA y cabina local para ensayos, presentación en vivo y lectura sincronizada de letras del Festival Navideño de Francés de la ENP 1. La fuente local está en **v40**; la revisión en línea confirmó que GitHub Pages aún entrega v36 y el Worker su formato anterior. Sigue [ONLINE_HANDOFF.md](ONLINE_HANDOFF.md) para publicar y resolver la conexión del control remoto.
+Reproductor web/PWA y cabina local para ensayos, presentación en vivo y lectura sincronizada de letras del Festival Navideño de Francés de la ENP 1. La fuente local está en **v44**; la última revisión en línea registrada encontró GitHub Pages en v36 y el Worker con un formato de salud anterior. Sigue [ONLINE_HANDOFF.md](ONLINE_HANDOFF.md) para que Antigravity u OpenCode publiquen y prueben el control remoto.
 
 ## Modos
 
@@ -11,6 +11,11 @@ Reproductor web/PWA y cabina local para ensayos, presentación en vivo y lectura
 - **Público conectado:** vista ligera para teléfono que cambia automáticamente con la canción del escenario. Muestra letra, fonética, siguiente tema y avance; no reproduce ni controla audio.
 - **Votación del Bloque 4:** al abrirse, el público recibe hasta seis opciones y cada dispositivo puede registrar un voto. La cabina recibe los conteos y pone en primer lugar la canción ganadora.
 - **Cabina local:** reproductor offline con archivos Hi‑Fi desde el disco y sincronización de letras por Wi‑Fi local.
+- **Móvil y rendimiento:** en Android la interfaz usa un modo plano sin animaciones, filtros ni capas costosas; en iOS se aligeran los efectos más pesados. La letra del Cancionero se desplaza con el dedo y sigue la canción automáticamente, con la leyenda “Hecho por Liam Durán del 508”.
+- **Mezcla a petición:** desde la cabina o el control remoto, **Mezclar** prepara la siguiente pista y espera al siguiente inicio de frase musical para hacer la transición; no corta al tocar el botón.
+- **Actualizaciones estables:** la aplicación puede preparar una versión en segundo plano sin interrumpir el ensayo. El cambio y la recarga solo ocurren al pulsar **Actualizar**; las preferencias y letras guardadas se conservan.
+- **Conexión al abrir:** cada apertura del sitio lleva directo a la pantalla de conexión con la cabina. Usa `?connect=0` para omitirla o `?sync=SALA` para entrar directo a una sala.
+- **Votación visible:** cuando la cabina abre la votación del Bloque 4, el botón **Votar** aparece tanto en el Cancionero como en pantalla completa.
 
 ## Salas para el evento
 

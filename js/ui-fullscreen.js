@@ -1,9 +1,9 @@
-import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=41";
-import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=41";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=41";
-import { createFullscreenSnow } from "./snow.js?v=41";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=41";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=41";
+import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=44";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=44";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=44";
+import { createFullscreenSnow } from "./snow.js?v=44";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=44";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=44";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 const STORAGE_FS_WAVE_SCALE_KEY = "enp1_noel_fs_wave_scale_v1";
@@ -113,6 +113,7 @@ export class FullscreenUI {
       pauseCountdown: document.getElementById("fs-pause-countdown"),
       lyricsScroll: document.getElementById("fs-lyrics-scroll"),
       syncFollow: document.getElementById("fs-sync-follow"),
+      attribution: document.getElementById("fs-attribution"),
       midiRollWrap: document.getElementById("fs-midi-roll-wrap"),
       midiRollLegend: document.getElementById("fs-midi-roll-legend"),
       midiRollCue: document.getElementById("fs-midi-roll-cue"),
@@ -162,6 +163,7 @@ export class FullscreenUI {
     });
 
     this.fsSnow = createFullscreenSnow(this.el.snowCanvas, () => this.getSnowAudioState());
+    if (isAndroidDevice) this.fsSnowMode = "off";
     this.fsSnow.setMode(this.fsSnowMode);
     this.syncSnowButtons();
 
@@ -246,7 +248,7 @@ export class FullscreenUI {
       this.bumpIdle();
       this.customSong = null;
       this.app.engine.ensureContext(true);
-      this.app.dj.mixNow();
+      this.app.dj.mixNow({ phraseAligned: true });
     });
 
     this.el.btnMixes.addEventListener("click", () => {
@@ -548,7 +550,7 @@ export class FullscreenUI {
     await this.syncWithTrack(preloadedLyrics);
     this.app.refreshVolumeUI?.();
     this.syncSnowButtons();
-    if (this.fsSnowMode !== "off") {
+    if (this.fsSnowMode !== "off" && !isAndroidDevice) {
       this.fsSnow?.start();
     }
     this.bumpIdle();
@@ -1327,7 +1329,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=41`);
+          const resp = await fetch(`./${song.lrc}?v=44`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.trackId !== song.id || this.displayedSong()?.id !== song.id) return;
@@ -1353,7 +1355,7 @@ export class FullscreenUI {
     if (wrap.dataset.trackId === song.id) return;
 
     wrap.dataset.trackId = song.id;
-    const cover = song.cover || "assets/icons/icon-512.png?v=41";
+    const cover = song.cover || "assets/icons/icon-512.png?v=44";
     wrap.innerHTML = `
       <span class="vinyl-particle vinyl-particle-a"></span><span class="vinyl-particle vinyl-particle-b"></span>
       <span class="vinyl-particle vinyl-particle-c"></span><span class="vinyl-particle vinyl-particle-d"></span>
@@ -1791,6 +1793,7 @@ export class FullscreenUI {
     const effPos = followSync ? this.app.sync.getInterpolatedPosition() : posSec;
     const sameTrack = localMatch || followSync;
     const isPlaying = localPlaying || Boolean(followSync && this.app.sync.remoteState?.isPlaying);
+    this.el.attribution?.classList.toggle("hidden", !(sameTrack && isPlaying));
     this.el.vinylOverlay?.classList.toggle("is-spinning", isPlaying);
     this.syncAudienceNext();
 

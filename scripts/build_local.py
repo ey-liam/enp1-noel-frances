@@ -79,6 +79,7 @@ SYNC_ALLOWED_CMDS = {
     "mixNow",
     "seek",
     "seekDelta",
+    "restartSong",
     "setMasterVolume",
     "toggleMasterMute",
     "setStemGain",

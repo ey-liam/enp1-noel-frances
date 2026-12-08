@@ -1,7 +1,7 @@
-import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=41";
-import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=41";
-import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=41";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=41";
+import { loadSimpleStorage, saveSimpleStorage } from "./engine.js?v=44";
+import { buildLyricsFragment, parseLrc, updateLyricsView } from "./lyrics.js?v=44";
+import { buildInterludePlanMap, getInterludeKicker, renderStructuredProgram } from "./program-view.js?v=44";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=44";
 
 const STORAGE_SB_TRANSLATE_KEY = "enp1_noel_sb_translate_v1";
 
@@ -18,6 +18,10 @@ export class SongbookUI {
     this.showTranslation = loadSimpleStorage(STORAGE_SB_TRANSLATE_KEY) === "1";
     this.showAdaptation = false;
     this._listSig = "";
+    this.manualScrollUntil = 0;
+    this._followTrackId = null;
+    this._following = false;
+    this._lastPageFollowIdx = -1;
 
     this.el = {
       root: document.getElementById("view-songbook"),
@@ -43,6 +47,7 @@ export class SongbookUI {
       storyKicker: document.getElementById("sb-story-kicker"),
       storySummary: document.getElementById("sb-story-summary"),
       btnStoryMore: document.getElementById("sb-btn-story-more"),
+      adaptation: document.getElementById("sb-adaptation-wrap"),
       reader: document.getElementById("sb-lyrics-scroll"),
       followBar: document.getElementById("sb-follow-bar"),
       followNext: document.getElementById("sb-follow-next"),
@@ -51,7 +56,16 @@ export class SongbookUI {
       followCurrent: document.getElementById("sb-follow-current"),
       followDuration: document.getElementById("sb-follow-duration"),
       platformLinks: document.getElementById("sb-platform-links"),
+      btnVote: document.getElementById("sb-btn-vote"),
+      attribution: document.getElementById("sb-attribution"),
+      btnRefollow: document.getElementById("sb-refollow"),
     };
+
+    // El aviso de autoría se ancla al viewport: sacarlo del panel evita que
+    // los filtros/transformaciones del lector lo recorten o lo oculten.
+    if (this.el.attribution?.parentElement !== document.body) {
+      document.body.appendChild(this.el.attribution);
+    }
 
     this.wire();
   }
@@ -139,6 +153,23 @@ export class SongbookUI {
         this.app.openStoryModal?.(this.selectedTrack);
       }
     });
+
+    this.el.btnVote?.addEventListener("click", () => {
+      this.app.voteUI?.show?.();
+    });
+
+    const markManual = () => {
+      this.manualScrollUntil = Date.now() + 4500;
+      this.el.btnRefollow?.classList.remove("hidden");
+    };
+    this.el.reader?.addEventListener("wheel", markManual, { passive: true });
+    this.el.reader?.addEventListener("touchmove", markManual, { passive: true });
+    this.el.btnRefollow?.addEventListener("click", () => {
+      this.manualScrollUntil = 0;
+      this.el.btnRefollow?.classList.add("hidden");
+      this._lastPageFollowIdx = -1;
+      this.tick(this.app.currentPosition(), true);
+    });
   }
 
   setMobileTab(tab) {
@@ -221,6 +252,12 @@ export class SongbookUI {
   async openTrack(track, { fromUserClick = false } = {}) {
     if (!track) return;
     this.selectedTrack = track;
+    this.el.adaptation?.classList.add("hidden");
+    this.el.adaptation?.replaceChildren();
+    this.manualScrollUntil = 0;
+    this._followTrackId = null;
+    this._lastPageFollowIdx = -1;
+    this.el.btnRefollow?.classList.add("hidden");
     if (this.app.sync?.role === "audience") {
       this.setMobileTab("reader");
     } else if (fromUserClick && window.innerWidth <= 900) {
@@ -277,24 +314,43 @@ export class SongbookUI {
           <p><strong>${escapeHtml(track.title)}</strong></p>
           <p>${track.kind === "interlude" ? "Intermedio musical entre bloques." : "Pieza instrumental sin letra."}</p>
         </div>`;
+      this.focusLyricsOnMobile();
       return;
     }
 
     this.el.reader.innerHTML = `<div class="lyrics-empty">...</div>`;
+    this.focusLyricsOnMobile();
     try {
-      const resp = await fetch(`./${track.lrc}?v=41`);
+      const resp = await fetch(`./${track.lrc}?v=44`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const raw = await resp.text();
       if (this.selectedTrack?.id !== track.id) return;
       this.lyrics = parseLrc(raw);
       this.renderReaderContent();
+      this.focusLyricsOnMobile();
     } catch {
       this.el.reader.innerHTML = `<div class="lyrics-empty">No se pudo cargar la letra.</div>`;
     }
   }
 
+  focusLyricsOnMobile() {
+    if (window.innerWidth > 900 || this.app.sync?.role === "audience") return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = this.el.reader;
+        if (!el || !el.offsetParent) return;
+        const top = window.scrollY + el.getBoundingClientRect().top - 8;
+        if (Math.abs(window.scrollY - top) > 16) {
+          window.scrollTo({ top, behavior: "auto" });
+        }
+      });
+    });
+  }
+
   renderReaderContent() {
     if (!this.selectedTrack) return;
+    this.el.adaptation?.classList.add("hidden");
+    this.el.adaptation?.replaceChildren();
     this.el.btnPhonetics.setAttribute("aria-pressed", this.app.showPhonetics ? "true" : "false");
     const transEntry = this.app.translations?.[this.selectedTrack.id] || null;
     const hasTrans = Boolean(transEntry);
@@ -367,7 +423,10 @@ export class SongbookUI {
         this.showAdaptation = false;
         this.renderReaderContent();
       });
-      this.el.reader.appendChild(card);
+      if (this.el.adaptation) {
+        this.el.adaptation.appendChild(card);
+        this.el.adaptation.classList.remove("hidden");
+      }
     }
 
     this.el.reader.appendChild(frag);
@@ -440,7 +499,13 @@ export class SongbookUI {
       if (this.el.followProgressFill) this.el.followProgressFill.style.width = `${pct}%`;
       this.el.followProgress?.setAttribute("aria-valuenow", String(Math.round(pct)));
     }
-    if (!this.selectedTrack || !this.lyrics.length) return;
+
+    this.app.voteUI?.syncLaunchers?.();
+
+    if (!this.selectedTrack || !this.lyrics.length) {
+      this.setFollowState(false);
+      return;
+    }
     const localMatch = this.app.dj.currentTrack?.id === this.selectedTrack.id;
     const localPlaying = Boolean(localMatch && this.app.engine.activeDeck?.isPlaying);
     const followSync = Boolean(
@@ -451,6 +516,7 @@ export class SongbookUI {
     const sameTrack = localMatch || followSync;
 
     if (!sameTrack || (!isPlaying && activePos <= 0)) {
+      this.setFollowState(false);
       if (this.activeIdx !== -1) {
         this.activeIdx = -1;
         this.renderReaderContent();
@@ -460,12 +526,51 @@ export class SongbookUI {
       return;
     }
 
+    if (this._followTrackId !== this.selectedTrack.id) {
+      this._followTrackId = this.selectedTrack.id;
+      this.manualScrollUntil = 0;
+      this._lastPageFollowIdx = -1;
+      forceScroll = true;
+    }
+
+    const followOn = isPlaying && Date.now() > this.manualScrollUntil;
+    this.setFollowState(isPlaying);
+    this.el.btnRefollow?.classList.toggle("hidden", !(isPlaying && !followOn));
+
     const offset = this.app.offsetBySong[this.selectedTrack.id] || 0;
     this.activeIdx = updateLyricsView(this.el.reader, this.lyrics, activePos + offset, {
       isPlaying,
       forceScroll,
+      manualScrollUntil: this.manualScrollUntil,
       prevActiveIdx: this.activeIdx,
       centerRatio: 0.38,
     });
+
+    if (followOn) this.followPageScroll(this.activeIdx, forceScroll);
+  }
+
+  setFollowState(on) {
+    this._following = on;
+    document.body.classList.toggle("lyrics-following", on);
+    this.el.attribution?.classList.toggle("hidden", !on);
+  }
+
+  followPageScroll(idx, force = false) {
+    const reader = this.el.reader;
+    if (!reader || idx < 0) return;
+    // Si el lector tiene su propio scroll interno, updateLyricsView ya lo movió.
+    if (reader.scrollHeight - reader.clientHeight > 8) return;
+    if (!force && this._lastPageFollowIdx === idx) return;
+    const node = reader.children[idx];
+    if (!node) return;
+    this._lastPageFollowIdx = idx;
+    const rect = node.getBoundingClientRect();
+    const target = Math.max(
+      0,
+      window.scrollY + rect.top - window.innerHeight * 0.38 + rect.height * 0.5
+    );
+    if (Math.abs(window.scrollY - target) > 8) {
+      window.scrollTo({ top: target, behavior: "auto" });
+    }
   }
 }

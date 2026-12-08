@@ -1,6 +1,6 @@
 # Noël ENP 1 · Guía de mantenimiento
 
-Guía principal para futuras IAs y personas que editen este proyecto. Actualizada el 6 de diciembre de 2026. El estado y los cambios recientes están en [CHANGELOG.md](CHANGELOG.md); las instrucciones paso a paso para editar repertorio están en [ANTIGRAVITY.md](ANTIGRAVITY.md).
+Guía principal para futuras IAs y personas que editen este proyecto. Actualizada el 7 de diciembre de 2026. El estado y los cambios recientes están en [CHANGELOG.md](CHANGELOG.md); las instrucciones paso a paso para editar repertorio están en [ANTIGRAVITY.md](ANTIGRAVITY.md).
 
 ## Fuente y salidas
 
@@ -24,12 +24,16 @@ Guía principal para futuras IAs y personas que editen este proyecto. Actualizad
 
 ## Estado de la aplicación
 
-- La fuente está en **v40**: 7 bloques, 45 canciones y 5 intermedios web. La cabina local añade sus audios y 13 intermedios.
+- La fuente está en **v44**: 7 bloques, 134 pistas de audio y 5 intermedios web. La cabina local añade sus audios y 13 intermedios.
 - Cancionero: búsqueda, filtros, fonética, traducción cuando existe, versión en español solo cuando hay material, historia de canciones y enlaces de búsqueda a Spotify, Apple Music y YouTube.
 - Ensayo: stems con volumen individual, velocidad, metrónomo, bucle A–B y guía MIDI donde está habilitada.
 - En vivo: mezclas automáticas solo en Bloques 4 y 6. Las canciones vocales de los demás bloques se reproducen completas y sin mezcla. No hay intermedio programado entre Bloques 2 y 3.
 - Pantalla completa: letra sincronizada, fonética, formas de onda superpuestas en el mismo eje y cabezal temporal, MIDI opcional, nieve y vinilo independiente de la portada. Las ondas no conectan audio ni cambian lo que suena; funcionan también con una sola pista.
 - Móvil: mantener scroll táctil vertical. Evitar capas o gestos que bloqueen el desplazamiento en Android/iOS. La PWA no debe descargar ni cachear el audio completo.
+- Actualizaciones de la PWA: se pueden buscar y descargar en segundo plano, pero nunca se debe activar una versión ni recargar la página automáticamente. La activación y recarga ocurren solo cuando se pulsa **Actualizar**. No borrar cachés, cookies ni preferencias guardadas al abrir el sitio.
+- Rendimiento móvil: Android recibe `html.is-android` con un bloque final en `styles.css` que apaga animaciones, transiciones, sombras, máscaras y filtros, oculta nieve/vinilo decorativo y fuerza `scroll-behavior: auto`. El motor de nieve no se inicia en Android. iOS conserva la nieve reducida y el vinilo grande estático, sin partículas alrededor ni giro. No añadir efectos nuevos que dependan de esas propiedades sin revisar ambos bloques.
+- Cancionero normal: la letra vive en `#sb-lyrics-scroll`, con altura de lectura explícita y scroll táctil vertical en móvil (`.sb-lyrics-scroll` + reglas `data-sb-mobile="reader"`). La tarjeta de versión en español vive en `#sb-adaptation-wrap`, fuera del contenedor cuyos hijos indexa `updateLyricsView`; no moverla dentro de la lista de versos. `SongbookUI.tick()` sigue la canción automáticamente y los gestos marcan `manualScrollUntil` para respetar el desplazamiento manual.
+- Atribución: en modo seguimiento se muestra “Hecho por Liam Durán del 508” en `#sb-attribution` y `#fs-attribution`; no quitar esos nodos ni su alternancia desde `setFollowState()`.
 
 ## Sincronización entre cabina y público
 
@@ -37,7 +41,8 @@ Guía principal para futuras IAs y personas que editen este proyecto. Actualizad
 - La cabina solicita la clave de control al iniciar. Nunca la escribas en archivos, HTML, documentación, `localStorage`, `sessionStorage`, logs ni capturas. En web debe existir como secreto `SYNC_ADMIN_CODE` en Cloudflare; en cabina local se ingresa en el diálogo oculto de la ventana del servidor o se proporciona con `NOEL_SYNC_CONTROL_CODE`.
 - El navegador no recibe la clave al crear una sala. El Worker conserva una huella con sal; el teléfono de control la conserva solo en memoria mientras controla la cabina.
 - Público conectado: solo Cancionero y letra en vivo, fonética encendida, nombre del siguiente tema y avance de tiempo. No inicia ni escucha audio, no pausa, busca, salta versos o canciones, no cambia mezcla/FX/volumen/pistas y no ve espectros. En pantalla completa conserva avance informativo y tamaño de letra.
-- La consola remota controla el volumen general y la reproducción; solo muestra controles por pista cuando la canción tiene stems separados. Para canciones de una sola pista se usa el volumen general.
+- La consola remota controla el volumen general y la reproducción, e incluye reinicio de la canción (`restartSong`); solo muestra controles por pista cuando la canción tiene stems separados. **Mezclar** solicita desde tablet o PC una transición alineada al siguiente inicio de frase musical de cuatro compases. Si ya hay una mezcla manual por frase pendiente, otro toque no la duplica; si estaba pendiente el cambio automático del final, la petición manual lo reemplaza por el siguiente punto musical. Todo comando nuevo debe agregarse a `ALLOWED_CMDS` del Worker y a `SYNC_ALLOWED_CMDS` de `scripts/build_local.py`.
+- Al abrir el sitio se muestra la conexión con la cabina (`audience` por defecto). `?connect=0` la omite y `?sync=SALA` entra directo. Las votaciones del Bloque 4 se abren con el botón **Votar** del Cancionero y de pantalla completa, además del modal automático del público. Para canciones de una sola pista se usa el volumen general.
 - En Bloque 4, si la cabina abre una votación, el público puede elegir una de hasta seis canciones. El servidor acepta un voto por dispositivo y la cabina recibe los conteos antes de resolver al ganador.
 - El código de sala es público y no sirve como clave de control. Un solo anfitrión a la vez reemplaza la sala activa al volver a iniciarla.
 - La sala en nube requiere desplegar `cloudflare-worker/sync-worker.js` y el secreto de Cloudflare. Las acciones en línea quedan asignadas a Antigravity u OpenCode y siguen [ONLINE_HANDOFF.md](ONLINE_HANDOFF.md); la guía técnica del Worker está en [cloudflare-worker/README.md](cloudflare-worker/README.md).
@@ -52,7 +57,7 @@ Guía principal para futuras IAs y personas que editen este proyecto. Actualizad
 
 ## Versionado y edición
 
-- Para cada versión, actualiza juntos `data/catalog.json`, `APP_BUILD`, el nombre de caché de `sw.js`, parámetros `?v=`, claves de recarga en `index.html`/`js/main.js` y el manifiesto si aplica.
+- Para cada versión, actualiza juntos `data/catalog.json`, `APP_BUILD`, el nombre de caché de `sw.js`, parámetros `?v=` y el manifiesto si aplica. Las recargas automáticas o el borrado de preferencias al abrir están prohibidos; prueba el flujo con el botón **Actualizar**.
 - No cambies identificadores o constantes que solo contienen dígitos al actualizar una versión; `LOG10_INV20` es una constante matemática, no una versión.
 - Tras cambios en el sitio, usa `python scripts/audit_site.py`. Si la tarea incluye cabina local, corre `python scripts/build_local.py` desde el origen y revisa la salida `LOCAL CABIN READY`.
 - No asegures que un equipo fue probado si solo se revisó el código. Prueba Android/iOS cuando los cambios afectan gestos, fullscreen, Web Audio o PWA.

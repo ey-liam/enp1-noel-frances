@@ -3735,10 +3735,31 @@ body.has-mini-player .app-shell {
   #view-songbook[data-sb-mobile="list"] .sb-reader { display: none; }
   #view-songbook[data-sb-mobile="list"] .sb-sidebar { display: flex; min-height: 60dvh; }
   #view-songbook[data-sb-mobile="reader"] .sb-sidebar { display: none; }
-  #view-songbook[data-sb-mobile="reader"] .sb-reader { display: flex; min-height: 62dvh; }
+  #view-songbook[data-sb-mobile="reader"] .sb-reader {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 62dvh;
+  }
   #view-songbook[data-sb-mobile="reader"] #sb-btn-back-list { display: inline-flex; }
   .sb-list { max-height: none; }
   .sb-lyrics-scroll { min-height: 52dvh; max-height: none; }
+  /* Lector tactil: caja propia con scroll vertical para seguir la letra */
+  #view-songbook[data-sb-mobile="reader"] .sb-lyrics-scroll {
+    flex: 0 0 auto;
+    height: clamp(180px, calc(100dvh - 210px - var(--safe-top) - var(--safe-bottom)), 620px);
+    min-height: 180px;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y pinch-zoom;
+  }
+  body.has-mini-player #view-songbook[data-sb-mobile="reader"] .sb-lyrics-scroll {
+    height: clamp(160px, calc(100dvh - 296px - var(--safe-top) - var(--safe-bottom)), 480px);
+    min-height: 160px;
+  }
+  .sb-attribution { text-align: left; }
 
   /* Ensayo 3-tab integrated mobile flow */
   .studio-layout {
@@ -7616,6 +7637,83 @@ body.has-fullscreen .toast {
   }
 }
 
+/* ==================== SEGUIR LETRA - ATRIBUCION Y VOTACION ==================== */
+.sb-attribution {
+  margin: 0;
+  padding: 2px 2px 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(28, 62, 100, 0.62);
+  text-align: right;
+}
+
+body.lyrics-following .sb-attribution {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  margin: 0;
+  padding: 3px 10px 4px;
+  border-radius: 999px;
+  background: rgba(7, 24, 46, 0.58);
+  color: #eaf6ff;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.sb-refollow {
+  position: sticky;
+  bottom: 12px;
+  align-self: center;
+  margin: 0 auto 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(180deg, #2f86d8, #1d5fae);
+  box-shadow: 0 6px 16px rgba(12, 48, 88, 0.28);
+  z-index: 6;
+}
+
+.sb-vote-btn {
+  color: #06233f;
+  background: linear-gradient(180deg, #ffe27a, #f6c644);
+  border: 1px solid rgba(150, 108, 12, 0.32);
+}
+
+.fs-attribution {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 88px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: rgba(222, 242, 255, 0.52);
+  pointer-events: none;
+  z-index: 6;
+  white-space: nowrap;
+}
+
+.fs-vote-pill {
+  color: #06233f !important;
+  background: linear-gradient(180deg, #ffe27a, #f6c644) !important;
+  border-color: rgba(150, 108, 12, 0.4) !important;
+  font-weight: 800;
+}
+
+.vote-footer {
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.vote-backdrop.is-audience #btn-vote-close { display: none; }
+
 /* ==================== OPTIMIZACION EXCLUSIVA ANDROID ==================== */
 html.is-android .ambient-bg {
   animation: none !important;
@@ -9559,14 +9657,20 @@ body.audience-follow-mode .sb-reader-lead { min-width: 0; flex: 1 1 210px; }
 body.audience-follow-mode .sb-reader-actions { width: 100%; justify-content: space-between; }
 body.audience-follow-mode .sb-lyrics-scroll {
   flex: 1 1 auto;
-  max-height: none;
-  min-height: 60vh;
-  overflow: visible;
-  overscroll-behavior: auto;
-  touch-action: auto;
+  max-height: calc(100dvh - 200px - var(--safe-top) - var(--safe-bottom));
+  min-height: 48vh;
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 14px 4px 28px;
   -webkit-mask-image: none;
   mask-image: none;
+}
+
+body.audience-follow-mode.lyrics-following .sb-attribution {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 56px);
 }
 
 body.audience-follow-mode #sb-follow-bar { position: sticky; z-index: 7; bottom: 0; }
@@ -9634,7 +9738,7 @@ body.audience-follow-mode .fs-controls { padding-bottom: max(10px, env(safe-area
   body.audience-follow-mode .sb-reader-title h2 { font-size: clamp(1.1rem, 5vw, 1.5rem); overflow-wrap: anywhere; }
   body.audience-follow-mode .sb-platform-links { display: none !important; }
   .live-hero.is-dance-showcase .live-meta h2 { font-size: clamp(1.1rem, 4.6vw, 1.45rem); }
-  body.audience-follow-mode .sb-lyrics-scroll { min-height: 62vh; }
+  body.audience-follow-mode .sb-lyrics-scroll { min-height: 46vh; }
   body.audience-follow-mode .fs-overlay .fs-seek-wrap { padding-bottom: env(safe-area-inset-bottom); }
 }
 
@@ -9720,6 +9824,7 @@ body.audience-follow-mode .fs-controls { padding-bottom: max(10px, env(safe-area
 .remote-master-row input[type="range"],
 .remote-stem-range,
 .remote-seek-slider { touch-action: pan-x; min-height: 30px; }
+.remote-mix-hint { margin: 6px 2px 10px; color: var(--text-muted); font-size: 0.72rem; line-height: 1.35; }
 
 @media (max-width: 640px) {
   .fs-overlay:not(.has-spectrum-active) .fs-vinyl-overlay {
@@ -9738,4 +9843,138 @@ body.audience-follow-mode .fs-controls { padding-bottom: max(10px, env(safe-area
   .vote-card { padding: 8px; gap: 6px; }
   .remote-stem-row { grid-template-columns: minmax(84px, 34%) minmax(72px, 1fr) 38px; gap: 6px; }
   .remote-stem-lbl { font-size: 0.73rem; line-height: 1.2; }
+}
+
+/* =====================================================================
+   MODO RÁPIDO MÓVIL (v44) · Android plano sin efectos · iOS aligerado
+   ===================================================================== */
+
+/* --- Android: se apagan animaciones, filtros y capas costosas --- */
+html.is-android {
+  --ease-spring: linear;
+}
+
+html.is-android *,
+html.is-android *::before,
+html.is-android *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  scroll-behavior: auto !important;
+}
+
+html.is-android .snow-canvas,
+html.is-android #fs-snow-canvas {
+  display: none !important;
+}
+
+html.is-android .fs-snow-seg { display: none !important; }
+
+html.is-android .ambient-bg,
+html.is-android .frost-ribbon,
+html.is-android .brand-sparkle,
+html.is-android .cover-aura::before,
+html.is-android .cover-aura::after,
+html.is-android .vinyl-glow,
+html.is-android .fs-vinyl-overlay,
+html.is-android .app-vinyl .vinyl-disc,
+html.is-android .app-vinyl::after {
+  display: none !important;
+}
+
+html.is-android .lyrics-scroll,
+html.is-android .sb-lyrics-scroll,
+html.is-android .fs-lyrics-scroll,
+html.is-android .sb-list,
+html.is-android .playlist-scroll,
+html.is-android .live-queue-list,
+html.is-android .modal-body {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  contain: layout style;
+}
+
+html.is-android .fs-line.active,
+html.is-android .fs-line.active .lw.done,
+html.is-android .fs-line.active .lyric-phonetic,
+html.is-android .lw.done,
+html.is-android .brand-icon {
+  filter: none !important;
+}
+
+html.is-android .sb-item,
+html.is-android .track-row,
+html.is-android .queue-row,
+html.is-android .vote-card,
+html.is-android .panel,
+html.is-android .workspace-card {
+  border-radius: 10px;
+}
+
+html.is-android .fs-backdrop img {
+  display: none !important;
+}
+
+/* Momentum nativo y gestos verticales garantizados */
+html.is-android .lyrics-scroll,
+html.is-android .sb-lyrics-scroll,
+html.is-android .fs-lyrics-scroll {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* --- iOS: aligerar sin quitar el look --- */
+html.is-ios .ambient-bg {
+  animation: none !important;
+}
+
+html.is-ios .lyrics-scroll,
+html.is-ios .sb-lyrics-scroll,
+html.is-ios .fs-lyrics-scroll {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html.is-ios .fs-line.active .lw.done,
+html.is-ios .fs-line.active .lyric-phonetic {
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+html.is-ios .brand-sparkle,
+html.is-ios .cover-aura::before {
+  animation-duration: 6s;
+  animation-iteration-count: 1;
+}
+
+html.is-ios .fs-backdrop img {
+  filter: none !important;
+  opacity: 0.2;
+}
+
+html.is-ios .modal-backdrop,
+html.is-ios .modal-sheet,
+html.is-ios .fs-controls,
+html.is-ios .fs-top,
+html.is-ios .topbar,
+html.is-ios .sb-reader-top {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.is-ios .lyrics-scroll,
+html.is-ios .sb-lyrics-scroll,
+html.is-ios .fs-lyrics-scroll {
+  scroll-behavior: auto !important;
+}
+
+html.is-ios .fs-vinyl-overlay .vinyl-particle { display: none !important; }
+html.is-ios .fs-vinyl-overlay .fs-vinyl-disc {
+  animation: none !important;
+  animation-play-state: paused !important;
+  will-change: auto !important;
+  box-shadow: inset 0 0 0 2px rgba(226, 244, 255, 0.62) !important;
 }

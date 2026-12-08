@@ -2,7 +2,7 @@
 
 El Worker publica la sala fija `NOEL1` y valida la clave privada de cabina mediante el secreto `SYNC_ADMIN_CODE` de Cloudflare. No se incluye el valor de esa clave en este repositorio.
 
-El estado comprobado actualmente es v36 en línea y v40 en la fuente local; por eso la conexión de control puede fallar hasta publicar el sitio y el Worker actuales. Sigue [../ONLINE_HANDOFF.md](../ONLINE_HANDOFF.md) para la actualización coordinada y la prueba desde teléfono.
+La fuente local está en v44. La última revisión en línea registrada encontró v36 y un formato de salud anterior en el Worker; vuelve a comprobar el estado antes de publicar. Sigue [../ONLINE_HANDOFF.md](../ONLINE_HANDOFF.md) para la actualización coordinada y la prueba desde teléfono o tablet.
 
 ## Preparar o actualizar el Worker
 

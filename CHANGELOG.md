@@ -1,5 +1,46 @@
 # Registro de cambios
 
+## v44 — actualización manual y continuidad de sesión — 2026-12-07
+
+- Se eliminó la recarga automática que se ejecutaba al detectar una versión nueva o al cambiar el controlador del service worker. Las actualizaciones se pueden descargar en segundo plano; solo **Actualizar** activa la versión y recarga.
+- El arranque ya no borra cookies, cachés, modo elegido ni desfase de letra. El botón **Actualizar** tampoco borra preferencias ni desregistra todos los service workers: comprueba la versión, activa una versión pendiente por mensaje explícito y recarga porque la persona lo solicitó. En la cabina local solo recarga al pulsarlo y no registra un service worker.
+- El service worker deja de ejecutar `skipWaiting()` durante la instalación. Ahora solo acepta `SKIP_WAITING` cuando se pulsa el botón. Los cambios de versión se sincronizaron en `APP_BUILD`, catálogo, caché y recursos.
+- Se registró esta regla en `AGENTS.md`, README y las instrucciones para Antigravity/OpenCode. No se publicó la versión en línea.
+
+### Revisión v44
+
+- `python scripts/audit_site.py`: `[OK] build=v44`, caché `noel-enp1-v44`, catálogo 44, 134 pistas, 5 intermedios web y 7 bloques; sin referencias rotas.
+- `node --check` pasó para todos los módulos JavaScript, `sw.js` y el Worker; `git diff --check` terminó sin errores.
+- Revisión de sincronización: 131 archivos de letra y 6,998 líneas con tiempo; no se encontraron marcas de tiempo descendentes.
+- `python scripts/build_local.py`: cabina v44 lista, 134 pistas (116 en Bloque 4), 13 intermedios y audio Hi‑Fi verificado.
+- El caché inicial de letras/MIDI medido en el catálogo ocupa unos 394 KB; el audio no se agrega al caché de la PWA.
+- La publicación en línea queda para Antigravity/OpenCode. No se probó en teléfonos físicos.
+
+## v43 — desplazamiento estable y mezcla por frase musical — 2026-12-07
+
+- Se fijó una altura de lectura móvil para `#sb-lyrics-scroll`, con desplazamiento táctil vertical y zoom de dos dedos. La letra conserva seguimiento automático y pausa el auto-scroll mientras la persona desplaza manualmente.
+- Se separó la tarjeta de versión en español del contenedor que indexa las líneas sincronizadas. Esto evita que la tarjeta desplace los índices del verso activo y del auto-follow.
+- En Android, el modo plano ya no inicia el motor de nieve; iOS conserva el vinilo grande estático y reduce la nieve a 8 copos, 2 cristales, sin destellos y hasta 12 dibujos por segundo.
+- **Mezclar** desde PC, pantalla completa o control PIN ahora solicita el próximo inicio de frase de cuatro compases. Un toque repetido no duplica una mezcla manual pendiente; si estaba programado el cambio automático del final, la solicitud manual lo reemplaza por la siguiente frase. La consola remota explica la espera y confirma que recibió la solicitud.
+- Se actualizaron `APP_BUILD`, el catálogo, el service worker y las referencias de recursos a v43. Se corrigieron las instrucciones de publicación para Antigravity/OpenCode; la publicación en línea sigue pendiente de esa revisión.
+
+### Revisión v43
+
+- `python scripts/audit_site.py`: `[OK] build=v43`, caché `noel-enp1-v43`, catálogo 43, 134 pistas, 5 intermedios y 7 bloques; sin incidencias.
+- `node --check` pasó para los módulos JavaScript y el Worker; `git diff --check` no reportó errores de espacios.
+- El cálculo de mezcla se comprobó a 120 BPM: con la canción en 1 s, la mezcla por frase eligió 8 s frente a 2 s para el siguiente compás normal.
+- `python scripts/build_local.py` generó la cabina: 134 pistas (116 en Bloque 4), 13 intermedios y audio Hi‑Fi verificado. La salida incluye los cambios v43.
+- No se probó en teléfonos físicos. La comprobación de fluidez en Android/iOS reales y la publicación en línea siguen asignadas a la revisión del evento; ver [ONLINE_HANDOFF.md](ONLINE_HANDOFF.md).
+
+## v42 — Rendimiento móvil, letra táctil y conexión directa — 2026-12-07
+
+- Se añadió un modo rápido para móvil: en Android se desactivan animaciones, transiciones, sombras, desenfoques, máscaras y filtros, se ocultan la nieve y el vinilo decorativo, y se limita el ciclo de interfaz; en iOS se aligeran los efectos más pesados sin perder el diseño.
+- El Cancionero normal ya permite desplazar la letra con el dedo: `#sb-lyrics-scroll` es una caja con scroll propio en móvil, la página se posiciona sobre la letra al abrir una canción y el auto-follow respeta el desplazamiento manual con el botón **Seguir letra**.
+- En modo seguimiento se muestra la atribución “Hecho por Liam Durán del 508” en el Cancionero y en pantalla completa.
+- Cada apertura del sitio abre directamente la conexión con la cabina (pestaña público por defecto); `?connect=0` la omite y `?sync=SALA` mantiene el acceso directo.
+- La votación del Bloque 4 ahora tiene botones **Votar** en el Cancionero y en pantalla completa, con cierre y reapertura sin perder la ronda; el público también puede reabrir su boleta.
+- La consola remota con PIN incorpora **Inicio** para reiniciar la canción en la PC; `restartSong` quedó autorizado en el Worker y en la cabina local.
+
 ## v41 · FEST REWORK (Bloques 4 y 6), votación recomendada y control remoto completo · 2026-12-07
 
 - Se importaron 123 pistas curadas desde `FEST REWORK (FLAC comprimido)` a **Bloque 4 (116 temas)** y **Bloque 6 · Gran Cierre (10 himnos)** en formato AAC 320 kbps (`.m4a`) repartido entre los repositorios auxiliares `enp1-noel-frances-hifi` y `enp1-noel-frances-party` para respetar el límite de tamaño de GitHub Pages, conservando en la cabina local el montaje directo de los FLAC originales sin pérdida.

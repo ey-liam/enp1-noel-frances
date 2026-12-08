@@ -1,4 +1,4 @@
-import { isAndroidDevice, isIOSDevice } from "./engine.js?v=41";
+import { isAndroidDevice, isIOSDevice } from "./engine.js?v=44";
 
 function createSnowSprites() {
   const dotSprite = document.createElement("canvas");
@@ -70,7 +70,7 @@ function createSnowSprites() {
 }
 
 export function initSnowCanvas(canvas, getMotionState) {
-  if (!canvas) return;
+  if (!canvas || isAndroidDevice) return;
   const ctx2d = canvas.getContext("2d", { alpha: true });
   if (!ctx2d) return;
 
@@ -132,9 +132,9 @@ export function initSnowCanvas(canvas, getMotionState) {
     ctx2d.setTransform(1, 0, 0, 1, 0, 0);
 
     const mobile = width <= 900;
-    const dotTarget = isAndroidDevice ? 8 : mobile ? 14 : 28;
-    const crystalTarget = isAndroidDevice ? 3 : mobile ? 5 : 10;
-    const sparkleTarget = isAndroidDevice ? 4 : mobile ? 7 : 15;
+    const dotTarget = isIOSDevice ? 8 : mobile ? 14 : 28;
+    const crystalTarget = isIOSDevice ? 2 : mobile ? 5 : 10;
+    const sparkleTarget = isIOSDevice ? 0 : mobile ? 7 : 15;
     while (dots.length < dotTarget) dots.push(makeDot(true));
     if (dots.length > dotTarget) dots.length = dotTarget;
     while (crystals.length < crystalTarget) crystals.push(makeCrystal(true));
@@ -171,7 +171,7 @@ export function initSnowCanvas(canvas, getMotionState) {
       return;
     }
 
-    const minStepMs = isAndroidDevice ? 76 : width <= 900 ? 55 : 42;
+    const minStepMs = isIOSDevice ? 80 : width <= 900 ? 55 : 42;
     if (ts - lastDrawTs < minStepMs) {
       scheduleNext();
       return;
@@ -262,7 +262,7 @@ export function createFullscreenSnow(canvas, getAudioState) {
     getMode: () => "off",
     isRunning: () => false,
   };
-  if (!canvas) return noop;
+  if (!canvas || isAndroidDevice) return noop;
   const ctx2d = canvas.getContext("2d", { alpha: true });
   if (!ctx2d) return noop;
 
@@ -322,9 +322,9 @@ export function createFullscreenSnow(canvas, getAudioState) {
     canvas.height = height;
     ctx2d.setTransform(1, 0, 0, 1, 0, 0);
 
-    const dotTarget = isAndroidDevice ? 10 : isIOSDevice ? 16 : 28;
-    const crystalTarget = isAndroidDevice ? 3 : isIOSDevice ? 5 : 8;
-    const sparkleTarget = isAndroidDevice ? 0 : isIOSDevice ? 4 : 8;
+    const dotTarget = isIOSDevice ? 8 : 28;
+    const crystalTarget = isIOSDevice ? 2 : 8;
+    const sparkleTarget = isIOSDevice ? 0 : 8;
 
     while (dots.length < dotTarget) dots.push(makeDot(true));
     if (dots.length > dotTarget) dots.length = dotTarget;
@@ -343,7 +343,7 @@ export function createFullscreenSnow(canvas, getAudioState) {
     rafId = null;
     if (!active || mode === "off" || document.hidden) return;
 
-    const minStepMs = isAndroidDevice ? 55 : isIOSDevice ? 40 : 30;
+    const minStepMs = isIOSDevice ? 80 : 30;
     if (ts - lastDrawTs < minStepMs) {
       scheduleNext();
       return;

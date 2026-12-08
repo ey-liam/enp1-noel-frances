@@ -17,72 +17,10 @@
   <title>Noël ENP 1 · Festival Navideño de Francés</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=41" />
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=41" />
-  <link rel="stylesheet" href="./styles.css?v=41" />
-  <script>
-  (function () {
-    var APP_BUILD = "v41";
-    var LS_KEY = "enp1_app_build";
-    var getCookie = function (name) {
-      var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
-      return m ? decodeURIComponent(m[1]) : "";
-    };
-    var prevCookie = getCookie("enp1_build");
-    var prevLs = "";
-    try { prevLs = localStorage.getItem(LS_KEY) || ""; } catch (e) {}
-    var hasLegacyState = false;
-    try {
-      hasLegacyState = Boolean(
-        prevCookie || prevLs ||
-        localStorage.getItem("enp1_noel_live_v1") ||
-        localStorage.getItem("enp1_noel_mix_v2") ||
-        localStorage.getItem("enp1_noel_lrc_offset_v1") ||
-        localStorage.getItem("enp1_noel_app_mode_v1")
-      );
-    } catch (e) {}
-    var hasSwCtrl = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
-    var isUpgrade = (hasLegacyState || hasSwCtrl) && (prevCookie !== APP_BUILD || prevLs !== APP_BUILD);
-
-    if (isUpgrade) {
-      var names = document.cookie.split(";").map(function (c) { return c.split("=")[0].trim(); }).filter(Boolean);
-      for (var i = 0; i < names.length; i++) {
-        document.cookie = names[i] + "=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-        document.cookie = names[i] + "=; path=" + location.pathname + "; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-      }
-      try {
-        localStorage.removeItem("enp1_noel_lrc_offset_v1");
-        localStorage.removeItem("enp1_noel_app_mode_v1");
-        Object.keys(sessionStorage).forEach(function (k) {
-          if (k.indexOf("enp1_reloaded_") === 0) sessionStorage.removeItem(k);
-        });
-      } catch (e) {}
-    }
-
-    document.cookie = "enp1_build=" + APP_BUILD + "; path=/; max-age=31536000; SameSite=Lax";
-    try { localStorage.setItem(LS_KEY, APP_BUILD); } catch (e) {}
-
-    if (isUpgrade) {
-      if ("caches" in window) {
-        caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (k) { return k !== "noel-enp1-v41"; }).map(function (k) { return caches.delete(k); }));
-        }).catch(function () {});
-      }
-      var swReloaded = false;
-      try { swReloaded = sessionStorage.getItem("enp1_hard_refresh_v41") === "1"; } catch (e) {}
-      if (hasSwCtrl && !swReloaded) {
-        try { sessionStorage.setItem("enp1_hard_refresh_v41", "1"); } catch (e) {}
-        if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.getRegistrations().then(function (regs) {
-            return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
-          }).finally(function () { window.location.reload(); });
-        } else {
-          window.location.reload();
-        }
-      }
-    }
-  })();
-  </script>
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=44" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png?v=44" />
+  <link rel="stylesheet" href="./styles.css?v=44" />
+  <script>var APP_BUILD = "v44";</script>
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -93,7 +31,7 @@
     <span class="vinyl-particle vinyl-particle-c"></span><span class="vinyl-particle vinyl-particle-d"></span>
     <div class="vinyl-disc app-vinyl-disc">
       <div class="vinyl-grooves"></div><div class="vinyl-sheen"></div>
-      <div class="vinyl-label-ring"><img id="app-vinyl-cover" class="vinyl-label-cover" src="./assets/icons/icon-512.png?v=41" alt="" /></div>
+      <div class="vinyl-label-ring"><img id="app-vinyl-cover" class="vinyl-label-cover" src="./assets/icons/icon-512.png?v=44" alt="" /></div>
       <span class="vinyl-spindle"></span>
     </div>
   </div>
@@ -102,7 +40,7 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-icon" src="./assets/icons/favicon.png?v=41" alt="Noël ENP 1" width="38" height="38" />
+        <img class="brand-icon" src="./assets/icons/favicon.png?v=44" alt="Noël ENP 1" width="38" height="38" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-shimmer">Noël ENP 1</h1>
@@ -241,7 +179,7 @@
             <div class="sb-reader-lead">
               <button id="sb-btn-back-list" class="sb-back-btn" type="button" aria-label="Volver al programa">← Programa</button>
               <div id="sb-cover-wrap" class="cover-aura sb-cover-wrap">
-                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=41" alt="Portada" width="56" height="56" />
+                <img id="sb-cover" class="sb-reader-cover" src="./assets/icons/icon-512.png?v=44" alt="Portada" width="56" height="56" />
               </div>
               <div class="sb-reader-title">
                 <span id="sb-block-badge" class="pill-accent">Programa</span>
@@ -260,10 +198,12 @@
               <button id="sb-btn-adaptation" class="tool-chip hidden" type="button" aria-pressed="false">Versión en español</button>
               <button id="sb-btn-play" class="tool-chip" type="button">Escuchar</button>
               <button id="sb-btn-practice" class="tool-chip" type="button">Practicar en Ensayo</button>
+              <button id="sb-btn-vote" class="btn-primary-pill sb-vote-btn hidden" type="button">Votar</button>
               <button id="sb-btn-fullscreen" class="btn-primary-pill" type="button">Pantalla completa</button>
             </div>
             <div id="sb-platform-links" class="sb-platform-links" aria-label="Buscar esta canción en plataformas"></div>
           </div>
+          <p id="sb-attribution" class="sb-attribution hidden">Hecho por Liam Durán del 508</p>
           <div id="sb-follow-bar" class="sb-follow-bar hidden" aria-live="off">
             <span id="sb-follow-next">Sigue: —</span>
             <div class="sb-follow-progress" role="progressbar" aria-label="Avance de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -271,6 +211,7 @@
             </div>
             <span><time id="sb-follow-current">0:00</time> / <time id="sb-follow-duration">0:00</time></span>
           </div>
+          <button id="sb-refollow" class="sb-refollow hidden" type="button">Seguir letra ↓</button>
           <section id="sb-story-card" class="sb-story-card hidden" aria-label="Historia de la canción">
             <div class="sb-story-main">
               <div class="sb-story-head">
@@ -281,6 +222,7 @@
             </div>
             <button id="sb-btn-story-more" class="tool-chip sb-story-btn" type="button">Leer más</button>
           </section>
+          <div id="sb-adaptation-wrap" class="sb-adaptation-wrap hidden"></div>
           <div id="sb-lyrics-scroll" class="lyrics-scroll sb-lyrics-scroll"></div>
         </article>
       </div>
@@ -334,7 +276,7 @@
         <section id="panel-player" class="panel panel-player" data-audio-ready="0" data-audio-quality="mp3" data-back-norm="0" aria-label="Reproductor y mezcla">
           <div class="now-playing-card">
             <button id="btn-cover-info" class="cover-wrap cover-aura" type="button" title="Ver información y créditos" aria-label="Abrir información de la canción">
-              <img id="np-cover" src="./assets/icons/icon-512.png?v=41" alt="Portada del álbum" />
+              <img id="np-cover" src="./assets/icons/icon-512.png?v=44" alt="Portada del álbum" />
               <span id="np-order-badge" class="order-badge">#1</span>
             </button>
 
@@ -612,7 +554,7 @@
                   <div class="vinyl-grooves" aria-hidden="true"></div>
                   <div class="vinyl-sheen" aria-hidden="true"></div>
                   <div class="vinyl-label-ring">
-                    <img id="live-cover" class="live-cover vinyl-label-cover" src="./assets/icons/icon-512.png?v=41" alt="Portada actual" />
+                    <img id="live-cover" class="live-cover vinyl-label-cover" src="./assets/icons/icon-512.png?v=44" alt="Portada actual" />
                   </div>
                   <span class="vinyl-spindle" aria-hidden="true"></span>
                 </div>
@@ -624,9 +566,9 @@
           <div id="live-mix-banner" class="mix-hud-banner hidden" role="status" aria-live="polite">
             <div class="mix-hud-top">
               <div class="mix-hud-decks">
-                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
+                <img id="live-mix-out-cover" src="./assets/icons/icon-192.png?v=44" alt="" />
                 <span class="mix-hud-arrow" aria-hidden="true">→</span>
-                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
+                <img id="live-mix-in-cover" src="./assets/icons/icon-192.png?v=44" alt="" />
               </div>
               <div class="mix-hud-text">
                 <strong id="live-mix-pair">Preparando mezcla...</strong>
@@ -661,7 +603,7 @@
               <svg id="live-icon-play" viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
               <svg id="live-icon-pause" class="hidden" viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
             </button>
-            <button id="btn-live-mix-now" class="btn-mix-now btn-primary-pill" type="button">Mezclar ahora</button>
+            <button id="btn-live-mix-now" class="btn-mix-now btn-primary-pill" type="button" title="Programa la mezcla para el siguiente inicio de frase musical">Mezclar ahora</button>
             <button id="btn-live-next" class="ctrl-btn" type="button" title="Saltar al siguiente" aria-label="Saltar">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
             </button>
@@ -741,7 +683,7 @@
             <span class="next-kicker">Siguiente en cabina</span>
             <div class="next-body">
               <div id="live-next-cover-wrap" class="cover-aura next-cover-wrap">
-                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=41" alt="Siguiente tema" />
+                <img id="live-next-cover" src="./assets/icons/icon-512.png?v=44" alt="Siguiente tema" />
               </div>
               <div class="next-info">
                 <strong id="live-next-title">—</strong>
@@ -781,7 +723,7 @@
       <div class="mini-inner">
         <button id="mini-open-player" class="mini-info" type="button">
           <span id="mini-cover-wrap" class="cover-aura mini-cover-wrap">
-            <img id="mini-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
+            <img id="mini-cover" src="./assets/icons/icon-192.png?v=44" alt="" />
           </span>
           <div class="mini-text">
             <strong id="mini-title">—</strong>
@@ -812,7 +754,7 @@
   <!-- Fullscreen Lyrics & Mixer Overlay -->
   <div id="fullscreen-modal" class="fs-overlay hidden" role="dialog" aria-modal="true" aria-label="Letra en pantalla completa">
     <div class="fs-backdrop">
-      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=41" alt="" />
+      <img id="fs-bg-cover" src="./assets/icons/icon-512.png?v=44" alt="" />
       <div class="fs-scrim"></div>
     </div>
     <canvas id="fs-snow-canvas" class="fs-snow-canvas hidden" aria-hidden="true"></canvas>
@@ -820,7 +762,7 @@
     <header class="fs-top">
       <div class="fs-track">
         <div id="fs-cover-wrap" class="cover-aura fs-cover-wrap">
-          <img id="fs-cover" src="./assets/icons/icon-512.png?v=41" alt="" />
+          <img id="fs-cover" src="./assets/icons/icon-512.png?v=44" alt="" />
         </div>
         <div class="fs-track-meta">
           <h2 id="fs-title">—</h2>
@@ -839,9 +781,9 @@
         <div id="fs-mix-active" class="mix-hud-banner fs-hud-active hidden" role="status" aria-live="polite">
           <div class="mix-hud-top">
             <div class="mix-hud-decks">
-              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
+              <img id="fs-mix-out-cover" src="./assets/icons/icon-192.png?v=44" alt="" />
               <span class="mix-hud-arrow" aria-hidden="true">→</span>
-              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=41" alt="" />
+              <img id="fs-mix-in-cover" src="./assets/icons/icon-192.png?v=44" alt="" />
             </div>
             <div class="mix-hud-text">
               <strong id="fs-mix-pair">Preparando mezcla...</strong>
@@ -857,6 +799,7 @@
       </div>
 
       <div class="fs-top-actions">
+        <button id="fs-btn-vote" class="fs-pill fs-vote-pill hidden" type="button">Votar</button>
         <details id="fs-options-menu" class="fs-options-menu">
           <summary class="fs-pill fs-options-summary">Opciones</summary>
           <div class="fs-options-panel">
@@ -891,6 +834,8 @@
         </button>
       </div>
     </header>
+
+    <p id="fs-attribution" class="fs-attribution hidden">Hecho por Liam Durán del 508</p>
 
     <div id="fs-practice-block-card" class="fs-practice-block-card hidden" role="region" aria-live="polite" aria-label="Fin de bloque en ensayo">
       <span id="fs-prac-block-msg" class="fs-prac-block-msg">Terminaste este bloque. ¿Continuar al siguiente?</span>
@@ -960,7 +905,7 @@
             <svg id="fs-icon-play" viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
             <svg id="fs-icon-pause" class="hidden" viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
           </button>
-          <button id="fs-mix-now" class="fs-pill fs-mix-btn" type="button">Mezclar ahora</button>
+          <button id="fs-mix-now" class="fs-pill fs-mix-btn" type="button" title="Programa la mezcla para el siguiente inicio de frase musical">Mezclar ahora</button>
           <button id="fs-next" class="fs-ctrl" type="button" aria-label="Siguiente">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
           </button>
@@ -1011,6 +956,7 @@
       <div id="vote-grid" class="vote-grid"></div>
 
       <div class="vote-footer">
+        <button id="btn-vote-close" class="tool-chip" type="button">Cerrar</button>
         <button id="btn-vote-now" class="btn-primary-pill" type="button">Elegir ahora</button>
       </div>
     </div>
@@ -1032,7 +978,7 @@
       <div class="modal-body">
         <div class="modal-hero">
           <div id="modal-cover-wrap" class="cover-aura modal-cover-wrap">
-            <img id="modal-cover" src="./assets/icons/icon-512.png?v=41" alt="Portada del álbum" />
+            <img id="modal-cover" src="./assets/icons/icon-512.png?v=44" alt="Portada del álbum" />
           </div>
           <div>
             <span id="modal-block" class="pill-accent">Bloque</span>
@@ -1078,7 +1024,7 @@
       </div>
       <div class="modal-body story-body">
         <div class="story-meta-banner">
-          <img id="story-cover" class="story-cover" src="./assets/icons/icon-512.png?v=41" alt="" width="64" height="64" />
+          <img id="story-cover" class="story-cover" src="./assets/icons/icon-512.png?v=44" alt="" width="64" height="64" />
           <div class="story-meta-copy">
             <p id="story-author-year" class="story-author-year">—</p>
             <p id="story-origin" class="story-origin">—</p>
@@ -1127,7 +1073,7 @@
         <!-- Page 0: Welcome -->
         <section class="guide-page is-active" data-guide-page="0" aria-label="Bienvenida">
           <div class="guide-visual-hero">
-            <img src="./assets/icons/icon-192.png?v=41" alt="" width="64" height="64" class="guide-hero-icon" />
+            <img src="./assets/icons/icon-192.png?v=44" alt="" width="64" height="64" class="guide-hero-icon" />
             <div>
               <span class="guide-kicker">Festival Navideño de Francés · 8 de diciembre</span>
               <h4>Todo el repertorio, letras y cabinas en un solo lugar</h4>
@@ -1225,7 +1171,7 @@
         <section class="guide-page hidden" data-guide-page="4" aria-label="Código QR del Cancionero">
           <div class="guide-qr-stage">
             <div class="guide-qr-frame">
-              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=41" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
+              <img id="guide-qr-img" src="./assets/icons/qr-cancionero.svg?v=44" alt="Código QR para abrir el Cancionero de Noël ENP 1" width="210" height="210" />
             </div>
             <div class="guide-qr-copy">
               <span class="pill-accent">Para el público · 8 de diciembre</span>
@@ -1233,7 +1179,7 @@
               <p>Comparte este código QR el día del festival para que estudiantes y asistentes abran directo el <strong>Cancionero</strong> en su teléfono y cantemos todos al mismo tiempo.</p>
               <div class="guide-qr-actions">
                 <button id="btn-copy-qr-link" class="tool-chip" type="button">Copiar enlace</button>
-                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=41" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
+                <a id="btn-download-qr" class="btn-primary-pill" href="./assets/icons/qr-cancionero.png?v=44" download="QR-Cancionero-Noel-ENP1.png">Descargar QR</a>
               </div>
               <p class="guide-qr-url">https://ey-liam.github.io/enp1-noel-frances/?mode=songbook&amp;noguide=1</p>
             </div>
@@ -1382,7 +1328,7 @@
 
       <div class="modal-body remote-body">
         <div class="remote-now-card">
-          <img id="remote-cover" src="./assets/icons/icon-512.png?v=41" alt="" width="62" height="62" />
+          <img id="remote-cover" src="./assets/icons/icon-512.png?v=44" alt="" width="62" height="62" />
           <div class="remote-now-text">
             <span id="remote-block" class="remote-block-lbl">Bloque 1</span>
             <h4 id="remote-title">—</h4>
@@ -1420,17 +1366,19 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2v14H6zm3.5 7 9.5 6V6z"/></svg>
           </button>
           <button id="btn-remote-back10" class="tool-chip" type="button">−10s</button>
+          <button id="btn-remote-restart" class="tool-chip" type="button" title="Volver al inicio de la canción">Inicio</button>
           <button id="btn-remote-play" class="play-btn remote-play-btn" type="button" aria-label="Reproducir o pausar en PC">
             <svg id="remote-icon-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
             <svg id="remote-icon-pause" class="hidden" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
           </button>
           <button id="btn-remote-fwd10" class="tool-chip" type="button">+10s</button>
-          <button id="btn-remote-mix" class="tool-chip" type="button">Mezclar</button>
+          <button id="btn-remote-mix" class="tool-chip" type="button" title="Solicita una mezcla sincronizada al siguiente inicio de frase musical">Mezclar</button>
           <button id="btn-remote-next" class="ctrl-btn" type="button" title="Siguiente" aria-label="Siguiente canción">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM5 18l9.5-6L5 6z"/></svg>
           </button>
         </div>
 
+        <p class="remote-mix-hint">La cabina espera un cambio musical adecuado antes de mezclar.</p>
         <div class="remote-tabs" role="tablist" aria-label="Secciones del control remoto">
           <button class="remote-tab-btn active" data-rtab="mix" type="button" aria-pressed="true">Mezcla y Cabina</button>
           <button class="remote-tab-btn" data-rtab="lyrics" type="button" aria-pressed="false">Letra y Fonética</button>
@@ -1577,6 +1525,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=41"></script>
+  <script type="module" src="./js/main.js?v=44"></script>
 </body>
 </html>

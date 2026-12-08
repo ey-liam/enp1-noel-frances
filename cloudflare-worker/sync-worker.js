@@ -14,6 +14,7 @@ const ALLOWED_CMDS = new Set([
   "mixNow",
   "seek",
   "seekDelta",
+  "restartSong",
   "setMasterVolume",
   "toggleMasterMute",
   "setStemGain",

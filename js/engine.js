@@ -1259,10 +1259,10 @@ export function computeTransitionPlan(outObj, inObj, cfg = {}, fxMode = "auto", 
   if (opts.immediate) {
     L = 4;
     rampBars = 0;
-    const nBar = b0 + Math.ceil((curPos + 0.06 - b0) / barOut) * barOut;
-    let candTs = nBar;
-    if (candTs - curPos < 0.25 && candTs + barOut <= endBound - barOut * 2) {
-      candTs += barOut;
+    const alignUnit = opts.phraseAligned ? phraseOut : barOut;
+    let candTs = b0 + Math.ceil((curPos + 0.06 - b0) / alignUnit) * alignUnit;
+    if (candTs - curPos < 0.25 && candTs + alignUnit <= endBound - barOut * 2) {
+      candTs += alignUnit;
     }
     if (endBound - candTs < Math.max(1.2, barOut * 1.5)) {
       const nBeat = b0 + Math.ceil((curPos + 0.05 - b0) / beatOut) * beatOut;
@@ -1660,7 +1660,7 @@ export class AudioEngine {
     if (this.workletReady) return true;
     if (this.workletPromise) return this.workletPromise;
     this.workletPromise = this.ctx.audioWorklet
-      .addModule("./js/timestretch-worklet.js?v=41")
+      .addModule("./js/timestretch-worklet.js?v=44")
       .then(() => {
         this.workletReady = true;
         return true;

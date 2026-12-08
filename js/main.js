@@ -1,13 +1,13 @@
-import { DJController } from "./dj.js?v=41";
-import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=41";
-import { MidiGuideController } from "./midi-guide.js?v=41";
-import { initSnowCanvas } from "./snow.js?v=41";
-import { SyncController } from "./sync.js?v=41";
-import { FullscreenUI } from "./ui-fullscreen.js?v=41";
-import { LiveUI } from "./ui-live.js?v=41";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=41";
-import { SongbookUI } from "./ui-songbook.js?v=41";
-import { VoteUI } from "./ui-vote.js?v=41";
+import { DJController } from "./dj.js?v=44";
+import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=44";
+import { MidiGuideController } from "./midi-guide.js?v=44";
+import { initSnowCanvas } from "./snow.js?v=44";
+import { SyncController } from "./sync.js?v=44";
+import { FullscreenUI } from "./ui-fullscreen.js?v=44";
+import { LiveUI } from "./ui-live.js?v=44";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=44";
+import { SongbookUI } from "./ui-songbook.js?v=44";
+import { VoteUI } from "./ui-vote.js?v=44";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -343,6 +343,11 @@ class NoelApp {
     }
     this.dj.mode = nextMode;
 
+    if (nextMode !== "songbook") {
+      this.songbookUI?.setFollowState?.(false);
+      this.songbookUI?.el?.btnRefollow?.classList.add("hidden");
+    }
+
     this.el.modeBtns.forEach((b) => {
       const act = b.dataset.mode === nextMode;
       b.classList.toggle("active", act);
@@ -398,7 +403,7 @@ class NoelApp {
     const cover = this.el.ambientVinylCover;
     if (cover && cover.dataset.trackId !== song.id) {
       cover.dataset.trackId = song.id;
-      cover.src = song.cover ? `./${song.cover}` : "./assets/icons/icon-512.png?v=41";
+      cover.src = song.cover ? `./${song.cover}` : "./assets/icons/icon-512.png?v=44";
     }
     const isPlaying = Boolean(this.engine.activeDeck?.track?.id === song.id && this.engine.activeDeck.isPlaying);
     wrap.classList.toggle("is-spinning", isPlaying);
@@ -735,26 +740,69 @@ class NoelApp {
     });
 
     this.el.btnForceRefresh?.addEventListener("click", async () => {
+      const button = this.el.btnForceRefresh;
+      if (button.disabled) return;
+      button.disabled = true;
+      this.showToast("Buscando actualización…");
       try {
-        document.cookie.split(";").forEach((c) => {
-          const name = c.split("=")[0].trim();
-          if (!name) return;
-          document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-          document.cookie = `${name}=; path=${window.location.pathname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-        });
-        document.cookie = "enp1_build=v41; path=/; max-age=31536000; SameSite=Lax";
-        localStorage.removeItem("enp1_noel_lrc_offset_v1");
-        localStorage.removeItem(STORAGE_APP_MODE_KEY);
-        localStorage.setItem("enp1_app_build", "v41");
-        if ("caches" in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map((k) => caches.delete(k)));
+        if ("serviceWorker" in navigator && this.catalog && !this.catalog.localMode) {
+          let reg = await navigator.serviceWorker.getRegistration();
+          if (!reg) reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+          await new Promise((resolve) => {
+            const timer = setTimeout(resolve, 8000);
+            reg.update().catch(() => {}).finally(() => {
+              clearTimeout(timer);
+              resolve();
+            });
+          });
+
+          let worker = reg.waiting;
+          if (!worker && reg.installing) {
+            worker = await new Promise((resolve) => {
+              const installing = reg.installing;
+              let done = false;
+              const finish = (value) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                installing.removeEventListener("statechange", checkState);
+                resolve(value);
+              };
+              const checkState = () => {
+                if (reg.waiting) finish(reg.waiting);
+                else if (installing.state === "installed") finish(installing);
+                else if (installing.state === "activated") finish(installing);
+                else if (installing.state === "redundant") finish(null);
+              };
+              const timer = setTimeout(() => finish(null), 30000);
+              installing.addEventListener("statechange", checkState);
+              checkState();
+            });
+          }
+
+          if (worker && worker.state !== "activated") {
+            const activated = new Promise((resolve) => {
+              if (worker.state === "activated") return resolve(true);
+              const finish = (value) => {
+                clearTimeout(timer);
+                worker.removeEventListener("statechange", checkState);
+                resolve(value);
+              };
+              const checkState = () => {
+                if (worker.state === "activated") finish(true);
+                else if (worker.state === "redundant") finish(false);
+              };
+              const timer = setTimeout(() => finish(false), 5000);
+              worker.addEventListener("statechange", checkState);
+              worker.postMessage({ type: "SKIP_WAITING" });
+              checkState();
+            });
+            await activated;
+          }
         }
-        if ("serviceWorker" in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
-        }
-      } catch {}
+      } catch (err) {
+        console.warn("No se pudo comprobar la actualización; se recargará por solicitud manual.", err);
+      }
       window.location.reload();
     });
 
@@ -878,13 +926,6 @@ class NoelApp {
 
   setupServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
-    const hadCtrl = Boolean(navigator.serviceWorker.controller);
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadCtrl && !sessionStorage.getItem("enp1_reloaded_v41")) {
-        sessionStorage.setItem("enp1_reloaded_v41", "1");
-        window.location.reload();
-      }
-    });
     navigator.serviceWorker
       .register("./sw.js", { updateViaCache: "none" })
       .then((reg) => {
@@ -929,8 +970,10 @@ class NoelApp {
       Boolean(this.practiceUI.midiRoll?.hasActiveParticles()) ||
       Boolean(this.fullscreenUI.midiRoll?.hasActiveParticles());
 
-    const idleStepMs = isAndroidDevice ? 180 : 120;
-    if (activeMotion || now - this._lastIdleUiMs >= idleStepMs) {
+    const idleStepMs = isAndroidDevice ? 200 : 140;
+    const motionStepMs = isAndroidDevice ? 50 : isIOSDevice ? 32 : 0;
+    const stepMs = activeMotion ? motionStepMs : idleStepMs;
+    if (now - this._lastIdleUiMs >= stepMs) {
       this._lastIdleUiMs = now;
       this.updateModeLiveDot();
       this.updateAmbientVinyl();
@@ -1096,11 +1139,13 @@ class NoelApp {
     document.documentElement.classList.toggle("is-android", isAndroidDevice);
     document.documentElement.classList.toggle("is-ios", isIOSDevice);
     this.wireGlobal();
-    initSnowCanvas(this.el.snowCanvas, () => ({
-      bpm: this.dj?.currentTrack?.bpm || 95,
-      rate: this.engine.activeDeck?.currentRate() || this.engine.playbackRate,
-      isPlaying: Boolean(this.engine.activeDeck?.isPlaying),
-    }));
+    if (!isAndroidDevice) {
+      initSnowCanvas(this.el.snowCanvas, () => ({
+        bpm: this.dj?.currentTrack?.bpm || 95,
+        rate: this.engine.activeDeck?.currentRate() || this.engine.playbackRate,
+        isPlaying: Boolean(this.engine.activeDeck?.isPlaying),
+      }));
+    }
 
     this.engine.onMetronomeFlash = (on, isDown) => {
       this.practiceUI.el.btnMetronome.classList.toggle("beat-flash", on);
@@ -1127,10 +1172,10 @@ class NoelApp {
 
     try {
       const [catResp, phonResp, transResp, storyResp] = await Promise.all([
-        fetch("./data/catalog.json?v=41", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=41", { cache: "no-cache" }).catch(() => null),
-        fetch("./data/translations.json?v=41", { cache: "no-cache" }).catch(() => null),
-        fetch("./data/stories.json?v=41", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=44", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=44", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/translations.json?v=44", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/stories.json?v=44", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();
@@ -1208,7 +1253,7 @@ class NoelApp {
       await this.sync.init();
 
       // Open interactive tutorial ONLY on the very first visit
-      if (params.get("noguide") !== "1" && !params.get("sync") && loadSimpleStorage(STORAGE_GUIDE_SEEN_KEY) !== "1") {
+      if (params.get("noguide") !== "1" && !params.get("sync") && !this.sync?.autoConnectShown && loadSimpleStorage(STORAGE_GUIDE_SEEN_KEY) !== "1") {
         this.openGuideModal(0);
       }
 

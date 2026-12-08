@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=41";
-import { lookupPhonetic } from "./lyrics.js?v=41";
-import { drawQrToCanvas } from "./qr.js?v=41";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=41";
+import { SPEED_STEPS } from "./engine.js?v=44";
+import { lookupPhonetic } from "./lyrics.js?v=44";
+import { drawQrToCanvas } from "./qr.js?v=44";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=44";
 
 export const CLOUD_SYNC_BASE = "https://noel-enp1-sync.liamchuchundra1.workers.dev";
 const CANONICAL_PUBLIC_WEB = "https://ey-liam.github.io/enp1-noel-frances/";
@@ -124,6 +124,7 @@ export class SyncController {
       remoteSeek: document.getElementById("remote-seek"),
       btnRemotePrev: document.getElementById("btn-remote-prev"),
       btnRemoteBack10: document.getElementById("btn-remote-back10"),
+      btnRemoteRestart: document.getElementById("btn-remote-restart"),
       btnRemotePlay: document.getElementById("btn-remote-play"),
       remoteIconPlay: document.getElementById("remote-icon-play"),
       remoteIconPause: document.getElementById("remote-icon-pause"),
@@ -271,6 +272,7 @@ export class SyncController {
     });
     this.el.btnRemotePrev?.addEventListener("click", () => this.sendCommand("prev"));
     this.el.btnRemoteBack10?.addEventListener("click", () => this.sendCommand("seekDelta", { delta: -10 }));
+    this.el.btnRemoteRestart?.addEventListener("click", () => this.sendCommand("restartSong"));
     this.el.btnRemotePlay?.addEventListener("click", () => this.sendCommand("playPause"));
     this.el.btnRemoteFwd10?.addEventListener("click", () => this.sendCommand("seekDelta", { delta: 10 }));
     this.el.btnRemoteMix?.addEventListener("click", () => this.sendCommand("mixNow"));
@@ -423,6 +425,14 @@ export class SyncController {
         }
       }
     } catch {}
+
+    // Cada apertura del sitio lleva directo al flujo de conexión con la cabina.
+    const autoConnect =
+      params.get("connect") !== "0" && this.role !== "host" && params.get("sync") === null;
+    this.autoConnectShown = autoConnect;
+    if (autoConnect) {
+      this.openModal(this.role === "admin" ? "admin" : "audience");
+    }
   }
 
   async probeLanInfo() {
@@ -841,7 +851,7 @@ export class SyncController {
       }
       case "mixNow": {
         eng.ensureContext(true);
-        await dj.mixNow();
+        await dj.mixNow({ phraseAligned: true });
         break;
       }
       case "seek": {
@@ -851,6 +861,10 @@ export class SyncController {
       case "seekDelta": {
         const delta = Number(payload.delta) || 0;
         dj.seekActive(Math.max(0, (app.currentPosition?.() || 0) + delta));
+        break;
+      }
+      case "restartSong": {
+        dj.seekActive(0);
         break;
       }
       case "setMasterVolume": {
@@ -1202,6 +1216,9 @@ export class SyncController {
     });
     if (res.ok) {
       setTimeout(() => this.pollRemoteState(), 140);
+      if (cmd === "mixNow") {
+        this.app.showToast("Solicitud enviada; la cabina esperará el siguiente cambio musical adecuado.");
+      }
     } else {
       const message = res.data?.error || (res.status === 0 ? "Sin conexión con la cabina" : "No se pudo enviar la orden");
       this.app.showToast(message);

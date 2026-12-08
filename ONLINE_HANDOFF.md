@@ -1,34 +1,30 @@
 # Publicación en línea · instrucciones para Antigravity u OpenCode
 
-## Diagnóstico comprobado
+## Estado de la fuente
 
-- La carpeta local está en v40 y usa las salas fijas `NOEL1` (Internet) y `NOELP1` (Wi‑Fi local).
-- GitHub Pages todavía entrega `APP_BUILD` v36 y la caché `noel-enp1-v36`.
-- En esa publicación, `js/main.js?v=36` no inicializa `SyncController` y `js/sync.js?v=36` devuelve 404. El formulario de control PIN de la captura pertenece a un cliente anterior y no puede completar el flujo actual.
-- El Worker publicado responde el formato de salud anterior y no informa `controlConfigured`.
-- El código de sala `EC749H` que aparece en la captura viene del flujo antiguo. El flujo actual en línea usa `NOEL1`; anfitrión y teléfono deben abrir la misma versión publicada antes de probar el control.
+- La fuente local está en **v44** y usa las salas `NOEL1` (Internet) y `NOELP1` (Wi‑Fi local).
+- La última revisión en línea registrada encontró GitHub Pages en v36 y un Worker con formato de salud anterior. Vuelve a comprobar ambos antes de publicar; este registro no confirma su estado actual.
+- La fuente v44 incorpora el control de cabina por PIN, lectura sincronizada para público, votación del Bloque 4, mezcla remota alineada a frase musical y actualización de la PWA solo por acción manual.
+- `mcp/` es local y sin seguimiento: consérvalo fuera de cualquier publicación o commit. No copies claves ni valores secretos a archivos, URLs, capturas, logs o este documento.
 
-La causa confirmada es que la web publicada no incluye el módulo de sincronización actual; después también hay que confirmar el secreto del Worker. Publica el sitio y el Worker coordinados. No cambies el código para aceptar claves conocidas ni copies la clave privada a este archivo, al chat, a una URL o a los logs.
+## Publicación coordinada
 
-## Pasos de publicación
+1. Revisa la rama y los cambios locales actuales. Publica el sitio desde esta fuente v44; no restaures archivos a v36 ni descartes cambios que ya estaban preparados.
+2. Comprueba en Cloudflare que `noel-enp1-sync` tenga el secreto `SYNC_ADMIN_CODE` configurado. No muestres ni registres el valor. Si falta, pide al responsable que lo configure de forma privada antes del despliegue.
+3. Despliega el Worker desde `cloudflare-worker` con la sesión autorizada de Cloudflare. No cambies `ALLOWED_CMDS` para aceptar claves conocidas.
+4. Publica GitHub Pages con los archivos v44: `APP_BUILD`, catálogo, caché de `sw.js` y URLs `?v=` deben coincidir. La nueva versión del service worker debe esperar al botón **Actualizar** y no recargar automáticamente.
+5. Espera a que la web y el Worker estén activos. Comprueba `APP_BUILD=v44` y que `/api/sync/health` informe `controlConfigured: true`.
+6. En PC y teléfono/tablet, pulsa **Actualizar** para instalar la versión nueva; confirma que `APP_BUILD` corresponda a v44. La cabina inicia `NOEL1`; el control debe usar la misma clave privada configurada como secreto, sin ponerla en el QR ni en el enlace.
 
-1. Revisa `git status` y publica los cambios ya preparados en la rama configurada para GitHub Pages. Conserva el directorio local `mcp/` sin seguimiento; no lo incluyas.
-2. En Cloudflare, confirma que el Worker `noel-enp1-sync` tenga configurado el secreto `SYNC_ADMIN_CODE`. No muestres ni registres su valor. Si hace falta, pide al usuario que lo configure en el panel de Cloudflare o con `npx wrangler secret put SYNC_ADMIN_CODE`, que solicita la clave de forma interactiva.
-3. Despliega el Worker desde `cloudflare-worker` con `npx wrangler deploy`, usando la sesión autorizada del usuario.
-4. Despliega GitHub Pages con los archivos v40. Si se crea una versión nueva durante el trabajo, actualiza juntos `APP_BUILD`, `sw.js`, los parámetros `?v=`, las claves de recarga y el catálogo.
-5. Espera a que ambas publicaciones estén activas. Comprueba que la página entregue v40 y que `/api/sync/health` responda `controlConfigured: true`.
-6. Recarga la página sin caché en la PC y el teléfono y confirma que ya no quede activo el Service Worker v36. La PC inicia una sala Nube con `NOEL1`, usando la misma clave privada configurada como secreto del Worker. Abre el QR de Control en el teléfono, ingresa `NOEL1` y esa misma clave en el formulario; la clave no va en el QR ni en el enlace.
+## Prueba del evento
 
-## Comprobación de funcionamiento
+- La PC crea `NOEL1` y muestra los QR de público y control.
+- Un teléfono abre Público y recibe la letra, fonética, historia, avance de tiempo y, al abrirse en Bloque 4, las opciones de votación. No obtiene controles de audio.
+- El teléfono de control muestra “Control remoto activo”. Prueba el volumen general y, en una canción con stems, un volumen por pista; confirma que el cambio ocurra en la PC.
+- Prueba **Mezclar** desde la tablet durante una canción mezclable. La cabina prepara la pista y espera al siguiente inicio de frase musical adecuado; no debe cortar al tocar el botón. Repite también desde PC o pantalla completa.
+- Comprueba pausa, siguiente, reinicio, pantalla completa de la PC y una votación del Bloque 4.
+- Si la creación de sala informa que falta el secreto, configúralo de forma privada y vuelve a desplegar el Worker. Si el PIN no coincide, verifica de forma privada que la PC y el Worker usen la misma clave; evita intentos repetidos porque el Worker limita fallos.
 
-- La PC crea la sala `NOEL1` y muestra los QR de público y control.
-- El teléfono de control entra al panel y muestra “Control remoto activo”.
-- Prueba una orden de volumen y confirma que la PC la aplica; prueba también pausa o siguiente.
-- El enlace Público conecta al Cancionero sincronizado sin controles de reproducción.
-- Si la creación devuelve `Falta configurar la clave privada del Worker`, configura el secreto y vuelve a desplegar el Worker.
-- Si devuelve `Clave de control incorrecta`, comprueba de forma privada que la clave introducida al iniciar la sala coincida con `SYNC_ADMIN_CODE`; no la imprimas ni la guardes.
-- Si el teléfono muestra `Sala no encontrada` o `PIN incorrecto`, confirma que ambos dispositivos ya usan la publicación actual y que el código sea `NOEL1`; no sigas probando claves al azar porque el Worker limita intentos.
+## Límite de publicación
 
-## Límite de esta tarea
-
-Antigravity u OpenCode se encargará de las acciones en línea que requieren las cuentas de GitHub y Cloudflare. Si no hay una sesión autorizada, deja los cambios locales preparados y anota el bloqueo; no solicites ni copies contraseñas o secretos en el repositorio.
+Antigravity u OpenCode se encarga de las acciones que requieren las cuentas de GitHub y Cloudflare. Si no hay una sesión autorizada, deja v44 preparado y registra el paso pendiente; no solicites ni copies contraseñas o secretos al repositorio.
