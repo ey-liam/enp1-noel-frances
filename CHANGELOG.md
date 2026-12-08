@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v45 · corrección de "Siguiente canción" en bloques 1–4 · 2026-12-07
+
+- Se corrigió `selectTrack()` en `js/dj.js`: cuando se avanza con `skipToNext()` (`resetQueue: false`), la pista recién seleccionada ahora se retira de `this.queue`, evitando que al volver a pulsar **Siguiente canción** en los bloques 1–4 se repita la misma pista.
+- Se sincronizaron las referencias de compilación (`v45`, `noel-enp1-v45`, `catalog.json` v45) y se desplegó el Worker de Cloudflare actualizado (incluyendo `restartSong`).
+
 ## v44 — actualización manual y continuidad de sesión — 2026-12-07
 
 - Se eliminó la recarga automática que se ejecutaba al detectar una versión nueva o al cambiar el controlador del service worker. Las actualizaciones se pueden descargar en segundo plano; solo **Actualizar** activa la versión y recarga.

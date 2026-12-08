@@ -1,13 +1,13 @@
-import { DJController } from "./dj.js?v=44";
-import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=44";
-import { MidiGuideController } from "./midi-guide.js?v=44";
-import { initSnowCanvas } from "./snow.js?v=44";
-import { SyncController } from "./sync.js?v=44";
-import { FullscreenUI } from "./ui-fullscreen.js?v=44";
-import { LiveUI } from "./ui-live.js?v=44";
-import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=44";
-import { SongbookUI } from "./ui-songbook.js?v=44";
-import { VoteUI } from "./ui-vote.js?v=44";
+import { DJController } from "./dj.js?v=45";
+import { AudioEngine, isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=45";
+import { MidiGuideController } from "./midi-guide.js?v=45";
+import { initSnowCanvas } from "./snow.js?v=45";
+import { SyncController } from "./sync.js?v=45";
+import { FullscreenUI } from "./ui-fullscreen.js?v=45";
+import { LiveUI } from "./ui-live.js?v=45";
+import { applyCoverAura, escapeHtml, fmtTime, PracticeUI } from "./ui-practice.js?v=45";
+import { SongbookUI } from "./ui-songbook.js?v=45";
+import { VoteUI } from "./ui-vote.js?v=45";
 
 const STORAGE_OFFSET_KEY = "enp1_noel_lrc_offset_v1";
 const STORAGE_PHONETICS_KEY = "enp1_noel_phonetics_v1";
@@ -403,7 +403,7 @@ class NoelApp {
     const cover = this.el.ambientVinylCover;
     if (cover && cover.dataset.trackId !== song.id) {
       cover.dataset.trackId = song.id;
-      cover.src = song.cover ? `./${song.cover}` : "./assets/icons/icon-512.png?v=44";
+      cover.src = song.cover ? `./${song.cover}` : "./assets/icons/icon-512.png?v=45";
     }
     const isPlaying = Boolean(this.engine.activeDeck?.track?.id === song.id && this.engine.activeDeck.isPlaying);
     wrap.classList.toggle("is-spinning", isPlaying);
@@ -1172,10 +1172,10 @@ class NoelApp {
 
     try {
       const [catResp, phonResp, transResp, storyResp] = await Promise.all([
-        fetch("./data/catalog.json?v=44", { cache: "no-cache" }),
-        fetch("./data/phonetics.json?v=44", { cache: "no-cache" }).catch(() => null),
-        fetch("./data/translations.json?v=44", { cache: "no-cache" }).catch(() => null),
-        fetch("./data/stories.json?v=44", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/catalog.json?v=45", { cache: "no-cache" }),
+        fetch("./data/phonetics.json?v=45", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/translations.json?v=45", { cache: "no-cache" }).catch(() => null),
+        fetch("./data/stories.json?v=45", { cache: "no-cache" }).catch(() => null),
       ]);
       if (!catResp.ok) throw new Error(`HTTP ${catResp.status}`);
       this.catalog = await catResp.json();

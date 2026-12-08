@@ -1,4 +1,4 @@
-import { escapeHtml } from "./ui-practice.js?v=44";
+import { escapeHtml } from "./ui-practice.js?v=45";
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 22;
 
@@ -188,7 +188,7 @@ export class VoteUI {
       btn.setAttribute("aria-pressed", track.id === lockedTrackId ? "true" : "false");
       btn.innerHTML = `
         ${entry.recommended ? '<span class="vote-rec-badge">★ Recomendada</span>' : ""}
-        <img src="./${escapeHtml(track.cover || "assets/icons/icon-512.png?v=44")}" alt="" loading="lazy" />
+        <img src="./${escapeHtml(track.cover || "assets/icons/icon-512.png?v=45")}" alt="" loading="lazy" />
         <div class="vote-card-info">
           <span class="vote-compat">${escapeHtml(entry.label || "")}</span>
           <strong>${escapeHtml(track.title || "Canción")}</strong>

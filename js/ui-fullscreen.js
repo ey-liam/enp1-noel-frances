@@ -1,9 +1,9 @@
-import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=44";
-import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=44";
-import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=44";
-import { createFullscreenSnow } from "./snow.js?v=44";
-import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=44";
-import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=44";
+import { isAndroidDevice, isIOSDevice, loadJsonStorage, loadSimpleStorage, saveJsonStorage, saveSimpleStorage } from "./engine.js?v=45";
+import { buildLyricsFragment, computePauseCountdown, parseLrc, updateLyricsView } from "./lyrics.js?v=45";
+import { getVoiceDotColor, isLeadVoice, MidiRollVisualizer } from "./midi-visualizer.js?v=45";
+import { createFullscreenSnow } from "./snow.js?v=45";
+import { FX_LONG_LABELS, FX_MODE_ORDER, FX_SHORT_LABELS } from "./ui-live.js?v=45";
+import { applyCoverAura, escapeHtml, fmtTime } from "./ui-practice.js?v=45";
 
 const STORAGE_FS_WAVE_KEY = "enp1_noel_fs_wave_v1";
 const STORAGE_FS_WAVE_SCALE_KEY = "enp1_noel_fs_wave_scale_v1";
@@ -1329,7 +1329,7 @@ export class FullscreenUI {
       } else {
         this.el.lyricsScroll.innerHTML = `<div class="fs-empty">...</div>`;
         try {
-          const resp = await fetch(`./${song.lrc}?v=44`);
+          const resp = await fetch(`./${song.lrc}?v=45`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const raw = await resp.text();
           if (this.trackId !== song.id || this.displayedSong()?.id !== song.id) return;
@@ -1355,7 +1355,7 @@ export class FullscreenUI {
     if (wrap.dataset.trackId === song.id) return;
 
     wrap.dataset.trackId = song.id;
-    const cover = song.cover || "assets/icons/icon-512.png?v=44";
+    const cover = song.cover || "assets/icons/icon-512.png?v=45";
     wrap.innerHTML = `
       <span class="vinyl-particle vinyl-particle-a"></span><span class="vinyl-particle vinyl-particle-b"></span>
       <span class="vinyl-particle vinyl-particle-c"></span><span class="vinyl-particle vinyl-particle-d"></span>

@@ -1,35 +1,35 @@
-const CACHE_NAME = "noel-enp1-v44";
+const CACHE_NAME = "noel-enp1-v45";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=44",
-  "./js/main.js?v=44",
-  "./js/timestretch-worklet.js?v=44",
-  "./js/engine.js?v=44",
-  "./js/midi-guide.js?v=44",
-  "./js/midi-visualizer.js?v=44",
-  "./js/dj.js?v=44",
-  "./js/lyrics.js?v=44",
-  "./js/program-view.js?v=44",
-  "./js/qr.js?v=44",
-  "./js/snow.js?v=44",
-  "./js/sync.js?v=44",
-  "./js/ui-practice.js?v=44",
-  "./js/ui-live.js?v=44",
-  "./js/ui-songbook.js?v=44",
-  "./js/ui-fullscreen.js?v=44",
-  "./js/ui-vote.js?v=44",
+  "./styles.css?v=45",
+  "./js/main.js?v=45",
+  "./js/timestretch-worklet.js?v=45",
+  "./js/engine.js?v=45",
+  "./js/midi-guide.js?v=45",
+  "./js/midi-visualizer.js?v=45",
+  "./js/dj.js?v=45",
+  "./js/lyrics.js?v=45",
+  "./js/program-view.js?v=45",
+  "./js/qr.js?v=45",
+  "./js/snow.js?v=45",
+  "./js/sync.js?v=45",
+  "./js/ui-practice.js?v=45",
+  "./js/ui-live.js?v=45",
+  "./js/ui-songbook.js?v=45",
+  "./js/ui-fullscreen.js?v=45",
+  "./js/ui-vote.js?v=45",
   "./manifest.webmanifest",
-  "./data/catalog.json?v=44",
-  "./data/phonetics.json?v=44",
-  "./data/translations.json?v=44",
-  "./data/stories.json?v=44",
-  "./assets/icons/apple-touch-icon.png?v=44",
-  "./assets/icons/icon-192.png?v=44",
-  "./assets/icons/icon-512.png?v=44",
-  "./assets/icons/favicon.png?v=44",
-  "./assets/icons/qr-cancionero.svg?v=44",
-  "./assets/icons/qr-cancionero.png?v=44",
+  "./data/catalog.json?v=45",
+  "./data/phonetics.json?v=45",
+  "./data/translations.json?v=45",
+  "./data/stories.json?v=45",
+  "./assets/icons/apple-touch-icon.png?v=45",
+  "./assets/icons/icon-192.png?v=45",
+  "./assets/icons/icon-512.png?v=45",
+  "./assets/icons/favicon.png?v=45",
+  "./assets/icons/qr-cancionero.svg?v=45",
+  "./assets/icons/qr-cancionero.png?v=45",
   "./assets/fonts/fraunces-latin-ext-1.woff2",
   "./assets/fonts/fraunces-latin-2.woff2",
   "./assets/fonts/jakarta-latin-ext-1.woff2",
@@ -43,21 +43,21 @@ self.addEventListener("install", (event) => {
         APP_SHELL.map((u) => cache.add(new Request(u, { cache: "reload" })))
       );
       try {
-        const resp = await fetch("./data/catalog.json?v=44", { cache: "reload" });
+        const resp = await fetch("./data/catalog.json?v=45", { cache: "reload" });
         if (resp.ok) {
           const cat = await resp.json();
           const dataUrls = [];
           const seen = new Set();
           for (const t of [...(cat.tracks || []), ...(cat.interludes || [])]) {
             if (t.lrc) {
-              const u = `./${t.lrc}?v=44`;
+              const u = `./${t.lrc}?v=45`;
               if (!seen.has(u)) {
                 seen.add(u);
                 dataUrls.push(u);
               }
             }
             if (t.midi && t.midi.src && !t.midi.maintenance) {
-              const mu = `./${t.midi.src}?v=44`;
+              const mu = `./${t.midi.src}?v=45`;
               if (!seen.has(mu)) {
                 seen.add(mu);
                 dataUrls.push(mu);

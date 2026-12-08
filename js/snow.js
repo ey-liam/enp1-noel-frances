@@ -1,4 +1,4 @@
-import { isAndroidDevice, isIOSDevice } from "./engine.js?v=44";
+import { isAndroidDevice, isIOSDevice } from "./engine.js?v=45";
 
 function createSnowSprites() {
   const dotSprite = document.createElement("canvas");

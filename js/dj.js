@@ -1,4 +1,4 @@
-import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=44";
+import { computeTransitionPlan, isIOSDevice, loadJsonStorage, saveJsonStorage } from "./engine.js?v=45";
 
 const STORAGE_LIVE_KEY = "enp1_noel_live_v1";
 const STORAGE_PLAYED_B4_KEY = "enp1_played_b4_v1";
@@ -507,6 +507,9 @@ export class DJController {
         ) {
           this.pickRandomNextForB4();
         }
+      } else {
+        // Quitar la pista actual de la cola para que "Siguiente" avance (fix repetición B1–B4)
+        this.queue = this.queue.filter((id) => id !== track.id);
       }
       this.voteResolvedTrackId = null;
     }

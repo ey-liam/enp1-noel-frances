@@ -1,7 +1,7 @@
-import { SPEED_STEPS } from "./engine.js?v=44";
-import { lookupPhonetic } from "./lyrics.js?v=44";
-import { drawQrToCanvas } from "./qr.js?v=44";
-import { escapeHtml, fmtTime } from "./ui-practice.js?v=44";
+import { SPEED_STEPS } from "./engine.js?v=45";
+import { lookupPhonetic } from "./lyrics.js?v=45";
+import { drawQrToCanvas } from "./qr.js?v=45";
+import { escapeHtml, fmtTime } from "./ui-practice.js?v=45";
 
 export const CLOUD_SYNC_BASE = "https://noel-enp1-sync.liamchuchundra1.workers.dev";
 const CANONICAL_PUBLIC_WEB = "https://ey-liam.github.io/enp1-noel-frances/";
