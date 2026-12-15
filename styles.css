@@ -3093,7 +3093,7 @@ button {
   box-shadow: 0 4px 10px rgba(29, 111, 232, 0.35);
 }
 
-.vote-footer { display: flex; justify-content: flex-end; }
+.vote-footer { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* ==================== MINI PLAYER, GUIDE MODAL, UNIFIED WORKSPACE ==================== */
 .app-shell.has-mini-space,
@@ -7712,7 +7712,7 @@ body.lyrics-following .sb-attribution {
   gap: 10px;
 }
 
-.vote-backdrop.is-audience #btn-vote-close { display: none; }
+.vote-backdrop.is-audience .vote-footer { justify-content: flex-end; }
 
 /* ==================== OPTIMIZACION EXCLUSIVA ANDROID ==================== */
 html.is-android .ambient-bg {
@@ -9819,7 +9819,7 @@ body.audience-follow-mode .fs-controls { padding-bottom: max(10px, env(safe-area
 .vote-card-info strong { color: #102a47; }
 .vote-artist { color: #40566c; }
 .vote-compat { color: #154d84; }
-#vote-modal.is-audience .vote-footer { display: none; }
+#vote-modal.is-audience #btn-vote-now { display: none; }
 
 .remote-master-row input[type="range"],
 .remote-stem-range,

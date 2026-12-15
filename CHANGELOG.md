@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v46 · cierre persistente de votación en público y verificación final · 2026-12-07
+
+- Se corrigió el botón cerrar (`#btn-vote-close`) en `js/ui-vote.js`: cuando un teléfono en modo público cierra la ventana de votación para seguir leyendo la letra, ahora guarda el `voteRoundId` remoto de `remoteState` y no vuelve a reabrirse solo en el siguiente ciclo de sincronización hasta que la persona pulse **Votar**.
+- Se sincronizaron las referencias de compilación (`v46`, `noel-enp1-v46`, `catalog.json` v46) y se ejecutó verificación integral local y en línea para el día del evento.
+
 ## v45 · corrección de "Siguiente canción" en bloques 1–4 · 2026-12-07
 
 - Se corrigió `selectTrack()` en `js/dj.js`: cuando se avanza con `skipToNext()` (`resetQueue: false`), la pista recién seleccionada ahora se retira de `this.queue`, evitando que al volver a pulsar **Siguiente canción** en los bloques 1–4 se repita la misma pista.

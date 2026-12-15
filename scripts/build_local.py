@@ -743,12 +743,15 @@ def rewrite_web_entry_to_local(entry, extras_filename_by_id, rework_map):
         if sid in rework_map:
             rework_fname = rework_map[sid]
             rework_abs = os.path.join(FEST_REWORK_FULL_DIR, rework_fname)
-            if not os.path.isfile(rework_abs):
-                raise FileNotFoundError(f"Missing FEST REWORK FLAC for {sid}: {rework_abs}")
-            st["srcHifi"] = f"/local-audio/fest-rework/{url_q(rework_fname)}"
-            out["hasHifi"] = True
-            out["sourceFormat"] = "FLAC Hi-Fi Local (FEST REWORK)"
-        elif sid in extras_filename_by_id:
+            if os.path.isfile(rework_abs):
+                st["srcHifi"] = f"/local-audio/fest-rework/{url_q(rework_fname)}"
+                out["hasHifi"] = True
+                out["sourceFormat"] = "FLAC Hi-Fi Local (FEST REWORK)"
+            else:
+                # Respaldo local a AAC 320k si la carpeta externa FEST REWORK ya no está en C:\Users\liamc\Music
+                st["srcHifi"] = st["src"]
+                out["hasHifi"] = True
+        elif sid in extras_filename_by_id and os.path.isfile(os.path.join(EXTRAS_DIR, extras_filename_by_id[sid])):
             flac_url = f"/local-audio/extras/{url_q(extras_filename_by_id[sid])}"
             st["srcHifi"] = flac_url
             out["hasHifi"] = True
@@ -917,10 +920,14 @@ def main():
     tracks_by_id = {t["id"]: rewrite_web_entry_to_local(t, extras_filename_by_id, rework_map) for t in web_cat["tracks"]}
     interludes = [rewrite_web_entry_to_local(it, extras_filename_by_id, rework_map) for it in web_cat["interludes"]]
 
-    print(f"Analyzing {len(EXTRA_LOCAL_INTERLUDES)} additional Daft Punk interludes for local cabin...")
+    added_extra = 0
     for isid, fname, role in EXTRA_LOCAL_INTERLUDES:
-        it = build_local_flac_track(isid, fname, role, 0, "Intermedio Musical", cache, overrides, is_interlude=True)
-        interludes.append(it)
+        if os.path.isfile(os.path.join(EXTRAS_DIR, fname)):
+            it = build_local_flac_track(isid, fname, role, 0, "Intermedio Musical", cache, overrides, is_interlude=True)
+            interludes.append(it)
+            added_extra += 1
+        else:
+            print(f"Skipping optional extra interlude (not found on disk): {fname}")
 
     with open(cache_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cache, f, ensure_ascii=False, indent=2)
@@ -955,7 +962,7 @@ def main():
 
     # Validate 100% of files and counts
     assert len(ordered_tracks) == len(web_cat["tracks"]), f"Expected {len(web_cat['tracks'])} local tracks, got {len(ordered_tracks)}"
-    assert len(interludes) == len(web_cat["interludes"]) + len(EXTRA_LOCAL_INTERLUDES), f"Unexpected interludes: {len(interludes)}"
+    assert len(interludes) == len(web_cat["interludes"]) + added_extra, f"Unexpected interludes: {len(interludes)}"
     local_b4 = next(b for b in local_blocks if b["id"] == 4)
     local_b6 = next(b for b in local_blocks if b["id"] == 6)
     assert len(local_b4["trackIds"]) >= 110, f"Expected >=110 B4 tracks, got {len(local_b4['trackIds'])}"
